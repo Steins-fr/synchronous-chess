@@ -283,7 +283,8 @@ run by the CI.
 - A player bids in the number field `Your bid` (role `spinbutton`), then `Bid`, or clicks `No bid`; its seat shows
   `Sealed` to every page, its page `Your bid of 12 coins is sealed` (`#actions`). In a change session, a player clicks the
   cards to discard in its seat (`#seat-n app-card-hand button`), then `Discard 2 cards`, or `Keep my cards`; a seller
-  does not bid on its own lot.
+  does not bid on its own lot. A player without a card discards nothing (`You hold no card, nothing to discard: …` in its
+  status, `No card` on its seat), and one lacking cards for a hand reads what it may still do in `#hand-note`.
 - The `status` role (`<output>`) tells what the table waits for (`Lot A on auction: waiting for alice, bob.`), `#session`
   the session, `#bank` the coins of the bank, `#auction h2` the lot auctioned, `#standings` the standings once the game is
   over, then `Play again` starts a new one. The catalogue shows the session in progress only: read a lot sold in the

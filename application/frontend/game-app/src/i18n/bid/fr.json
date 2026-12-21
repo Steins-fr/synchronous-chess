@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Viennent ensuite 5 séances d'échange. Chaque joueur peut défausser des cartes, sous pli scellé aussi : les cartes qu'un joueur défausse forment un lot, dans l'ordre de ses défausses. Les lots sont mis aux enchères de la même façon, et les nouvelles cartes ne viennent que des enchères :",
+      "noCard": "Un joueur sans carte n'a rien à défausser, mais peut toujours enchérir sur les lots des autres : avec moins de 5 cartes à la fin, il n'a pas de main et c'est un cochon.",
       "seller": "Les pièces vont au joueur qui a défaussé le lot, qui ne peut pas enchérir dessus.",
       "title": "Les séances d'échange",
       "unsold": "Un lot sur lequel personne n'enchérit revient au joueur qui l'a défaussé."
@@ -71,6 +72,10 @@
       "submit": "Défausser {count, plural, one {# carte} other {# cartes}}"
     },
     "game": "Partie {number} :",
+    "hand": {
+      "none": "Vous n'avez aucune carte : achetez-en 5 dans les défausses des autres pour former une main, sinon vous finirez cochon.",
+      "short": "{count, plural, one {Il manque # carte} other {Il manque # cartes}} à votre main : enchérissez sur les défausses des autres, sinon vous finirez cochon."
+    },
     "history": "Coups de la partie",
     "lot": {
       "back": "Invendu : retour à son vendeur",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# pièce} other {# pièces}}",
       "free": "Place libre",
       "leave": "Quitter la place",
+      "noCard": "Aucune carte",
       "release": "Libérer la place",
       "sealed": "Scellé",
       "take": "S'asseoir"
@@ -127,6 +133,7 @@
       "disclosing": "Les défausses sont révélées…",
       "drawing": "Les joueurs mélangent le paquet : en attente de {names}.",
       "hurry": "Vite : votre temps s'écoule !",
+      "noCard": "Vous n'avez aucune carte, rien à défausser : en attente des défausses de {names}.",
       "over": "La partie est terminée.",
       "revealing": "Les enchères sur le lot {letter} sont révélées…",
       "sealed": "Scellé : en attente de {names}.",

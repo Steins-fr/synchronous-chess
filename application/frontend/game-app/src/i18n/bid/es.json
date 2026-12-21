@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Luego vienen 5 rondas de cambio. Cada jugador puede descartar cartas, también en secreto: las cartas que descarta un jugador forman un lote, en el orden de sus descartes. Los lotes se subastan del mismo modo, y las cartas nuevas solo llegan de las subastas:",
+      "noCard": "Un jugador sin cartas no tiene nada que descartar, pero aún puede pujar por los lotes de los demás: con menos de 5 cartas al final, no tiene mano y es un cerdo.",
       "seller": "Las monedas van al jugador que descartó el lote, que no puede pujar por él.",
       "title": "Las rondas de cambio",
       "unsold": "Un lote por el que nadie puja vuelve al jugador que lo descartó."
@@ -71,6 +72,10 @@
       "submit": "Descartar {count, plural, one {# carta} other {# cartas}}"
     },
     "game": "Partida {number}:",
+    "hand": {
+      "none": "No tienes ninguna carta: compra 5 de los descartes de los demás para formar una mano, o terminarás como cerdo.",
+      "short": "Te {count, plural, one {falta # carta} other {faltan # cartas}} para una mano: puja por los descartes de los demás, o terminarás como cerdo."
+    },
     "history": "Jugadas de la partida",
     "lot": {
       "back": "Sin vender: vuelve a su vendedor",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# moneda} other {# monedas}}",
       "free": "Puesto libre",
       "leave": "Dejar el puesto",
+      "noCard": "Sin cartas",
       "release": "Liberar el puesto",
       "sealed": "Sellado",
       "take": "Sentarse"
@@ -127,6 +133,7 @@
       "disclosing": "Se revelan los descartes…",
       "drawing": "Los jugadores barajan las cartas: esperando a {names}.",
       "hurry": "Date prisa: ¡se te acaba el tiempo!",
+      "noCard": "No tienes cartas, nada que descartar: esperando los descartes de {names}.",
       "over": "La partida ha terminado.",
       "revealing": "Se revelan las pujas por el lote {letter}…",
       "sealed": "Sellado: esperando a {names}.",

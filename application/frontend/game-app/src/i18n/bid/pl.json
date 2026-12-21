@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Potem następuje 5 rund wymiany. Każdy gracz może odrzucić karty, również w tajemnicy: karty odrzucone przez gracza tworzą pakiet, w kolejności ich odrzucenia. Pakiety są licytowane w ten sam sposób, a nowe karty pochodzą wyłącznie z licytacji:",
+      "noCard": "Gracz bez kart nie ma czego odrzucić, ale nadal może licytować pakiety innych: mając na końcu mniej niż 5 kart, nie ma układu i jest świnią.",
       "seller": "Monety trafiają do gracza, który odrzucił pakiet i nie może go licytować.",
       "title": "Rundy wymiany",
       "unsold": "Pakiet, którego nikt nie licytuje, wraca do gracza, który go odrzucił."
@@ -71,6 +72,10 @@
       "submit": "{count, plural, one {Odrzuć # kartę} few {Odrzuć # karty} many {Odrzuć # kart} other {Odrzuć # karty}}"
     },
     "game": "Partia {number}:",
+    "hand": {
+      "none": "Nie masz żadnej karty: kup 5 spośród kart odrzuconych przez innych, aby ułożyć układ, inaczej skończysz jako świnia.",
+      "short": "Do układu {count, plural, one {brakuje ci # karty} few {brakuje ci # kart} many {brakuje ci # kart} other {brakuje ci # karty}}: licytuj karty odrzucone przez innych, inaczej skończysz jako świnia."
+    },
     "history": "Ruchy partii",
     "lot": {
       "back": "Niesprzedany: wraca do sprzedawcy",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}",
       "free": "Wolne miejsce",
       "leave": "Zwolnij miejsce",
+      "noCard": "Brak kart",
       "release": "Usuń z miejsca",
       "sealed": "Zapieczętowano",
       "take": "Usiądź"
@@ -127,6 +133,7 @@
       "disclosing": "Odrzucone karty są ujawniane…",
       "drawing": "Gracze tasują talię: czekamy na {names}.",
       "hurry": "Pospiesz się: czas się kończy!",
+      "noCard": "Nie masz kart ani nic do odrzucenia: czekamy na karty odrzucone przez {names}.",
       "over": "Partia się skończyła.",
       "revealing": "Oferty na pakiet {letter} są ujawniane…",
       "sealed": "Zapieczętowano: czekamy na {names}.",

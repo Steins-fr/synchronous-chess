@@ -32,5 +32,10 @@
     @if (cards().length > 0) {
     <app-card-hand [cards]="cards()" [selectable]="selectable()" [selected]="selected()" (selectedChange)="selected.set($event)"
         [highlighted]="highlighted()" />
+    } @else if (noCard() && note() === null) {
+    <p class="m-0 text-sm muted-note">{{ t('noCard') }}</p>
+    }
+    @if (note(); as text) {
+    <p id="hand-note" class="m-0 text-sm muted-note">{{ text.key | transloco: text.params }}</p>
     }
 </ng-container>

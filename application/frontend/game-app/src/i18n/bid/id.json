@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Lalu ada 5 sesi tukar. Setiap pemain boleh membuang kartu, juga secara tertutup: kartu yang dibuang seorang pemain menjadi satu lot, sesuai urutan pembuangannya. Lot-lot itu dilelang dengan cara yang sama, dan kartu baru hanya didapat dari lelang:",
+      "noCard": "Pemain tanpa kartu tidak membuang apa pun, tetapi tetap boleh menawar lot pemain lain: dengan kurang dari 5 kartu di akhir, ia tidak memiliki kombinasi dan menjadi babi.",
       "seller": "Koinnya diberikan kepada pemain yang membuang lot itu, yang tidak boleh menawarnya.",
       "title": "Sesi tukar",
       "unsold": "Lot yang tidak ditawar siapa pun kembali ke pemain yang membuangnya."
@@ -71,6 +72,10 @@
       "submit": "Buang {count, plural, other {# kartu}}"
     },
     "game": "Permainan {number}:",
+    "hand": {
+      "none": "Anda tidak memegang kartu: beli 5 kartu dari buangan pemain lain untuk membentuk kombinasi, jika tidak Anda berakhir sebagai babi.",
+      "short": "Kombinasi Anda kurang {count, plural, other {# kartu}}: tawar buangan pemain lain, jika tidak Anda berakhir sebagai babi."
+    },
     "history": "Langkah permainan",
     "lot": {
       "back": "Tak terjual: kembali ke penjualnya",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, other {# koin}}",
       "free": "Kursi kosong",
       "leave": "Tinggalkan kursi",
+      "noCard": "Tanpa kartu",
       "release": "Kosongkan kursi",
       "sealed": "Tertutup",
       "take": "Duduk"
@@ -127,6 +133,7 @@
       "disclosing": "Kartu buangan diungkapkan…",
       "drawing": "Para pemain mengocok setumpuk kartu: menunggu {names}.",
       "hurry": "Cepat: waktu Anda hampir habis!",
+      "noCard": "Anda tidak memegang kartu, tidak ada yang dibuang: menunggu buangan {names}.",
       "over": "Permainan selesai.",
       "revealing": "Tawaran untuk lot {letter} diungkapkan…",
       "sealed": "Tertutup: menunggu {names}.",

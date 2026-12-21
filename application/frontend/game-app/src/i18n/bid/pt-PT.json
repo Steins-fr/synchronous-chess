@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Seguem-se 5 rondas de troca. Cada jogador pode descartar cartas, também em segredo: as cartas que um jogador descarta formam um lote, pela ordem em que as descartou. Os lotes vão a leilão da mesma forma, e as cartas novas só vêm dos leilões:",
+      "noCard": "Um jogador sem cartas não tem nada a descartar, mas pode continuar a licitar nos lotes dos outros: com menos de 5 cartas no fim, não tem mão e é um porco.",
       "seller": "As moedas vão para o jogador que descartou o lote, que não pode licitar nele.",
       "title": "As rondas de troca",
       "unsold": "Um lote sem licitações volta para o jogador que o descartou."
@@ -71,6 +72,10 @@
       "submit": "{count, plural, one {Descartar # carta} other {Descartar # cartas}}"
     },
     "game": "Partida {number}:",
+    "hand": {
+      "none": "Não tem nenhuma carta: compre 5 dos descartes dos outros para formar uma mão, caso contrário termina como porco.",
+      "short": "{count, plural, one {Falta # carta} other {Faltam # cartas}} para uma mão: licite nos descartes dos outros, caso contrário termina como porco."
+    },
     "history": "Jogadas da partida",
     "lot": {
       "back": "Não vendido: volta para o vendedor",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# moeda} other {# moedas}}",
       "free": "Lugar livre",
       "leave": "Deixar o lugar",
+      "noCard": "Sem cartas",
       "release": "Libertar o lugar",
       "sealed": "Fechado",
       "take": "Sentar-se"
@@ -127,6 +133,7 @@
       "disclosing": "Os descartes são revelados…",
       "drawing": "Os jogadores baralham o baralho: a aguardar {names}.",
       "hurry": "Depressa: o seu tempo está a acabar!",
+      "noCard": "Não tem cartas, nada a descartar: a aguardar os descartes de {names}.",
       "over": "A partida terminou.",
       "revealing": "As licitações no lote {letter} são reveladas…",
       "sealed": "Fechado: a aguardar {names}.",

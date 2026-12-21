@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Poi arrivano 5 sessioni di cambio. Ogni giocatore può scartare delle carte, anche qui in segreto: le carte scartate da un giocatore formano un lotto, nell'ordine in cui le ha scartate. I lotti vanno all'asta allo stesso modo, e le nuove carte arrivano solo dalle aste:",
+      "noCard": "Un giocatore senza carte non ha niente da scartare, ma può ancora fare offerte sui lotti degli altri: con meno di 5 carte alla fine, non ha una mano ed è un maiale.",
       "seller": "Le monete vanno al giocatore che ha scartato il lotto, che non può fare offerte su di esso.",
       "title": "Le sessioni di cambio",
       "unsold": "Un lotto senza offerte torna al giocatore che l'ha scartato."
@@ -71,6 +72,10 @@
       "submit": "Scarta {count, plural, one {# carta} other {# carte}}"
     },
     "game": "Partita {number}:",
+    "hand": {
+      "none": "Non hai nessuna carta: comprane 5 dagli scarti degli altri per formare una mano, altrimenti finirai come maiale.",
+      "short": "{count, plural, one {Ti manca # carta} other {Ti mancano # carte}} per una mano: fai offerte sugli scarti degli altri, altrimenti finirai come maiale."
+    },
     "history": "Mosse della partita",
     "lot": {
       "back": "Invenduto: torna al venditore",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# moneta} other {# monete}}",
       "free": "Posto libero",
       "leave": "Lascia il posto",
+      "noCard": "Nessuna carta",
       "release": "Libera il posto",
       "sealed": "Sigillato",
       "take": "Siediti"
@@ -127,6 +133,7 @@
       "disclosing": "Gli scarti vengono rivelati…",
       "drawing": "I giocatori mescolano il mazzo: in attesa di {names}.",
       "hurry": "Sbrigati: il tempo sta per scadere!",
+      "noCard": "Non hai carte, niente da scartare: in attesa degli scarti di {names}.",
       "over": "La partita è finita.",
       "revealing": "Le offerte sul lotto {letter} vengono rivelate…",
       "sealed": "Sigillato: in attesa di {names}.",

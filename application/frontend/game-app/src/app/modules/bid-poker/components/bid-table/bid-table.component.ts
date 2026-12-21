@@ -6,6 +6,7 @@ import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-rev
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
 import { NumberFieldComponent } from '@app/modules/form/number-field/number-field.component';
 import { CardHandComponent, HandCard } from '@app/modules/playing-cards/components/card-hand/card-hand.component';
+import { HAND_SIZE } from '@app/modules/playing-cards/helpers/hand-evaluator.helper';
 import { SuitedCard } from '@app/modules/playing-cards/types/playing-card';
 import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
@@ -42,6 +43,8 @@ interface SeatView {
     readonly player: number | null;
     readonly coins: number | null;
     readonly cards: ReadonlyArray<Readonly<HandCard>>;
+    /** Its player holds no card once the dealing session is over */
+    readonly noCard: boolean;
     readonly awaited: boolean;
     readonly sealed: boolean;
     readonly absent: boolean;
@@ -126,6 +129,26 @@ export class BidTableComponent implements OnDestroy {
     protected readonly myCoins: Signal<number> = computed((): number => {
         const me: number | null = this.session().myIndex();
         return me === null ? 0 : this.game()?.coins()[me] ?? 0;
+    });
+
+    /**
+     * What a player lacking cards for a hand may still do during the change sessions: buy the discards of the others,
+     * else end as a pig. The game goes on for it, even when another player holds every card. Told in its seat, at the end
+     * of the page: the parts above it keep their place. A player who withheld a sealed value is a pig whatever its cards
+     */
+    protected readonly handNote: Signal<TranslatableText | null> = computed((): TranslatableText | null => {
+        const game: BidPokerGame | null = this.game();
+        const me: number | null = this.session().myIndex();
+
+        if (game === null || me === null || game.session() === 0 || game.phase() === BidPokerPhase.OVER || game.withheld().includes(me)) {
+            return null;
+        }
+
+        const missing: number = HAND_SIZE - game.holdings()[me].length;
+        if (missing === HAND_SIZE) {
+            return { key: this.key(marker('table.hand.none', undefined, 'bid')) };
+        }
+        return missing > 0 ? { key: this.key(marker('table.hand.short', undefined, 'bid')), params: { count: missing } } : null;
     });
 
     /** A seated player starts a new game once the former one is over */
@@ -302,6 +325,7 @@ export class BidTableComponent implements OnDestroy {
             player: playing,
             coins: playing === null ? null : (game as BidPokerGame).coins()[playing],
             cards: playing === null ? [] : this.handCards((game as BidPokerGame).holdings()[playing]),
+            noCard: playing !== null && (game as BidPokerGame).session() > 0 && (game as BidPokerGame).holdings()[playing].length === 0,
             awaited: name !== null && session.awaited().includes(name),
             sealed: playing !== null && (game as BidPokerGame).committed().includes(playing) && (game as BidPokerGame).awaited().length > 0,
             absent: playing !== null && (game as BidPokerGame).absent().includes(playing),
@@ -330,6 +354,7 @@ export class BidTableComponent implements OnDestroy {
     private phaseStatus(game: BidPokerGame, names: string): TranslatableText {
         const session: BidPokerSession = this.session();
         const letter: string = lotLetter(game.lotIndex());
+        const me: number | null = session.myIndex();
 
         switch (game.phase()) {
             case BidPokerPhase.BIDDING:
@@ -344,6 +369,10 @@ export class BidTableComponent implements OnDestroy {
             case BidPokerPhase.DISCARDING:
                 if (session.canDiscard()) {
                     return { key: this.key(marker('table.status.discard', undefined, 'bid')) };
+                }
+                // A player without a card discards nothing: it waits for the lots of the others
+                if (me !== null && game.holdings()[me].length === 0) {
+                    return { key: this.key(marker('table.status.noCard', undefined, 'bid')), params: { names } };
                 }
                 return session.myDiscards() === null
                     ? { key: this.key(marker('table.status.discarding', undefined, 'bid')), params: { names } }
