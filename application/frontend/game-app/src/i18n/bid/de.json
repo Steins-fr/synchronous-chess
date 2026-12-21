@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Dann folgen 5 Tauschrunden. Jeder Spieler darf Karten abwerfen, ebenfalls verdeckt: Die Karten, die ein Spieler abwirft, bilden ein Los, in der Reihenfolge, in der er sie abwirft. Die Lose werden auf dieselbe Weise versteigert, und neue Karten gibt es nur aus den Auktionen:",
+      "noCard": "Ein Spieler ohne Karte hat nichts abzuwerfen, kann aber weiter auf die Lose der anderen bieten: Mit weniger als 5 Karten am Ende hat er keine Hand und ist ein Schwein.",
       "seller": "Die Münzen gehen an den Spieler, der das Los abgeworfen hat; er kann nicht darauf bieten.",
       "title": "Die Tauschrunden",
       "unsold": "Ein Los, auf das niemand bietet, geht an den Spieler zurück, der es abgeworfen hat."
@@ -71,6 +72,10 @@
       "submit": "{count, plural, one {# Karte abwerfen} other {# Karten abwerfen}}"
     },
     "game": "Spiel {number}:",
+    "hand": {
+      "none": "Du hast keine Karte: Kaufe 5 aus den abgeworfenen Karten der anderen, um eine Hand zu bilden, sonst endest du als Schwein.",
+      "short": "Dir {count, plural, one {fehlt # Karte} other {fehlen # Karten}} für eine Hand: Biete auf die abgeworfenen Karten der anderen, sonst endest du als Schwein."
+    },
     "history": "Züge des Spiels",
     "lot": {
       "back": "Unverkauft: zurück an den Verkäufer",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# Münze} other {# Münzen}}",
       "free": "Freier Platz",
       "leave": "Platz verlassen",
+      "noCard": "Keine Karte",
       "release": "Platz freigeben",
       "sealed": "Verdeckt",
       "take": "Hinsetzen"
@@ -127,6 +133,7 @@
       "disclosing": "Die Abwürfe werden aufgedeckt…",
       "drawing": "Die Spieler mischen das Blatt: Warte auf {names}.",
       "hurry": "Beeil dich: Deine Zeit läuft ab!",
+      "noCard": "Du hast keine Karte, nichts abzuwerfen: Warte auf die abgeworfenen Karten von {names}.",
       "over": "Das Spiel ist vorbei.",
       "revealing": "Die Gebote auf Los {letter} werden aufgedeckt…",
       "sealed": "Verdeckt: Warte auf {names}.",

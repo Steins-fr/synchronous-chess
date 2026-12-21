@@ -93,7 +93,7 @@
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 [--app-card-width:2.75rem]">
         @for (view of otherSeats(); track view.seat) {
         <app-bid-seat
-            [seat]="view.seat" [name]="view.name" [coins]="view.coins" [cards]="view.cards" [awaited]="view.awaited" [sealed]="view.sealed"
+            [seat]="view.seat" [name]="view.name" [coins]="view.coins" [cards]="view.cards" [noCard]="view.noCard" [awaited]="view.awaited" [sealed]="view.sealed"
             [absent]="view.absent" [standing]="view.standing" [winning]="view.winning" [highlighted]="view.highlighted" [clock]="view.awaited ? left : null" [clockLow]="clock.low()"
             [canTake]="seats.canTake(view.seat)" [canRelease]="seats.canRelease(view.seat)"
             (take)="takeSeat(view.seat)" (release)="release(view.seat)" />
@@ -101,10 +101,10 @@
         <!-- The seat of the local player, else the first free seat; the first seat once every seat is taken, the host may free -->
         @let mine = bottomSeat();
         <app-bid-seat class="md:col-span-2 xl:col-span-4 [--app-card-width:4.5rem]"
-            [seat]="mine.seat" [name]="mine.name" [coins]="mine.coins" [cards]="mine.cards" [awaited]="mine.awaited" [sealed]="mine.sealed"
+            [seat]="mine.seat" [name]="mine.name" [coins]="mine.coins" [cards]="mine.cards" [noCard]="mine.noCard" [awaited]="mine.awaited" [sealed]="mine.sealed"
             [absent]="mine.absent" [standing]="mine.standing" [winning]="mine.winning" [highlighted]="mine.highlighted" [clock]="mine.awaited ? left : null" [clockLow]="clock.low()"
             [canTake]="seats.canTake(mine.seat)" [canLeave]="seats.canLeave()" [canRelease]="seats.canRelease(mine.seat)"
-            [selectable]="currentSession.canDiscard()" [selected]="picked()" (selectedChange)="picked.set($event)"
+            [selectable]="currentSession.canDiscard()" [selected]="picked()" (selectedChange)="picked.set($event)" [note]="handNote()"
             (take)="takeSeat(mine.seat)" (leave)="leaveSeat()" (release)="release(mine.seat)" />
     </div>
 </section>

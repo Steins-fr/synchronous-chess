@@ -378,19 +378,108 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await until(() => text('#catalogue').includes('Unsold: back to its seller'));
     });
 
-    test('should tell the players discard, the local player without a card', async () => {
+    test('should tell the local player without a card what it may still do, until the game is over', async () => {
         // Given
         await started();
 
         // When Bob, Carol and Dave buy the lots
         for (const amounts of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+            expect(element().querySelector('#hand-note')).toBeNull();
             await click('No bid');
             await othersBid(amounts);
             await until(() => session().game()?.committed().length === 0);
         }
 
+        // Then Alice discards nothing, and buys the discards of the others to make a hand
+        await until(() => status() === 'You hold no card, nothing to discard: waiting for the discards of bob, carol, dave.');
+        expect(text('#seat-0 #hand-note')).toEqual('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
+        expect(text('#seat-0')).not.toContain('No card');
+        expect(text('#seat-1')).not.toContain('No card');
+
+        // When Bob discards 2 cards, Alice buying them
+        await of('bob').discard((of('bob').game()?.holdings()[1] as ReadonlyArray<number>).slice(0, 2));
+        await of('carol').discard([]);
+        await of('dave').discard([]);
+        await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
+        await typeBid('1');
+        await Promise.all(['carol', 'dave'].map((name: string) => of(name).bid(0)));
+
+        // Then
+        await until(() => status() === 'The game is over.');
+        expect(element().querySelector('#hand-note')).toBeNull();
+        expect(text('#seat-0')).not.toContain('No card');
+        expect(element().querySelectorAll('#seat-0 app-playing-card')).toHaveLength(2);
+    });
+
+    test('should not tell a player who withheld its bid it may still avoid ending as a pig', async () => {
+        // Given Alice bids on lot A, her reveal lost on its way
+        await started();
+        hub.hold('alice');
+        await typeBid('5');
+        await eventually(() => expect(hub.held).toHaveLength(1));
+        hub.send(hub.held.splice(0, 1)[0]);
+        await othersBid([0, 0, 0]);
+        await eventually(() => expect(hub.types().filter((type: string) => type === BPGameSessionType.REVEAL)).toHaveLength(3));
+        expect(hub.held).toHaveLength(1);
+
+        // When Bob claims the time of the reveal over
+        hub.time = LATER;
+        of('bob').claimTimeout();
+        await until(() => session().game()?.withheld().includes(0) === true);
+        // Her reveal comes too late
+        hub.release();
+
+        // Then Bob and Carol buy the other lots, Alice a pig whatever she buys
+        for (const amounts of [[1, 0, 0], [0, 1, 0]]) {
+            await until(() => button('No bid') !== undefined);
+            await click('No bid');
+            await othersBid(amounts);
+            await until(() => session().game()?.committed().length === 0);
+        }
+        await until(() => session().game()?.phase() === BidPokerPhase.DISCARDING);
+        expect(status()).toEqual('You hold no card, nothing to discard: waiting for the discards of bob, carol.');
+        expect(element().querySelector('#hand-note')).toBeNull();
+        expect(text('#seat-0')).toContain('No card');
+    });
+
+    test('should tell the local player the cards missing for a hand during the change sessions', async () => {
+        // Given Alice buys lot A, then sells 3 of its cards nobody buys back
+        await started();
+        await dealt();
+        const cards: HTMLButtonElement[] = Array.from(element().querySelectorAll<HTMLButtonElement>('#seat-0 app-card-hand button'));
+        cards.slice(0, 3).forEach((card: HTMLButtonElement) => card.click());
+        await fixture.whenStable();
+
+        // When
+        await click('Discard 3 cards');
+        await Promise.all(['bob', 'carol'].map((name: string) => of(name).discard([])));
+
+        // Then
+        await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave.');
+        expect(text('#hand-note')).toEqual('3 cards are missing for a hand: bid on the discards of the others, else you end as a pig.');
+    });
+
+    test('should tell a spectator the players discard', async () => {
+        // Given Eve watches Bob, Carol, Dave and Frank
+        await table();
+        const room: Room<BidPokerPayloads> = hub.room('frank');
+        rooms.set('frank', room);
+        others.set('frank', new BidPokerSession(room, { rules: LIGHT }));
+        [...OTHERS, 'frank'].forEach((name: string, seat: number) => of(name).takeSeat(seat));
+        await until(() => status() === '4 players seated: waiting for one of them to start.');
+        of('bob').start();
+        await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave, frank.');
+
+        // When Bob, Carol and Dave buy the lots
+        for (const lot of [0, 1, 2]) {
+            await Promise.all([...OTHERS, 'frank'].map((name: string, index: number) => of(name).bid(index === lot ? 1 : 0)));
+            await until(() => session().game()?.committed().length === 0);
+        }
+
         // Then
         await until(() => status() === 'The players discard: waiting for bob, carol, dave.');
+        expect(element().querySelector('#hand-note')).toBeNull();
+        expect(text('#seat-3')).toContain('No card');
     });
 
     test('should free the seat of a player away, and leave its seat', async () => {

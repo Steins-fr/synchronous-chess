@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Then come 5 change sessions. Each player may discard cards, sealed too: the cards a player discards make a lot, in the order of its discards. The lots are auctioned the same way, and new cards come from the auctions only:",
+      "noCard": "A player without a card has nothing to discard, but may still bid on the lots of the others: with fewer than 5 cards at the end, it has no hand and is a pig.",
       "seller": "The coins go to the player who discarded the lot, who can not bid on it.",
       "title": "The change sessions",
       "unsold": "A lot nobody bids on goes back to the player who discarded it."
@@ -71,6 +72,10 @@
       "submit": "Discard {count, plural, one {# card} other {# cards}}"
     },
     "game": "Game {number}:",
+    "hand": {
+      "none": "You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.",
+      "short": "{count, plural, one {# card is missing} other {# cards are missing}} for a hand: bid on the discards of the others, else you end as a pig."
+    },
     "history": "Moves of the game",
     "lot": {
       "back": "Unsold: back to its seller",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# coin} other {# coins}}",
       "free": "Free seat",
       "leave": "Leave",
+      "noCard": "No card",
       "release": "Free the seat",
       "sealed": "Sealed",
       "take": "Sit here"
@@ -127,6 +133,7 @@
       "disclosing": "The discards are revealed…",
       "drawing": "The players shuffle the deck: waiting for {names}.",
       "hurry": "Hurry: your time runs out!",
+      "noCard": "You hold no card, nothing to discard: waiting for the discards of {names}.",
       "over": "The game is over.",
       "revealing": "The bids on lot {letter} are revealed…",
       "sealed": "Sealed: waiting for {names}.",

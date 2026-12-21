@@ -13,6 +13,7 @@
   "rules": {
     "change": {
       "discard": "Ardından 5 değişim turu gelir. Her oyuncu, yine kapalı olarak, kart atabilir: bir oyuncunun attığı kartlar, atılış sırasıyla bir lot oluşturur. Lotlar aynı şekilde açık artırmaya çıkar ve yeni kartlar yalnızca açık artırmalardan gelir:",
+      "noCard": "Kartı olmayan oyuncunun atacak kartı yoktur, ama diğerlerinin lotlarına teklif vermeye devam edebilir: sonunda 5'ten az kartı olan oyuncunun eli yoktur ve domuz olur.",
       "seller": "Jetonlar lotu atan oyuncuya gider; bu oyuncu o lota teklif veremez.",
       "title": "Değişim turları",
       "unsold": "Kimsenin teklif vermediği bir lot, onu atan oyuncuya geri döner."
@@ -71,6 +72,10 @@
       "submit": "{count, plural, one {# kart at} other {# kart at}}"
     },
     "game": "Oyun {number}:",
+    "hand": {
+      "none": "Hiç kartınız yok: el oluşturmak için diğerlerinin attığı kartlardan 5 tane satın alın, yoksa domuz olarak bitirirsiniz.",
+      "short": "Bir el için {count, plural, one {# kart} other {# kart}} eksik: diğerlerinin attığı kartlara teklif verin, yoksa domuz olarak bitirirsiniz."
+    },
     "history": "Oyunun hamleleri",
     "lot": {
       "back": "Satılmadı: satıcısına döndü",
@@ -105,6 +110,7 @@
       "coins": "{count, plural, one {# jeton} other {# jeton}}",
       "free": "Boş yer",
       "leave": "Yeri bırak",
+      "noCard": "Kart yok",
       "release": "Yeri boşalt",
       "sealed": "Kapalı",
       "take": "Otur"
@@ -127,6 +133,7 @@
       "disclosing": "Atılan kartlar açılıyor…",
       "drawing": "Oyuncular desteyi karıştırıyor, beklenenler: {names}.",
       "hurry": "Acele edin: süreniz doluyor!",
+      "noCard": "Hiç kartınız yok, atacak kartınız yok. Kartlarını atması beklenenler: {names}.",
       "over": "Oyun bitti.",
       "revealing": "Lot {letter} teklifleri açılıyor…",
       "sealed": "Kapalı olarak verildi, beklenenler: {names}.",

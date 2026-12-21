@@ -56,7 +56,8 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 - **5 change sessions.** Each player may discard cards, sealed too. The cards a player discards make one lot, in the
   order of its discards; the lots are auctioned in the order of the seats of their sellers, their letters starting at
   A again. The coins go to the seller, who does not bid on its own lot; a lot nobody bids on goes back to it. A player
-  without a card has nothing to discard.
+  without a card has nothing to discard, but still bids on the lots of the others: the game goes on for it, even when a
+  single player holds every card, the others never bidding in the dealing session.
 - **The end.** The hand of a player is its best 5 cards, ranked as in poker, the high card included; fewer than 5 cards
   is no hand. The **pigs** are the last place: every player without a hand, and every player who withheld a sealed
   value; without any, the players of the worst hand. There is always one pig at least. Each pig pays 150 coins; the 1st,
@@ -135,6 +136,11 @@ The players pick the cards to discard in their hand, in their order, then click 
 Once every player committed, the pages reveal the discards: each player's discards make a lot, auctioned the same way,
 the coins going to its seller. A session without any discard goes on to the next one.
 
+A player without a card discards nothing: the session does not wait for it, its status tells it so (`You hold no card,
+nothing to discard: waiting for the discards of alice.`), and its seat shows `No card` to every page. A player lacking
+cards for a hand reads what it may still do below the actions (`#hand-note`), from the first change session to the end:
+buy the discards of the others, else end as a pig (`You hold no card: buy 5 …`, `3 cards are missing for a hand: …`).
+
 ## End of the game
 
 After the 5th change session, every page settles the game: the standings below the lot (place or `Pig`, the kind of
@@ -188,7 +194,8 @@ same part again. Without session storage, a value sealed is lost: its player wit
 ## Interface
 
 - The status line (`<output>`, the `status` role) and the clock of the phase above the cloth; the lot auctioned on the
-  cloth (`#auction`), then the standings once the game is over; the actions of the local player below it (`#actions`);
+  cloth (`#auction`), then the standings once the game is over; the actions of the local player below it (`#actions`),
+  with what a player lacking cards for a hand may still do (`#hand-note`);
   the catalogue of the session (`#catalogue`); the seats (`#seat-0` to `#seat-7`), the one of the local player at the
   bottom, full width, its cards larger.
 - The status, the cloth, the actions and the catalogue keep their tallest height (`SteadyHeightDirective`), and a lot
@@ -219,8 +226,9 @@ same part again. Without session storage, a value sealed is lost: its player wit
   1 change session): the start, the draw, the auctions, the cheats, the timeouts (an early claim void, a bid sealed as
   the bidding closes naming its lot, the draw timing out), a reload keeping a sealed bid, the seals leaving the tab
   (revealed, refused, withheld, refused by the chain, the game over, a new game), a new game.
-- The table: `bid-table.component.spec.ts`, the clock on fake timers (`setInterval` and `performance` only); the seat,
-  the lot, the texts of the history and the sounds have their own specs.
+- The table: `bid-table.component.spec.ts`, the clock on fake timers (`setInterval` and `performance` only), a player
+  without a card or lacking cards for a hand; the seat, the lot, the texts of the history and the sounds have their own
+  specs.
 - End to end: `e2e/bid-poker.e2e.ts`, a game to its end watched by a spectator with the chat and a new game, a tie by the
-  order of the chain with the page keeping its place, a lot nobody bids on, a player reloading the page during an
-  auction. A game takes about 15 seconds: no scenario is `SLOW`.
+  order of the chain with the page keeping its place, a lot nobody bids on, a single player holding every card the others
+  buying its discards, a player reloading the page during an auction. A game takes about 15 seconds: no scenario is `SLOW`.

@@ -27,6 +27,10 @@ export class BidSeatComponent {
     /** The coins of its player, none before the game */
     public readonly coins = input<number | null>(null);
     public readonly cards = input<ReadonlyArray<Readonly<HandCard>>>([]);
+    /** Its player holds no card once the dealing session is over: it may still buy the discards of the others */
+    public readonly noCard = input<boolean>(false);
+    /** What its player, the local one, may still do: it tells the lack of a card in place of `noCard` */
+    public readonly note = input<TranslatableText | null>(null);
     /** The game waits for its player */
     public readonly awaited = input<boolean>(false);
     /** Its player sealed its value of the phase */

@@ -137,6 +137,45 @@ test.describe('Bid poker', () => {
         await expect(status(eve)).toHaveText('Lot B on auction: waiting for alice, bob, carol, dave.');
     });
 
+    test('tells the players without a card what they may still do, a single player holding every card', async ({ bidPoker }) => {
+        const [alice, bob, carol, dave, eve] = await started(bidPoker);
+        const lots: number = await table(eve).locator('#catalogue app-bid-lot').count();
+
+        // The dealing session: Alice buys every lot, the others never bid
+        for (let lot = 0; lot < lots; lot++) {
+            // eslint-disable-next-line no-await-in-loop -- the lots one after the other
+            await auction([alice, bob, carol, dave], eve, String.fromCodePoint(65 + lot), [1, null, null, null]);
+        }
+
+        // The first change session waits for Alice only: the others read what they may still do, their page keeping its place
+        await expect(status(alice)).toHaveText('Pick the cards to discard, in their order, or keep yours.');
+        await watchSteadiness(bob.page, [...STEADY, '#catalogue']);
+        await expect(status(bob)).toHaveText('You hold no card, nothing to discard: waiting for the discards of alice.');
+        await expect(table(bob).locator('#seat-1 #hand-note')).toHaveText('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
+        await expect(table(alice).locator('#hand-note')).toHaveCount(0);
+        for (const seat of [1, 2, 3]) {
+            // eslint-disable-next-line no-await-in-loop -- each seat in turn
+            await expect(table(eve).locator(`#seat-${ seat }`)).toContainText('No card');
+        }
+
+        // Alice discards 5 cards, Bob buys them: the next card covers the middle of each card of her fan, its left edge shows
+        const cards: Locator = table(alice).locator('#seat-0 app-card-hand button');
+        for (let card = 0; card < 5; card++) {
+            // eslint-disable-next-line no-await-in-loop -- the cards in their order
+            await cards.nth(card).click({ position: { x: 4, y: 40 } });
+        }
+        await table(alice).getByRole('button', { name: 'Discard 5 cards' }).click();
+        await auction([bob, carol, dave], eve, 'A', [1, null, null]);
+
+        // Bob holds a hand, Carol still none
+        await expect(table(eve).locator('#seat-1 app-playing-card')).toHaveCount(5);
+        await expect(table(eve).locator('#seat-1')).not.toContainText('No card');
+        await expect(table(bob).locator('#hand-note')).toHaveCount(0);
+        await expect(table(carol).locator('#hand-note')).toHaveText('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
+        await expect(status(carol)).toHaveText('You hold no card, nothing to discard: waiting for the discards of alice, bob.');
+        expect(await movedElements(bob.page)).toEqual([]);
+    });
+
     test('keeps the bid sealed and the cards of a player reloading the page', async ({ bidPoker }) => {
         const [alice, bob, carol, dave, eve] = await started(bidPoker);
         // The lots hold 5 or 6 cards

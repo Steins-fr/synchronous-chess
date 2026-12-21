@@ -69,6 +69,22 @@ describe('BidSeatComponent', () => {
         expect(host().querySelector('.badge-draw')).toBeNull();
     });
 
+    test('should tell a player without a card', async () => {
+        // When
+        await show({ name: 'bob', coins: 300, noCard: true });
+
+        // Then
+        expect(text()).toContain('No card');
+        expect(host().querySelector('app-card-hand')).toBeNull();
+
+        // When the local player reads what it may still do
+        await show({ note: { key: 'bid.table.hand.none' } });
+
+        // Then
+        expect(host().querySelector('#hand-note')?.textContent?.trim()).toEqual('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
+        expect(text()).not.toContain('No card');
+    });
+
     test('should show no chips for a player without coins', async () => {
         // When
         await show({ name: 'bob', coins: 0 });
