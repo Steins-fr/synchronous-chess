@@ -444,7 +444,7 @@ export class PokerTableComponent implements OnDestroy {
     /** Whether the hand of a seat lost, at the showdown or folded: it fades */
     protected losing(seat: PokerSeat): boolean {
         const outcome: Readonly<HandOutcome> | null = this.outcome();
-        return outcome !== null && outcome.winner === otherSeat(seat);
+        return outcome?.winner === otherSeat(seat);
     }
 
     /** The cards of the seat winning the pot */

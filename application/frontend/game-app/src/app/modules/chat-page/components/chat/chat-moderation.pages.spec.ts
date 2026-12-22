@@ -49,6 +49,7 @@ describe('ChatComponent moderated on every page', () => {
     /** The moderator picks an item of the menu of a participant */
     async function moderate(moderator: string, target: string, item: string): Promise<void> {
         const { fixture } = page(moderator);
+        await fixture.whenStable();
         (fixture.nativeElement.querySelector(`button[aria-label="Moderate ${ target }"]`) as HTMLButtonElement).click();
         await fixture.whenStable();
         ([...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel button[role="menuitem"]')]

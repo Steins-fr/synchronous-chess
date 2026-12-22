@@ -23,9 +23,7 @@ const STEADY: ReadonlyArray<string> = ['app-bid-table output', '#auction', '#act
 async function seated(room: TestRoom): Promise<RoomParticipant[]> {
     const participants: RoomParticipant[] = await room.connect('alice', 'bob', 'carol', 'dave', 'eve');
     for (const [seat, player] of participants.slice(0, 4).entries()) {
-        // eslint-disable-next-line no-await-in-loop -- the seats one after the other
         await table(player).locator(`#seat-${ seat }`).getByRole('button', { name: 'Sit here' }).click();
-        // eslint-disable-next-line no-await-in-loop -- seated before the next one sits
         await expect(table(participants[4]).locator(`#seat-${ seat }`)).toContainText(player.name);
     }
     return participants;
@@ -73,7 +71,6 @@ test.describe('Bid poker', () => {
 
         // The dealing session: each player in turn buys a lot for 1 coin
         for (let lot = 0; lot < lots; lot++) {
-            // eslint-disable-next-line no-await-in-loop -- the lots one after the other
             await auction(players, eve, String.fromCodePoint(65 + lot), players.map((_, index: number) => index === lot % 4 ? 1 : null));
         }
 
@@ -87,9 +84,7 @@ test.describe('Bid poker', () => {
 
         // The other change sessions: everyone keeps its cards
         for (let session = 2; session <= 5; session++) {
-            // eslint-disable-next-line no-await-in-loop -- the sessions one after the other
             await expect(table(eve).locator('#session')).toHaveText(`Change session ${ session } of 5`);
-            // eslint-disable-next-line no-await-in-loop -- the sessions one after the other
             await keep(players);
         }
 
@@ -123,7 +118,6 @@ test.describe('Bid poker', () => {
         await expect(table(eve).locator('#catalogue')).toContainText('To alice for 10 coins');
         await expect(eve.historyLines().first()).toHaveText('Lot A: alice wins for 10 coins, bid before bob (bids: alice 10, bob 10, carol 0, dave 0)');
         for (const participant of [alice, bob, carol, dave, eve]) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -143,7 +137,6 @@ test.describe('Bid poker', () => {
 
         // The dealing session: Alice buys every lot, the others never bid
         for (let lot = 0; lot < lots; lot++) {
-            // eslint-disable-next-line no-await-in-loop -- the lots one after the other
             await auction([alice, bob, carol, dave], eve, String.fromCodePoint(65 + lot), [1, null, null, null]);
         }
 
@@ -154,14 +147,12 @@ test.describe('Bid poker', () => {
         await expect(table(bob).locator('#seat-1 #hand-note')).toHaveText('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
         await expect(table(alice).locator('#hand-note')).toHaveCount(0);
         for (const seat of [1, 2, 3]) {
-            // eslint-disable-next-line no-await-in-loop -- each seat in turn
             await expect(table(eve).locator(`#seat-${ seat }`)).toContainText('No card');
         }
 
         // Alice discards 5 cards, Bob buys them: the next card covers the middle of each card of her fan, its left edge shows
         const cards: Locator = table(alice).locator('#seat-0 app-card-hand button');
         for (let card = 0; card < 5; card++) {
-            // eslint-disable-next-line no-await-in-loop -- the cards in their order
             await cards.nth(card).click({ position: { x: 4, y: 40 } });
         }
         await table(alice).getByRole('button', { name: 'Discard 5 cards' }).click();

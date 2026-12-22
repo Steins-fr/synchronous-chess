@@ -588,7 +588,6 @@ export class PrivateConversations {
             if (this.destroyed) {
                 return;
             }
-            // eslint-disable-next-line no-await-in-loop -- the messages of a conversation show in the order of the chain
             await this.judge(received);
         }
     }

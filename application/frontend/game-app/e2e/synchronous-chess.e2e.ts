@@ -62,7 +62,6 @@ test.describe('Synchronous chess', () => {
 
         await expect(game(carol).locator('.game-result')).toHaveText('Checkmate: Black wins');
         for (const participant of participants) {
-            // eslint-disable-next-line no-await-in-loop -- the pages one after the other
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
 
@@ -176,7 +175,6 @@ test.describe('Synchronous chess', () => {
         await expect(game(carol).locator('#game-status')).toHaveText('');
         await expect(game(alice).locator('#away-clock')).toHaveCount(0);
         for (const participant of [alice, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- the pages one after the other
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
         await carol.openHistory();

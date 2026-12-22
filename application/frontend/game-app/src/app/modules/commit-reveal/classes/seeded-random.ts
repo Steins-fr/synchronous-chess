@@ -33,7 +33,6 @@ export class SeededRandom {
         do {
             value = 0;
             for (let index = 0; index < length; index++) {
-                // eslint-disable-next-line no-await-in-loop -- each byte follows the previous one
                 const byte: number = await this.nextByte();
                 // The bits above the ones of the bound would make most draws exceed it
                 value = value * 256 + (index === 0 ? byte & (0xff >> (length * 8 - bits)) : byte);
@@ -48,7 +47,6 @@ export class SeededRandom {
         const shuffled: T[] = [...items];
 
         for (let index = shuffled.length - 1; index > 0; index--) {
-            // eslint-disable-next-line no-await-in-loop -- each draw follows the previous one
             const other: number = await this.below(index + 1);
             [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
         }

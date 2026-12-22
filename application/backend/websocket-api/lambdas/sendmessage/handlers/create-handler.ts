@@ -43,14 +43,12 @@ export default class CreateHandler extends MessageHandler {
     private async createTagged(data: RoomCreateRequest): Promise<string> {
         for (let attempt: number = 0; attempt < CreateHandler.RANDOM_TAG_ATTEMPTS; attempt++) {
             const roomId: string = tagRoomName(data.roomName, randomRoomTag());
-            // eslint-disable-next-line no-await-in-loop -- the next tag drawn once this one is taken only
             if (await this.createRoom(data, roomId)) {
                 return roomId;
             }
         }
 
         for (let attempt: number = 0; attempt < CreateHandler.NEXT_TAG_ATTEMPTS; attempt++) {
-            // eslint-disable-next-line no-await-in-loop -- read again once another room took the tag read
             const tag: number | undefined = await this.roomService.nextRoomTag(data.roomName);
 
             if (tag === undefined) {
@@ -58,7 +56,6 @@ export default class CreateHandler extends MessageHandler {
             }
 
             const roomId: string = tagRoomName(data.roomName, tag);
-            // eslint-disable-next-line no-await-in-loop -- the next tag read once this one is taken only
             if (await this.createRoom(data, roomId)) {
                 return roomId;
             }

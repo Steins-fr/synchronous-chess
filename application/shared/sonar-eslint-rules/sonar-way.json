@@ -42,7 +42,6 @@
         ],
         "new-cap": "off",
         "no-async-promise-executor": "error",
-        "no-await-in-loop": "error",
         "no-caller": "error",
         "no-constant-binary-expression": "error",
         "no-constructor-return": "error",
@@ -155,6 +154,7 @@
         "sonarjs/jsx-no-leaked-render": "error",
         "sonarjs/label-position": "error",
         "sonarjs/link-with-target-blank": "error",
+        "sonarjs/links-identical-texts-different-targets": "error",
         "sonarjs/max-switch-cases": [
             "error",
             30

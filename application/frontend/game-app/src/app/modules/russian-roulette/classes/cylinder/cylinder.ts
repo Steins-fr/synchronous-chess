@@ -261,10 +261,8 @@ export class Cylinder {
             const randomness: bigint = this.cipher.randomScalar();
             const chamber: ElGamalCipherText = this.cipher.encrypt(bit, key, randomness);
             chambers.push(chamber);
-            // eslint-disable-next-line no-await-in-loop -- one proof at a time, for the page to stay fluid
             proofs.push(await proveBit(this.cipher, this.state.context('load', this.seat, index), key, chamber, bit, randomness));
             total = (total + randomness) % this.cipher.group.order;
-            // eslint-disable-next-line no-await-in-loop -- one chamber at a time, for the page to stay fluid
             await this.pause();
         }
 
@@ -294,7 +292,6 @@ export class Cylinder {
         const chambers: ElGamalCipherText[] = [];
         for (let index = 0; index < input.length; index++) {
             chambers.push(this.cipher.reRandomize(input[(index + offset) % input.length], key, this.cipher.randomScalar()));
-            // eslint-disable-next-line no-await-in-loop -- one chamber at a time, for the page to stay fluid
             await this.pause();
         }
 
@@ -324,7 +321,6 @@ export class Cylinder {
                     game: this.id,
                     chamber,
                     share: share.toString(16),
-                    // eslint-disable-next-line no-await-in-loop -- one share at a time
                     proof: await proveEqualLogs(this.cipher, this.state.context('share', this.seat, chamber), [this.cipher.generator, cipherText.c1], [key, share], secrets.secret),
                 });
             }

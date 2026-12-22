@@ -35,9 +35,7 @@ test.describe('Flood of the chat', () => {
 
         // Then: the history hidden alike
         for (const participant of [alice, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await expect(participant.chatBubbles()).toHaveText([...shown, 'bob: sorry']);
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await expect(participant.chatNotices(notice)).toHaveCount(1);
         }
     });
@@ -48,7 +46,6 @@ test.describe('Flood of the chat', () => {
 
         // When
         for (const text of ['one', 'two', 'three']) {
-            // eslint-disable-next-line no-await-in-loop -- one message after the other
             await bob.sendMessage(text);
         }
         await bob.page.getByRole('textbox', { name: 'Type your message' }).fill('four');

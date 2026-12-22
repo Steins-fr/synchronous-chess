@@ -50,9 +50,7 @@ async function seated(room: TestRoom, north: ReadonlyArray<string>, south: Reado
         ...match.south.map((player: RoomParticipant, index: number): [number, RoomParticipant] => [SOUTH_SEAT + index, player]),
     ];
     for (const [seat, player] of seats) {
-        // eslint-disable-next-line no-await-in-loop -- the seats one after the other
         await table(player).locator(`#seat-${ seat }`).getByRole('button', { name: 'Sit here' }).click();
-        // eslint-disable-next-line no-await-in-loop -- seated before the next one sits
         await expect(table(watching).locator(`#seat-${ seat }`)).toContainText(player.name);
     }
     return match;
@@ -62,7 +60,6 @@ async function seated(room: TestRoom, north: ReadonlyArray<string>, south: Reado
 async function started(room: TestRoom, north: ReadonlyArray<string>, south: ReadonlyArray<string>, spectator: string, picks: ReadonlyArray<string> = []): Promise<Match> {
     const match: Match = await seated(room, north, south, spectator);
     for (const pick of picks) {
-        // eslint-disable-next-line no-await-in-loop -- each pick shows before the next one
         await table(match.north[0]).getByRole('radio', { name: pick, exact: true }).click();
     }
     await table(match.north[0]).getByRole('button', { name: 'Start the game' }).click();
@@ -117,7 +114,6 @@ async function crossed(match: Match, game: number, moves: (pair: Pair) => Readon
 /** Each game of a match, one after the other, its moves picked by the country of its smuggler */
 async function played(match: Match, games: number, moves: (pair: Pair, fromNorth: boolean) => Readonly<{ trunk: Trunk; call: Call }>): Promise<void> {
     for (let game = 1; game <= games; game++) {
-        // eslint-disable-next-line no-await-in-loop -- the games one after the other
         await crossed(match, game, (pair: Pair) => moves(pair, match.north.includes(pair.smuggler)));
     }
 }
@@ -180,9 +176,7 @@ test.describe('Contraband', () => {
         await expect(first.inspector.privateLines()).toContainText(['alice: nothing to declare']);
         const southMate: RoomParticipant = match.south.find((player: RoomParticipant) => player !== first.inspector) as RoomParticipant;
         for (const outsider of [bob, southMate]) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await outsider.openPrivate();
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(outsider.privateTabs()).toHaveCount(1);
         }
         await expect(bob.privateTabs()).toHaveText(['Northern country']);
@@ -211,7 +205,6 @@ test.describe('Contraband', () => {
         await expect(table(eve).locator('#crossing')).toHaveText('Game 5 of 10');
 
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -255,18 +248,13 @@ test.describe('Contraband', () => {
             { trunk: 'Iron bar', call: 'Pass', told: 'Game 10: alice lets bob pass, 0 million smuggled' },
         ];
         for (const [index, move] of moves.entries()) {
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             const pair: Pair = await pairOf(match, index + 1);
             if (index === 8) {
                 // Her ATM emptied, Alice has no gold bar left to pack
-                // eslint-disable-next-line no-await-in-loop -- the games one after the other
                 await expect(table(alice).getByRole('button', { name: 'Gold bar', exact: true })).toBeDisabled();
             }
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             await packed(match, pair, move.trunk);
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             await called(match, pair, index + 1, move.call);
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             await expect(carol.historyLines().first()).toHaveText(move.told);
         }
 

@@ -14,7 +14,6 @@ export async function verifyDeck(state: MentalDeckState, cipher: SraCipher, paus
     let input: ReadonlyArray<bigint> = state.plainDeck;
 
     for (const step of state.shuffles) {
-        // eslint-disable-next-line no-await-in-loop -- each step follows the previous one
         if (!await isShuffled(input, step, disclosureOf(state, step), cipher, pause)) {
             cheats.push({ message: step.message, reason: CheatReason.INVALID_SHUFFLE });
         }
@@ -22,7 +21,6 @@ export async function verifyDeck(state: MentalDeckState, cipher: SraCipher, paus
     }
 
     for (const step of state.locks) {
-        // eslint-disable-next-line no-await-in-loop -- each step follows the previous one
         if (!await isLocked(input, step, disclosureOf(state, step), cipher, pause)) {
             cheats.push({ message: step.message, reason: CheatReason.INVALID_SHUFFLE });
         }
@@ -42,7 +40,6 @@ async function isShuffled(input: ReadonlyArray<bigint>, step: DeckStep, disclosu
 
     for (const card of input) {
         expected.add(cipher.apply(card, disclosure.shuffleKey));
-        // eslint-disable-next-line no-await-in-loop -- one computation at a time, for the page to stay fluid
         await pause();
     }
 
@@ -56,7 +53,6 @@ async function isLocked(input: ReadonlyArray<bigint>, step: DeckStep, disclosure
         if (cipher.apply(card, cipher.lockKey(disclosure.shuffleKey, cipher.inverse(disclosure.cardKeys[position]))) !== step.cards[position]) {
             return false;
         }
-        // eslint-disable-next-line no-await-in-loop -- one computation at a time, for the page to stay fluid
         await pause();
     }
 

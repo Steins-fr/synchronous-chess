@@ -59,7 +59,6 @@ test.describe('Moderation of the chat', () => {
 
         // Then: his message hidden on every page
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await expect(participant.chatBubbles()).toHaveText(['carol: anyone?']);
         }
 

@@ -26,9 +26,7 @@ async function seated(room: TestRoom, players: ReadonlyArray<string>, spectator:
     const participants: RoomParticipant[] = await room.connect(players[0], ...players.slice(1), spectator);
     const watching: RoomParticipant = participants.at(-1) as RoomParticipant;
     for (const [seat, player] of participants.slice(0, players.length).entries()) {
-        // eslint-disable-next-line no-await-in-loop -- the seats one after the other
         await table(player).locator(`#seat-${ seat }`).getByRole('button', { name: 'Sit here' }).click();
-        // eslint-disable-next-line no-await-in-loop -- seated before the next one sits
         await expect(table(watching).locator(`#seat-${ seat }`)).toContainText(player.name);
     }
     return participants;
@@ -38,7 +36,6 @@ async function seated(room: TestRoom, players: ReadonlyArray<string>, spectator:
 async function started(room: TestRoom, players: ReadonlyArray<string>, spectator: string, picks: ReadonlyArray<string> = []): Promise<RoomParticipant[]> {
     const participants: RoomParticipant[] = await seated(room, players, spectator);
     for (const pick of picks) {
-        // eslint-disable-next-line no-await-in-loop -- each pick shows before the next one
         await table(participants[0]).getByRole('radio', { name: pick, exact: true }).click();
     }
     await table(participants[0]).getByRole('button', { name: 'Start the game' }).click();
@@ -110,7 +107,6 @@ test.describe('Minority game', () => {
         await asked(players, eve, 'Is it rainy today?');
         await Promise.all(players.map((player: RoomParticipant) => expect(table(player).locator('#question-text')).toHaveText('“Is it rainy today?”')));
         for (const participant of [...players, eve]) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
         await voted(players, eve, ['Yes', 'Yes', 'No', 'Yes']);
@@ -148,11 +144,8 @@ test.describe('Minority game', () => {
 
         // Carol alone votes no, scoring the 2 votes of the majority, but at the last round, unanimous
         for (let round = 1; round <= 10; round++) {
-            // eslint-disable-next-line no-await-in-loop -- the rounds one after the other
             await expect(table(dave).locator('#round')).toHaveText(`Round ${ round } of 10`);
-            // eslint-disable-next-line no-await-in-loop -- the rounds one after the other
             await asked(players, dave, `Question number ${ round }?`);
-            // eslint-disable-next-line no-await-in-loop -- the rounds one after the other
             await voted(players, dave, round === 10 ? ['Yes', 'Yes', 'Yes'] : ['Yes', 'Yes', 'No']);
         }
 

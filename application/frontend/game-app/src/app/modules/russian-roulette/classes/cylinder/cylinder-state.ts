@@ -237,7 +237,6 @@ export class CylinderState {
         const key: bigint = this.jointKey as bigint;
 
         for (const [index, chamber] of chambers.entries()) {
-            // eslint-disable-next-line no-await-in-loop -- the proofs of a load are checked one after the other, the page staying fluid
             if (!await verifyBit(this.cipher, this.context('load', seat, index), key, chamber, payload.proofs[index])) {
                 return false;
             }

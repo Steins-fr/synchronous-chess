@@ -33,7 +33,6 @@ export class StepRunner {
         try {
             do {
                 this.again = false;
-                // eslint-disable-next-line no-await-in-loop -- one thing at a time
                 await this.steps();
             } while (this.again && !this._stopped);
         } catch (error: unknown) {

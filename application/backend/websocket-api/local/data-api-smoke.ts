@@ -137,7 +137,6 @@ async function runStatements(db: DataApiDatabase): Promise<void> {
     const durations: number[] = [];
     for (let read: number = 0; read < 10; read++) {
         const start: number = performance.now();
-        // eslint-disable-next-line no-await-in-loop -- timed one after the other
         await getByName();
         durations.push(performance.now() - start);
     }
@@ -168,7 +167,6 @@ async function runStatements(db: DataApiDatabase): Promise<void> {
 
     // RoomRepository.findLastTag and findFirstFreeTag: the rooms of a name, through the trigram index of their search key
     for (const id of ['Tag#000000', 'Tag#000001', 'Tag#999999']) {
-        // eslint-disable-next-line no-await-in-loop -- created one after the other
         await createRoom(db, id);
     }
     const ofName: SQL = and(like(rooms.nameKey, 'tag#______'), notExpired(NOW)) as SQL;

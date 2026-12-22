@@ -273,7 +273,6 @@ export class MentalDeck {
 
         for (const card of input) {
             encrypted.push(this.cipher.apply(card, secrets.shuffleKey));
-            // eslint-disable-next-line no-await-in-loop -- one computation at a time, for the page to stay fluid
             await this.pause();
         }
 
@@ -285,7 +284,6 @@ export class MentalDeck {
 
         for (const [position, card] of input.entries()) {
             locked.push(this.cipher.apply(card, this.cipher.lockKey(secrets.shuffleKey, secrets.cardKeys[position])));
-            // eslint-disable-next-line no-await-in-loop -- one computation at a time, for the page to stay fluid
             await this.pause();
         }
 
@@ -379,7 +377,6 @@ export class MentalDeck {
             if (keys) {
                 const value: bigint = this.cipher.apply(this.state.lockedDeck[position], this.cipher.combine(keys));
                 this.read(position, this.cardOfValue.get(value));
-                // eslint-disable-next-line no-await-in-loop -- one computation at a time, for the page to stay fluid
                 await this.pause();
             }
         }

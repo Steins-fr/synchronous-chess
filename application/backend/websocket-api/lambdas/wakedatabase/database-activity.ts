@@ -13,7 +13,7 @@ const cloudWatch: CloudWatchClient = new CloudWatchClient({});
  * @throws {CloudWatchServiceException} when CloudWatch refuses the read
  */
 export async function wasAwakeSince(since: Date): Promise<boolean> {
-    const { MetricDataResults }: GetMetricDataCommandOutput = await cloudWatch.send(new GetMetricDataCommand({
+    const { MetricDataResults = [] }: GetMetricDataCommandOutput = await cloudWatch.send(new GetMetricDataCommand({
         StartTime: since,
         EndTime: new Date(),
         MetricDataQueries: [{
@@ -30,5 +30,5 @@ export async function wasAwakeSince(since: Date): Promise<boolean> {
         }],
     }));
 
-    return (MetricDataResults ?? []).some((result: MetricDataResult): boolean => (result.Values ?? []).some((capacity: number): boolean => capacity > 0));
+    return MetricDataResults.some((result: MetricDataResult): boolean => (result.Values ?? []).some((capacity: number): boolean => capacity > 0));
 }

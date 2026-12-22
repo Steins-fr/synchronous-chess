@@ -85,21 +85,21 @@ export class DialogService {
 
         // Pass component and inputs via signals (inputs)
         wrapperRef.setInput(
-      'childComponent' satisfies DialogWrapperComponentInputs,
-      component
+            'childComponent' satisfies DialogWrapperComponentInputs,
+            component
         );
         wrapperRef.setInput(
-      'childInputs' satisfies DialogWrapperComponentInputs,
-      options?.inputs ?? {}
+            'childInputs' satisfies DialogWrapperComponentInputs,
+            options?.inputs ?? {}
         );
         wrapperRef.setInput(
-      'closable' satisfies DialogWrapperComponentInputs,
-      closable
+            'closable' satisfies DialogWrapperComponentInputs,
+            closable
         );
         if (options?.title) {
             wrapperRef.setInput(
-        'title' satisfies DialogWrapperComponentInputs,
-        options?.title
+                'title' satisfies DialogWrapperComponentInputs,
+                options?.title
             );
         }
 
