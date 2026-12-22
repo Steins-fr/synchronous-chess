@@ -46,11 +46,7 @@ const runningIntervals = new Map<ReturnType<typeof setInterval>, string>();
 
 globalThis.setInterval = ((...args: Parameters<typeof setInterval>): ReturnType<typeof setInterval> => {
     const id = nativeSetInterval(...args);
-    const stack: string = new Error('Interval started').stack ?? '';
-    // Except the interval of the animation frames of jsdom, which it clears itself once the frame ran
-    if (!stack.includes('/node_modules/jsdom/')) {
-        runningIntervals.set(id, stack);
-    }
+    runningIntervals.set(id, new Error('Interval started').stack ?? '');
     return id;
 }) as typeof setInterval;
 
@@ -59,7 +55,13 @@ globalThis.clearInterval = ((id?: ReturnType<typeof setInterval>): void => {
     nativeClearInterval(id);
 }) as typeof clearInterval;
 
-afterAll(() => {
+afterAll(async () => {
+    // A one-off delay of RxJS ends by itself, the 50 ms the sidenav of Material waits after its animation for one: only
+    // an interval still running after it is left
+    if (runningIntervals.size > 0) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    }
+
     const stacks: string[] = [...runningIntervals.values()];
     runningIntervals.forEach((_stack: string, id: ReturnType<typeof setInterval>) => nativeClearInterval(id));
     runningIntervals.clear();

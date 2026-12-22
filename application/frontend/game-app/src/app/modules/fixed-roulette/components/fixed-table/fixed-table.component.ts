@@ -356,7 +356,7 @@ export class FixedTableComponent implements OnDestroy {
     private readonly unplayed: Signal<boolean> = computed((): boolean => {
         const played: Readonly<PlayedMoves> | null = this._played();
         const game: FixedRouletteGameState | null = this.game();
-        return played !== null && played.game === game && (game?.events() ?? []).slice(played.events).some((event: Readonly<FixedRouletteEvent>) => isSettled(event));
+        return played?.game === game && (game?.events() ?? []).slice(played.events).some((event: Readonly<FixedRouletteEvent>) => isSettled(event));
     });
     /** The local player, croupier, places its ball and bets: not while the ball of the game before rolls */
     protected readonly canPlace: Signal<boolean> = computed((): boolean => this.session().canPlace() && !this.busy());

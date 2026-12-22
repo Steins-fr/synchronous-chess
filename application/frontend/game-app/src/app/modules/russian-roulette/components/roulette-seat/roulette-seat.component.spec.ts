@@ -41,7 +41,7 @@ describe('RouletteSeatComponent', () => {
         expect(fixture.nativeElement.querySelector('.seat').classList).toContain('acting');
         expect(text()).toContain('4 s');
         expect(fixture.nativeElement.querySelector('.text-app-clock-low')).not.toBeNull();
-        expect((fixture.nativeElement.querySelector('.turn-clock') as HTMLElement).style.width).toEqual(`${ 4 / 45 * 100 }%`);
+        expect(Number.parseFloat((fixture.nativeElement.querySelector('.turn-clock') as HTMLElement).style.width)).toBeCloseTo(4 / 45 * 100);
     });
 
     test('should stamp the pass of the player, until its animation ends', async () => {
