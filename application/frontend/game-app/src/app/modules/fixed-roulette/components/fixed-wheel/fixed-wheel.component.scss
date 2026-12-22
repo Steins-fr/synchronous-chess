@@ -24,25 +24,10 @@
 }
 
 .wheel-hub {
-    border: 3px solid var(--app-ball-edge);
     background-image: radial-gradient(circle at 35% 30%, var(--app-felt-glow), transparent 60%);
 }
 
-.pocket-number {
-    color: var(--app-pocket-ink);
-    font-size: 24cqw;
-    font-weight: 900;
-    line-height: 1;
-    // A click on a pocket goes through its number
-    pointer-events: none;
-    user-select: none;
-}
-
 // A pocket the croupier may click for its ball lights up under the pointer, as its socket does
-.pocket {
-    transition: filter var(--app-motion-fast);
-}
-
 .pocket-lit {
     filter: brightness(1.18);
 }
@@ -73,17 +58,6 @@
     }
 }
 
-// The ball lies in its pocket, against the rim, in the middle of its arc: its ring, a point on the hub, turns it there. A
-// ring as wide as the wheel would run out of it once turned, and out of a narrow window
-.ball-orbit {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 0;
-    height: 0;
-    transform: rotate(var(--ball-angle));
-}
-
 .ball,
 .socket-ball {
     width: var(--ball-size);
@@ -93,6 +67,7 @@
     box-shadow: 0 1px 3px var(--app-felt-inset);
 }
 
+// The ball lies in its pocket, against the rim, in the middle of its arc: its ring, a point on the hub, turns it there
 .ball {
     position: absolute;
     top: calc(var(--ball-size) / -2 - var(--ball-rest));
@@ -114,15 +89,7 @@
 }
 
 .socket {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--ball-size) + 6px);
-    height: calc(var(--ball-size) + 6px);
-    border-radius: 50%;
-    background: var(--app-felt-inset);
     box-shadow: inset 0 1px 3px var(--app-felt-inset), 0 0 0 2px var(--app-felt-glow);
-    pointer-events: none;
     transition: box-shadow var(--app-motion-fast), transform var(--app-motion-fast);
 }
 

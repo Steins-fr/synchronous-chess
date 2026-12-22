@@ -5,9 +5,10 @@
         @let placing = ghost();
         @if (pick) {
         <!-- The sockets of the pockets, against the rim, where the ball of each one lies: the croupier clicks one to place its ball there -->
+        <!-- Each one turns around the hub in a ring of no size: as wide as the wheel, it would run out of it once turned, and out of a narrow window -->
         <div class="pointer-events-none absolute inset-0 z-10" role="radiogroup" [attr.aria-label]="'fixed.table.place.pocket' | transloco">
             @for (cell of pockets(); track cell.pocket) {
-            <span class="ball-orbit" [style.--ball-angle.deg]="angles[$index]">
+            <span class="absolute top-1/2 left-1/2 size-0 rotate-(--ball-angle)" [style.--ball-angle.deg]="angles[$index]">
                 <app-choice-area
                     class="socket-area"
                     [class.socket-lit]="hovered() === cell.pocket"
@@ -19,7 +20,7 @@
                     [inputId]="radioId + cell.pocket"
                     (pointerenter)="hovered.set(cell.pocket)"
                     (pointerleave)="hovered.set(null)">
-                    <span class="socket" aria-hidden="true">
+                    <span class="socket pointer-events-none flex size-[calc(var(--ball-size)+6px)] items-center justify-center rounded-full bg-app-felt-inset" aria-hidden="true">
                         @if (placing?.pocket === cell.pocket) {
                         <!-- The ball to place: pale under the pointer, then on the pocket picked -->
                         <span class="socket-ball" [class.ball-ghost]="!placing?.picked" [attr.data-ghost]="cell.pocket"></span>
@@ -35,7 +36,7 @@
         <div class="wheel-disk grid size-full grid-cols-2 gap-0.5 overflow-hidden rounded-full bg-app-wheel-rim shadow-lg">
             @for (cell of pockets(); track cell.pocket) {
             <div
-                class="pocket relative flex min-w-0 flex-col text-app-on-color"
+                class="relative flex min-w-0 flex-col text-app-on-color transition-[filter] duration-(--app-motion-fast) ease-[ease]"
                 [class]="cell.layout"
                 [id]="'pocket-' + cell.pocket"
                 [class.bg-app-pocket-red-felt]="cell.red"
@@ -54,8 +55,8 @@
                     bottom: names()[1],
                     bottomChips: cell.bottom
                 })">
-                <!-- Its number, printed on the cloth in the middle of its quarter: the stakes lie over it -->
-                <span class="pocket-number absolute inset-0 flex items-center justify-center" [class]="cell.inset" aria-hidden="true">{{ cell.pocket }}</span>
+                <!-- Its number, printed on the cloth in the middle of its quarter: the stakes lie over it, and a click on the pocket goes through it -->
+                <span class="pointer-events-none absolute inset-0 flex items-center justify-center text-[24cqw] leading-none font-black text-app-pocket-ink select-none" [class]="cell.inset" aria-hidden="true">{{ cell.pocket }}</span>
                 @if (pick) {
                 <!-- The whole pocket picks it for the ball, but its fields: a label of the radio button of its socket, which names it -->
                 <label
@@ -88,11 +89,11 @@
             </div>
             }
         </div>
-        <span class="wheel-hub pointer-events-none absolute top-1/2 left-1/2 size-[15%] -translate-1/2 rounded-full bg-app-wheel-rim shadow-md" aria-hidden="true"></span>
+        <span class="wheel-hub border-3 border-app-ball-edge pointer-events-none absolute top-1/2 left-1/2 size-[15%] -translate-1/2 rounded-full bg-app-wheel-rim shadow-md" aria-hidden="true"></span>
         @if (ball(); as shown) {
         <!-- The ball sealed shows dashed and pale, on the page of its croupier only; revealed, it rolls from the hub, stays a moment, then fades out -->
         <span class="pointer-events-none absolute inset-0 z-30" animate.enter="ball-placed" animate.leave="ball-taken" aria-hidden="true">
-            <span class="ball-orbit" [class.rolling]="rolling()" [style.--ball-angle.deg]="angles[shown.pocket - 1]">
+            <span class="absolute top-1/2 left-1/2 size-0 rotate-(--ball-angle)" [class.rolling]="rolling()" [style.--ball-angle.deg]="angles[shown.pocket - 1]">
                 <span
                     class="ball"
                     [class.ball-sealed]="shown.kind === ballKinds.SEALED"

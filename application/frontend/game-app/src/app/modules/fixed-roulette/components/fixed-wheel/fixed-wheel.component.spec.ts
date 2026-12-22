@@ -31,7 +31,7 @@ describe('FixedWheelComponent', () => {
     const orbit = (shown: HTMLElement | null): HTMLElement => shown?.parentElement as HTMLElement;
     /** What a pocket shows: its number, the count of the top stake, the count of the bottom stake */
     const counts = (pocket: number): string[] => [
-        cell(pocket).querySelector('.pocket-number')?.textContent.trim() ?? '',
+        cell(pocket).querySelector(':scope > [aria-hidden]')?.textContent.trim() ?? '',
         ...Array.from(cell(pocket).querySelectorAll('[data-stake]'), (part: Element) => part.textContent.trim()),
     ];
 
@@ -52,7 +52,7 @@ describe('FixedWheelComponent', () => {
         expect(pockets.map((pocket: HTMLElement) => pocket.classList.contains('bg-app-pocket-red-felt'))).toEqual([true, false, false, true]);
         expect(pockets.map((pocket: HTMLElement) => pocket.classList.contains('bg-app-pocket-black-felt'))).toEqual([false, true, true, false]);
         // Then the place of the ball lies on the side of the rim: above the stakes in the first row, below in the second one
-        expect(pockets.map((pocket: HTMLElement) => pocket.querySelector('.pocket-number')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
+        expect(pockets.map((pocket: HTMLElement) => pocket.querySelector(':scope > [aria-hidden]')?.getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true', 'true']);
         expect(pockets.map((pocket: HTMLElement) => pocket.querySelector('.order-first') !== null)).toEqual([true, true, false, false]);
         expect(pockets.map((pocket: HTMLElement) => pocket.querySelector('.order-last') !== null)).toEqual([false, false, true, true]);
         expect(pockets.map((pocket: HTMLElement) => pocket.getAttribute('role'))).toEqual(['img', 'img', 'img', 'img']);
@@ -234,7 +234,7 @@ describe('FixedWheelComponent', () => {
             expect(root().querySelector('.wheel-disk')?.contains(group)).toBe(false);
             expect(radios().map((radio: HTMLInputElement) => [radio.value, radio.closest('label')?.textContent.trim(), radio.getAttribute('form')]))
                 .toEqual([['1', '1', 'place-form'], ['2', '2', 'place-form'], ['3', '3', 'place-form'], ['4', '4', 'place-form']]);
-            expect(radios().map((radio: HTMLInputElement) => radio.closest('.ball-orbit')?.getAttribute('style'))).toEqual([
+            expect(radios().map((radio: HTMLInputElement) => radio.closest('[style]')?.getAttribute('style'))).toEqual([
                 '--ball-angle: 315deg;', '--ball-angle: 45deg;', '--ball-angle: 225deg;', '--ball-angle: 135deg;',
             ]);
             // Each pocket is a label of the radio button of its socket
