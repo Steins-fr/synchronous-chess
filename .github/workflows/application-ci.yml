@@ -63,6 +63,10 @@ jobs:
                       exit 1
                   fi
 
+            - name: Check the production build
+              # Fails over an error budget (angular.json): the staging configuration has none
+              run: npm run build
+
     angular-test:
         needs: [angular-lint]
         # Runs after the lint, or without it when the lint is skipped
