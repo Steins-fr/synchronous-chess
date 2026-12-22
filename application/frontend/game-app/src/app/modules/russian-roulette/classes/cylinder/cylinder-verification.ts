@@ -25,7 +25,6 @@ export async function verifyCylinder(state: CylinderState, pause: () => Promise<
         const bullets: Array<number | undefined> = [];
         for (const chamber of chambers) {
             bullets.push(state.cipher.decryptWithKey(chamber, secret, 2));
-            // eslint-disable-next-line no-await-in-loop -- one decryption at a time, for the page to stay fluid
             await pause();
         }
         return bullets;
@@ -34,7 +33,6 @@ export async function verifyCylinder(state: CylinderState, pause: () => Promise<
     const cheats: CylinderCheat[] = [];
     let input: ReadonlyArray<number | undefined> = await decrypt(state.loaded);
     for (const spin of state.spins as ReadonlyArray<CylinderStep>) {
-        // eslint-disable-next-line no-await-in-loop -- the spins are checked one after the other
         const output: ReadonlyArray<number | undefined> = await decrypt(spin.chambers);
         if (!isRotation(input, output)) {
             cheats.push({ message: spin.message, reason: CheatReason.INVALID_SPIN });

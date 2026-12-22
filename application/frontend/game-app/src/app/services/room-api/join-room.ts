@@ -44,7 +44,6 @@ export async function joinRoom(roomSocketApi: RoomSocketApi, request: RoomJoinRe
         signal?.throwIfAborted();
 
         try {
-            // eslint-disable-next-line no-await-in-loop -- retries, one attempt after the other
             return await roomSocketApi.send(RoomApiRequestTypeEnum.JOIN, request);
         } catch (e) {
             if (!isTemporaryJoinError(e) || retry === JOIN_RETRIES) {
@@ -55,7 +54,6 @@ export async function joinRoom(roomSocketApi: RoomSocketApi, request: RoomJoinRe
                 onRetry?.(e.message);
             }
 
-            // eslint-disable-next-line no-await-in-loop -- the delay between two attempts
             await wait(JOIN_RETRY_DELAY, signal);
         }
     }

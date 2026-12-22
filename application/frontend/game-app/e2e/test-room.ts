@@ -38,10 +38,8 @@ export class TestRoom {
         const connected: RoomParticipant[] = [host];
 
         for (const playerName of playerNames) {
-            // eslint-disable-next-line no-await-in-loop -- one player joining at a time
             connected.push(await this.join(playerName));
             const names: string[] = connected.map((participant: RoomParticipant) => participant.name);
-            // eslint-disable-next-line no-await-in-loop -- connected before the next one joins
             await Promise.all(connected.map((participant: RoomParticipant) => participant.expectConnected(names)));
         }
 

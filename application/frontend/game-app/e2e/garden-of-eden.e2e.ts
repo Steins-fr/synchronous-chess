@@ -26,9 +26,7 @@ async function seated(room: TestRoom, players: ReadonlyArray<string>, spectator:
     const participants: RoomParticipant[] = await room.connect(players[0], ...players.slice(1), spectator);
     const watching: RoomParticipant = participants.at(-1) as RoomParticipant;
     for (const [seat, player] of participants.slice(0, players.length).entries()) {
-        // eslint-disable-next-line no-await-in-loop -- the seats one after the other
         await table(player).locator(`#seat-${ seat }`).getByRole('button', { name: 'Sit here' }).click();
-        // eslint-disable-next-line no-await-in-loop -- seated before the next one sits
         await expect(table(watching).locator(`#seat-${ seat }`)).toContainText(player.name);
     }
     return participants;
@@ -38,7 +36,6 @@ async function seated(room: TestRoom, players: ReadonlyArray<string>, spectator:
 async function started(room: TestRoom, players: ReadonlyArray<string>, spectator: string, picks: ReadonlyArray<string> = []): Promise<RoomParticipant[]> {
     const participants: RoomParticipant[] = await seated(room, players, spectator);
     for (const pick of picks) {
-        // eslint-disable-next-line no-await-in-loop -- each pick shows before the next one
         await table(participants[0]).getByRole('radio', { name: pick, exact: true }).click();
     }
     await table(participants[0]).getByRole('button', { name: 'Start the game' }).click();
@@ -64,9 +61,7 @@ test.describe('Garden of Eden', () => {
 
         // Every apple red for 12 rounds, then the lone gold apple of Alice
         for (let round = 1; round <= 12; round++) {
-            // eslint-disable-next-line no-await-in-loop -- the rounds one after the other
             await expect(table(dave).locator('#round')).toHaveText(`Round ${ round } of 13 · 3 players in`);
-            // eslint-disable-next-line no-await-in-loop -- the rounds one after the other
             await played(players, dave, ['Red', 'Red', 'Red'], round);
         }
         await played(players, dave, ['Gold', 'Red', 'Red'], 13);
@@ -104,7 +99,6 @@ test.describe('Garden of Eden', () => {
             .toHaveText('Round 3: 1 gold, 1 silver, 2 red. The red apples lose 100 million, the gold and silver ones win 100 million');
         await expect(table(eve).locator('#round')).toHaveText('Round 4 of 13 · 4 players in');
         for (const participant of [...players, eve]) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -139,7 +133,6 @@ test.describe('Garden of Eden', () => {
         ];
         await expect(table(eve).locator('#standings tbody tr')).toHaveCount(standings.length);
         for (const [row, cells] of standings.entries()) {
-            // eslint-disable-next-line no-await-in-loop -- each row in turn
             await expect(table(eve).locator('#standings tbody tr').nth(row).locator('td')).toHaveText(cells);
         }
     });

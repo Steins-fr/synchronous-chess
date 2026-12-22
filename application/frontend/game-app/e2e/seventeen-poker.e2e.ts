@@ -79,7 +79,6 @@ test.describe('Seventeen poker', () => {
         await expect(table(carol).getByText('Every deck was fair.')).toBeVisible();
 
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- the pages one after the other
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });

@@ -34,7 +34,6 @@ async function seated(room: TestRoom): Promise<RoomParticipant[]> {
 /** A player picks the chambers of its bullets, numbered from 1, then loads them */
 async function load(participant: RoomParticipant, numbers: ReadonlyArray<number>): Promise<void> {
     for (const number of numbers) {
-        // eslint-disable-next-line no-await-in-loop -- the chambers one after the other
         await table(participant).getByRole('button', { name: `Chamber ${ number }`, exact: true }).click();
     }
     await table(participant).getByRole('button', { name: 'Load (3/3)' }).click();
@@ -113,7 +112,6 @@ function recordTableChips(): void {
 /** The chips moved by the latest moves landed on the table of each page */
 async function landed(participants: ReadonlyArray<RoomParticipant>): Promise<void> {
     for (const participant of participants) {
-        // eslint-disable-next-line no-await-in-loop -- the pages one after the other
         await expect(table(participant).locator('.chip-flight')).toHaveCount(0);
     }
 }
@@ -121,7 +119,6 @@ async function landed(participants: ReadonlyArray<RoomParticipant>): Promise<voi
 /** No chip joined the seats of each page until the revolver fired, and they showed the chips they had before the shot */
 async function expectSeatChipsKept(participants: ReadonlyArray<RoomParticipant>): Promise<void> {
     for (const participant of participants) {
-        // eslint-disable-next-line no-await-in-loop -- the pages one after the other
         const shown: string[] = await participant.page.evaluate(() => (globalThis as unknown as { shownChips: string[] }).shownChips);
         expect(shown.filter((chips: string) => chips.includes('joining')), participant.name).toEqual([]);
         expect(shown.at(-1), participant.name).toEqual(shown[0]);
@@ -138,9 +135,7 @@ test.describe('Russian roulette', () => {
         expect((await chambers(carol)).every((label: string) => /^Chamber \d+$/.test(label))).toBe(true);
 
         // The players shoot until the 6 bullets fired, or a death bankrupts a player
-        // eslint-disable-next-line no-await-in-loop -- the moves one after the other
         while (await table(carol).locator('.badge').count() === 0) {
-            // eslint-disable-next-line no-await-in-loop -- the moves one after the other
             await play('Shoot', alice, bob, carol);
         }
 
@@ -160,7 +155,6 @@ test.describe('Russian roulette', () => {
         await expect(table(alice).getByRole('button', { name: 'Play again' })).toBeVisible();
         // The cylinder spun, the buttons, the moves and the result moved nothing
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- the pages one after the other
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -175,7 +169,6 @@ test.describe('Russian roulette', () => {
         await expect(table(await actor(alice, bob, carol)).getByRole('button', { name: /^Pass/ })).toBeVisible({ timeout: SHOT_TIME });
 
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- the pages one after the other
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -185,7 +178,6 @@ test.describe('Russian roulette', () => {
         await loaded(alice, bob, carol);
 
         for (const price of [1, 2, 4, 8, 16]) {
-            // eslint-disable-next-line no-await-in-loop -- the moves one after the other
             await play(new RegExp(String.raw`^Pass \(${ price }\)$`), alice, bob, carol);
         }
 

@@ -49,9 +49,7 @@ interface GameMoves {
 async function seated(room: TestRoom, players: readonly [string, string], spectator: string): Promise<Match> {
     const [watching, first, second]: RoomParticipant[] = await room.connect(spectator, ...players);
     for (const player of [first, second]) {
-        // eslint-disable-next-line no-await-in-loop -- the seats one after the other
         await table(player).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
-        // eslint-disable-next-line no-await-in-loop -- seated before the next one sits
         await expect(seatOf(watching, player)).toBeVisible();
     }
     return { players: [first, second], spectator: watching };
@@ -92,7 +90,6 @@ async function rolesOf(match: Match, game: number): Promise<Roles> {
 async function typed(form: Locator, bets: Bets, label: (pocket: number) => string = (pocket: number) => `Chips on ${ pocket }`): Promise<void> {
     for (const [index, chips] of bets.entries()) {
         if (chips > 0) {
-            // eslint-disable-next-line no-await-in-loop -- the fields one after the other
             await form.getByRole('spinbutton', { name: label(index + 1), exact: true }).fill(`${ chips }`);
         }
     }
@@ -167,11 +164,9 @@ test.describe('Fixed Roulette', () => {
 
         // Alice croupier wins the 10 chips of Bob each time; Bob croupier, both bet on the ball: no chip moves
         for (let game = 1; game <= 10; game++) {
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             const roles: Roles = await played(match, game, ({ croupier }: Roles): GameMoves => croupier === alice
                 ? { ball: 1, croupier: [10, 0, 0, 0], punter: [0, 10, 0, 0] }
                 : { ball: 1, croupier: [10, 0, 0, 0], punter: [20, 0, 0, 0] });
-            // eslint-disable-next-line no-await-in-loop -- the games one after the other
             await expect(carol.historyLines().first()).toHaveText(roles.croupier === alice
                 ? `Game ${ game }: ball in pocket 1, the croupier alone on it. alice (croupier) +10 chips, bob (punter) −10 chips`
                 : `Game ${ game }: ball in pocket 1, both players on it. bob (croupier) 0 chips, alice (punter) 0 chips`);
@@ -240,7 +235,6 @@ test.describe('Fixed Roulette', () => {
         await expect(seatOf(carol, first.croupier)).toContainText('275 chips');
         await expect(seatOf(carol, first.punter)).toContainText('595 chips');
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -268,22 +262,16 @@ test.describe('Fixed Roulette', () => {
         await typed(wheel(roles.punter), [0, 35, 0, 30]);
         await table(roles.punter).locator('#bet-form').getByRole('button', { name: 'Bet', exact: true }).click();
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn, within the roll of the ball
             await expect(wheel(participant).locator('.rolling [data-ball="last"]')).toBeVisible();
-            // eslint-disable-next-line no-await-in-loop -- each page in turn, within the roll of the ball
             await expect(table(participant).locator('#last-game')).toBeEmpty();
-            // eslint-disable-next-line no-await-in-loop -- each page in turn, within the roll of the ball
             await expect(table(participant).locator('#game')).toHaveText('Game 1 of 10');
         }
         await expect(seatOf(carol, roles.croupier)).toContainText('435 chips');
 
         // The ball in its pocket: the chips settled, the gain of each player on its seat, the next game
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(table(participant).locator('#last-game')).toHaveText(/^\s*Game 1: ball in pocket 2, both players on it\./);
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(wheel(participant).locator('.rolling')).toHaveCount(0);
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(table(participant).locator('#pocket-2')).toContainClass('pocket-hit');
         }
         await expect(table(carol).locator('#pocket-2')).toHaveAccessibleName('Pocket 2, the last ball');
@@ -296,15 +284,12 @@ test.describe('Fixed Roulette', () => {
         // The ball stays a second in its pocket, then goes with the ring of its pocket: the wheel is bare for the next
         // game, whose croupier places its ball
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expectNoBall(participant);
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(wheel(participant).locator('.pocket-hit')).toHaveCount(0);
         }
         await expect(wheel(roles.punter).getByRole('radio')).toHaveCount(4);
         await expect(table(roles.punter).locator('#cloth #place-form').getByRole('button', { name: 'Place the ball and bet', exact: true })).toBeVisible();
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -315,17 +300,13 @@ test.describe('Fixed Roulette', () => {
         const everyone: RoomParticipant[] = [...match.players, carol];
         const roles: Roles = await rolesOf(match, 1);
         for (const participant of everyone) {
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await participant.page.locator('#language-button').click();
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await participant.page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
-            // eslint-disable-next-line no-await-in-loop -- each page in turn
             await expect(participant.page.locator('html')).toHaveAttribute('lang', 'de');
         }
         await Promise.all(everyone.map((participant: RoomParticipant) => participant.narrow(360, 740)));
         const expectInWindow = async (): Promise<void> => {
             for (const participant of everyone) {
-                // eslint-disable-next-line no-await-in-loop -- each page in turn
                 expect(await overflowing(participant), participant.name).toEqual([]);
             }
         };
@@ -454,7 +435,6 @@ test.describe('Fixed Roulette', () => {
         const after: ReadonlyArray<string> = [...told, 'alice: anyone?'];
         await carol.selectPrivate(title);
         for (const participant of [alice, bob, carol, dave]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await expect(participant.privateLines()).toHaveText([...after]);
         }
     });

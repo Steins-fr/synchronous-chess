@@ -55,7 +55,6 @@ test.describe('Room', () => {
 
         // Then
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await participant.expectParticipants(['alice', 'bob', 'carol'], RECONNECTION_TIMEOUT);
         }
         await alice.sendMessage('back');
@@ -89,7 +88,6 @@ test.describe('Room', () => {
         // Then
         await alice.expectParticipants(['alice']);
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await participant.expectParticipants(['alice', 'bob', 'carol'], RECONNECTION_TIMEOUT);
         }
         await alice.sendMessage('back');
@@ -106,7 +104,6 @@ test.describe('Room', () => {
         // Then
         await carol.expectParticipants(['carol']);
         for (const participant of [alice, bob, carol]) {
-            // eslint-disable-next-line no-await-in-loop -- one after the other, within the same timeout
             await participant.expectParticipants(['alice', 'bob', 'carol'], RECONNECTION_TIMEOUT);
         }
     });
