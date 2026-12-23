@@ -192,6 +192,15 @@
       "show": "Mostrar las salas abiertas",
       "title": "Salas abiertas"
     },
+    "start": {
+      "agree": "{name} elige los ajustes: haz clic en Listo si te convienen.",
+      "away": "Esperando el regreso de {names}, o que se libere el puesto.",
+      "count": "Listos: {ready}/{count}",
+      "pick": "Elige los ajustes y haz clic en Listo.",
+      "prompt": "Haz clic en Listo cuando quieras empezar.",
+      "ready": "Listo",
+      "waiting": "Esperando a que todos estén listos: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

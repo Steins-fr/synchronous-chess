@@ -1,0 +1,11 @@
+<ng-content />
+<div *transloco="let t; prefix: 'rooms.start'" class="flex min-h-10 items-center gap-4">
+    @if (start().seated()) {
+    <!-- A second click withdraws: the icon tells it apart, as wide as the other one -->
+    <button id="ready" mat-flat-button type="button" [class.action-pulse]="start().canToggle() && !start().isReady()" [attr.aria-pressed]="start().isReady()" [disabled]="!start().canToggle()" (click)="toggle($event)">
+        <mat-icon aria-hidden="true">{{ start().isReady() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>{{ t('ready') }}</button>
+    }
+    @if (start().players().length > 0) {
+    <span id="ready-count" class="text-sm whitespace-nowrap tabular-nums">{{ t('count', { ready: start().ready().length, count: start().players().length }) }}</span>
+    }
+</div>

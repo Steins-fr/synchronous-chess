@@ -192,6 +192,15 @@
       "show": "Mostrar as salas abertas",
       "title": "Salas abertas"
     },
+    "start": {
+      "agree": "{name} escolhe as definições: clique em Pronto se lhe convierem.",
+      "away": "A aguardar o regresso de {names}, ou que o lugar seja libertado.",
+      "count": "Prontos: {ready}/{count}",
+      "pick": "Escolha as definições e clique em Pronto.",
+      "prompt": "Clique em Pronto quando quiser começar.",
+      "ready": "Pronto",
+      "waiting": "A aguardar que todos estejam prontos: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

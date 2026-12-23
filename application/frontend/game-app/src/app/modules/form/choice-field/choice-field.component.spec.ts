@@ -18,12 +18,14 @@ const OPTIONS: ReadonlyArray<ChoiceOption> = [
 
 @Component({
     imports: [ChoiceFieldComponent],
-    template: '<app-choice-field [field]="timeForm" [options]="options" label="Time to vote" />',
+    template: '<app-choice-field [field]="timeForm" [options]="options" label="Time to vote" (picked)="picks.push(time())" />',
 })
 class HostComponent {
     public readonly options: ReadonlyArray<ChoiceOption> = OPTIONS;
     public readonly locked = signal<boolean>(false);
     public readonly time = signal<Time>(Time.LONG);
+    /** The value of the field at each pick told */
+    public readonly picks: Array<Time> = [];
     public readonly timeForm = form(this.time, (path) => {
         disabled(path, { when: () => this.locked() });
         validate(path, ({ value }) => (value() === Time.SHORT ? { kind: 'short', message: 'time.short' } : undefined));
@@ -63,6 +65,20 @@ describe('ChoiceFieldComponent', () => {
         // Then
         expect(fixture.componentInstance.time()).toEqual(Time.SHORT);
         expect(option('30 s').getAttribute('aria-checked')).toEqual('true');
+    });
+
+    test('should tell a pick of the user once its field is set, not a value set by the page', async () => {
+        // Given
+        fixture.componentInstance.time.set(Time.SHORT);
+        await fixture.whenStable();
+        expect(fixture.componentInstance.picks).toEqual([]);
+
+        // When
+        option('1 min').click();
+        await fixture.whenStable();
+
+        // Then
+        expect(fixture.componentInstance.picks).toEqual([Time.LONG]);
     });
 
     test('should show the first error of its field once touched', async () => {

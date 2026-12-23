@@ -192,6 +192,15 @@
       "show": "Tampilkan ruang terbuka",
       "title": "Ruang terbuka"
     },
+    "start": {
+      "agree": "{name} memilih pengaturan: klik Siap jika cocok untuk Anda.",
+      "away": "Menunggu {names} kembali, atau kursinya dikosongkan.",
+      "count": "Siap: {ready}/{count}",
+      "pick": "Pilih pengaturan, lalu klik Siap.",
+      "prompt": "Klik Siap saat Anda ingin mulai.",
+      "ready": "Siap",
+      "waiting": "Menunggu {names} siap."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} mnt",

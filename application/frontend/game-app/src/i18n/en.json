@@ -192,6 +192,15 @@
       "show": "Show the open rooms",
       "title": "Open rooms"
     },
+    "start": {
+      "agree": "{name} picks the settings: click Ready if they suit you.",
+      "away": "Waiting for {names} to come back, or for the seat to be freed.",
+      "count": "Ready: {ready}/{count}",
+      "pick": "Pick the settings, then click Ready.",
+      "prompt": "Click Ready when you want to start.",
+      "ready": "Ready",
+      "waiting": "Waiting for {names} to be ready."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

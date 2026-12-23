@@ -383,6 +383,11 @@
     @apply bg-app-draw-surface text-app-draw;
 }
 
+/* A player ready, over the border of its seat: it moves nothing as it shows or leaves, on the left, away from the button of the seat */
+@utility ready-badge {
+    @apply badge badge-win absolute -top-2.5 left-3;
+}
+
 /* A message of the chat: its text wraps, a long word or link included */
 @utility chat-bubble {
     @apply m-0 max-w-[85%] rounded-2xl px-3 py-1.5 whitespace-pre-wrap wrap-anywhere;

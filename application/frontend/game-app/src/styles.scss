@@ -211,6 +211,13 @@ body {
     color: var(--mat-sys-on-surface);
 }
 
+// The settings of a match a player may not change: the option picked stays read as well as an enabled one
+.mat-button-toggle-group {
+    @include mat.button-toggle-overrides((
+        disabled-selected-state-text-color: var(--mat-sys-on-surface),
+    ));
+}
+
 // Snack bar colors, keyed by the panelClass NotificationService sets (SnackBarTypeEnum), info keeps the theme default
 .mat-mdc-snack-bar-container {
     &.success {

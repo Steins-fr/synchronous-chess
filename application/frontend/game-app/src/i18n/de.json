@@ -192,6 +192,15 @@
       "show": "Offene Räume anzeigen",
       "title": "Offene Räume"
     },
+    "start": {
+      "agree": "{name} wählt die Einstellungen: Klicke auf Bereit, wenn sie dir passen.",
+      "away": "Warte auf die Rückkehr von {names} oder darauf, dass der Platz freigegeben wird.",
+      "count": "Bereit: {ready}/{count}",
+      "pick": "Wähle die Einstellungen und klicke dann auf Bereit.",
+      "prompt": "Klicke auf Bereit, wenn du anfangen willst.",
+      "ready": "Bereit",
+      "waiting": "Warte, bis alle bereit sind: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} Min.",
