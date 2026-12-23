@@ -41,13 +41,14 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 | `MinoritySession` | `classes/game-sessions/minority-session.ts` | The games of the room, built on `CommitRevealSession`: the setup, the askers, the questions, the votes committed then revealed |
 | `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
+| `heldReveal` | `modules/commit-reveal/helpers` | The result holding the table while it is revealed step by step, then read: what the page told already, the step shown and its timer, a page hidden or asking for no motion. The game gives its steps and their times |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed no player chose alone, and the draws every page makes alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the vote of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
 | `MinorityTableComponent` | `components/minority-table` | Shows the session, turns the clicks into seats, a setup, a question and votes, runs the clock of each phase, holds the table while the votes are revealed |
 | `MinorityUrnComponent` | `components/minority-urn` | The urn between the camps, decorative: a slip per vote sealed, its lid open while the votes are revealed |
 | `MinoritySeatComponent` | `components/minority-seat` | A seat: its player, the asker, its state (its vote sealed, late, eliminated, its place at the end), its points and the last ones it scored |
-| `VOTE_REVEAL` | `helpers/vote-reveal.ts` | The times of the votes revealed: the urn opening, a ballot, the verdict read |
+| `voteTally`, `VOTE_REVEAL` | `helpers/vote-reveal.ts` | The count of the votes revealed: the ballots out of the urn, then the verdict; its times |
 | `ChoiceFieldComponent` | `modules/form/choice-field` | The variant and the time of a vote, picked as toggle buttons |
 
 ## Rules
