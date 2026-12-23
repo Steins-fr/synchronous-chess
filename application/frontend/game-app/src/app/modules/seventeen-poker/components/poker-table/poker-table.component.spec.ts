@@ -7,6 +7,7 @@ import { SraCipher } from '@app/modules/mental-poker/classes/sra-cipher';
 import { MentalDeckMessageType } from '@app/modules/mental-poker/mental-deck-messages';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { pastLine, translated } from '@testing/translatable-text.helper';
@@ -22,6 +23,8 @@ import { PokerSeat } from '../../classes/rules/poker-seat';
 import { POKER_SESSION_OPTIONS, SHUFFLE_HOLD, PokerTableComponent } from './poker-table.component';
 
 const cipher = new SraCipher(TEST_GROUP);
+/** The status of the local player seated, both seats taken before the match */
+const READY_PROMPT: string = 'Click Ready when you want to start.';
 const FACE_DOWN: string[] = Array.from({ length: 5 }, () => 'Face-down card');
 
 type Tamper = (message: AppMessage) => AppMessage;
@@ -50,11 +53,17 @@ describe('PokerTableComponent', () => {
         return session;
     }
 
+    /** The session of the local participant */
+    const local = (): SeventeenPokerSession => fixture.componentInstance['session']();
     const element = (): HTMLElement => fixture.nativeElement;
     const text = (selector: string): string => element().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const status = (): string => text('output');
     const button = (label: string): HTMLButtonElement | undefined => Array.from(element().querySelectorAll<HTMLButtonElement>('button'))
         .find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label || candidate.getAttribute('aria-label') === label);
+    /** The button of the local player ready, none for a spectator, nor once the first hand is dealt */
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The seats showing their player ready, the top one first */
+    const readySeats = (): string[] => ['seat-top', 'seat-bottom'].filter((id: string) => element().querySelector(`#${ id } .ready`) !== null);
     /** The names of the cards of a hand, from the top of the table */
     const cards = (index: number): string[] => Array.from(
         element().querySelectorAll('app-card-hand')[index].querySelectorAll('[role="img"]'),
@@ -96,20 +105,32 @@ describe('PokerTableComponent', () => {
         await fixture.whenStable();
     }
 
-    /** Alice, the local player, sits at the bottom of her table, on the first seat; Bob on the second one, dealing first */
+    /** The pages of the players show both seats taken, before a match */
+    async function bothSeated(...pages: ReadonlyArray<SeventeenPokerSession>): Promise<void> {
+        await vi.waitFor(() => pages.forEach((session: SeventeenPokerSession) =>
+            expect([session.matchStart.players().length, session.match().hand()]).toEqual([2, null])));
+    }
+
+    /** Both players get ready: the first hand of the match is dealt */
+    async function allReady(...pages: ReadonlyArray<SeventeenPokerSession>): Promise<void> {
+        await bothSeated(...pages);
+        getReady(pages);
+    }
+
+    /** Alice, the local player, sits at the bottom of her table, on the first seat; Bob on the second one */
     async function seated(rules?: PokerMatchRules, tamper?: Tamper): Promise<SeventeenPokerSession> {
         await table('alice', rules);
         const bob: SeventeenPokerSession = participant('bob', rules, tamper);
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
         bob.takeSeat(PokerSeat.TWO);
-        await until(() => status() === 'bob to deal.');
+        await until(() => status() === READY_PROMPT);
         return bob;
     }
 
-    /** Bob deals the hand, then Alice reads her cards */
+    /** Both players ready, Alice reads the cards of the first hand */
     async function dealt(rules?: PokerMatchRules, tamper?: Tamper): Promise<SeventeenPokerSession> {
         const bob: SeventeenPokerSession = await seated(rules, tamper);
-        bob.deal();
+        await allReady(local(), bob);
         await until(() => status() === 'Your turn.');
         return bob;
     }
@@ -149,7 +170,7 @@ describe('PokerTableComponent', () => {
 
         // When: Alice sits there
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
-        await until(() => status() === 'Your turn to deal.');
+        await until(() => status() === READY_PROMPT);
 
         // Then
         expect(text('#seat-bottom')).toEqual('alice150 chipsLeave the seat');
@@ -165,6 +186,65 @@ describe('PokerTableComponent', () => {
         // Then: the free seat comes back at the bottom
         expect(text('#seat-bottom')).toEqual('Free seatSit here');
         expect(text('#seat-top')).toEqual('bob150 chips');
+    });
+
+    test('should show the players ready on their seats, the match starting with the last one', async () => {
+        // Given: Alice alone at the table
+        await table('alice');
+        const bob: SeventeenPokerSession = participant('bob');
+        expect([element().querySelector('#setup') !== null, readyButton(), text('#ready-count')]).toEqual([true, null, '']);
+        (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
+        await until(() => readyButton() !== null);
+
+        // Then
+        expect([status(), text('#ready-count')]).toEqual(['Waiting for two players to sit.', 'Ready: 0/1']);
+
+        // When
+        bob.takeSeat(PokerSeat.TWO);
+        await until(() => status() === READY_PROMPT);
+
+        // Then: no hand to deal
+        expect([readyButton()?.disabled, readyButton()?.getAttribute('aria-pressed'), text('#ready-count')]).toEqual([false, 'false', 'Ready: 0/2']);
+        expect(readySeats()).toEqual([]);
+        expect(button('Deal')).toBeUndefined();
+
+        // When
+        readyButton()?.click();
+        await until(() => status() === 'Waiting for bob to be ready.');
+
+        // Then
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count')]).toEqual(['true', 'Ready: 1/2']);
+        expect(readySeats()).toEqual(['seat-bottom']);
+        expect(text('#seat-bottom .ready')).toEqual('Ready');
+
+        // When: Alice withdraws, then Bob is ready
+        readyButton()?.click();
+        await until(() => readySeats().length === 0);
+        expect(status()).toEqual(READY_PROMPT);
+        bob.matchStart.toggle();
+        await until(() => readySeats().length === 1);
+
+        // Then
+        expect([readySeats(), status(), text('#ready-count')]).toEqual([['seat-top'], READY_PROMPT, 'Ready: 1/2']);
+        expect(local().match().hand()).toBeNull();
+
+        // When
+        readyButton()?.click();
+        await until(() => status() === 'Your turn.');
+
+        // Then: nobody dealt the hand
+        expect([element().querySelector('#setup'), readyButton(), readySeats()]).toEqual([null, null, []]);
+        expect(hub.types()).not.toContain(SPGameSessionType.DEAL);
+
+        // When: the second hand waits for its dealer
+        await click('Check');
+        await until(() => status() === 'bob to speak.');
+        bob.bet(BetAction.CHECK);
+        await until(() => status() === 'Your turn to deal.');
+
+        // Then
+        expect(button('Deal')).toBeDefined();
+        expect(element().querySelector('#setup')).toBeNull();
     });
 
     test('should deal the hand, the cards of the player only face up', async () => {
@@ -341,7 +421,7 @@ describe('PokerTableComponent', () => {
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
 
         // When
-        bob.deal();
+        await allReady(local(), bob);
         await until(() => status() === 'Your turn.');
 
         // Then
@@ -369,14 +449,14 @@ describe('PokerTableComponent', () => {
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
         await until(() => play.mock.calls.length === 1);
         bob.takeSeat(PokerSeat.TWO);
-        await until(() => status() === 'bob to deal.');
+        await until(() => status() === READY_PROMPT);
 
         // Then
         expect(play.mock.calls).toEqual([[SoundEffect.SEAT_TAKEN, 0], [SoundEffect.SEAT_TAKEN, 0]]);
         play.mockClear();
 
         // When
-        bob.deal();
+        await allReady(local(), bob);
         await until(() => status() === 'Your turn.');
 
         // Then: the cards of each hand dealt one after the other, the antes paid
@@ -416,11 +496,11 @@ describe('PokerTableComponent', () => {
         const bob: SeventeenPokerSession = participant('bob');
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
         bob.takeSeat(PokerSeat.TWO);
-        await until(() => status() === 'bob to deal.');
-        const alice: SeventeenPokerSession = fixture.componentInstance['session']();
+        await until(() => status() === READY_PROMPT);
+        const alice: SeventeenPokerSession = local();
 
         // When the hand is dealt and read
-        bob.deal();
+        await allReady(alice, bob);
         await until(() => alice.myTurn());
 
         // Then the table still shows the deck shuffled
@@ -640,7 +720,7 @@ describe('PokerTableComponent', () => {
             return bob;
         }
 
-        test('should leave the first hand of a match to the Deal button, without clock', async () => {
+        test('should leave the first hand of a match to the players ready, without clock', async () => {
             // Given
             await seated();
 
@@ -648,11 +728,12 @@ describe('PokerTableComponent', () => {
             await elapse(60);
 
             // Then
-            expect(status()).toEqual('bob to deal.');
+            expect(status()).toEqual(READY_PROMPT);
             expect(text('#seat-top')).toEqual('bob150 chips');
             expect(element().querySelector('#seat-top .seat')?.classList).not.toContain('acting');
             expect(element().querySelector('.turn-clock')).toBeNull();
-            expect(hub.types()).not.toContain(SPGameSessionType.DEAL);
+            expect(local().match().hand()).toBeNull();
+            expect(hub.types()).toEqual([SPGameSessionType.SEAT, SPGameSessionType.SEAT]);
         });
 
         test('should deal the next hand for the dealer once its time is over', async () => {
@@ -734,7 +815,7 @@ describe('PokerTableComponent', () => {
             // Then: the clock of Bob stops at 0, his deal awaited
             expect(text('#seat-top')).toMatch(/ 0 s$/);
             expect(status()).toEqual('bob to deal.');
-            expect(deals('bob')).toEqual(1);
+            expect(deals('bob')).toEqual(0);
             expect(hub.types()).not.toContain(SPGameSessionType.TIMEOUT);
         });
 
@@ -745,8 +826,8 @@ describe('PokerTableComponent', () => {
             const bob: SeventeenPokerSession = participant('bob');
             alice.takeSeat(PokerSeat.ONE);
             bob.takeSeat(PokerSeat.TWO);
-            await until(() => status() === 'bob to deal.');
-            bob.deal();
+            await until(() => status() === 'Waiting for alice, bob to be ready.');
+            await allReady(alice, bob);
             await until(() => status() === 'alice to speak.');
             alice.bet(BetAction.BET, 1);
             await until(() => status() === 'bob to speak.');
@@ -791,7 +872,14 @@ describe('PokerTableComponent', () => {
 
             // When: Bob leaves the room
             hub.leave(rooms.get('bob') as Room<PokerPayloads>);
-            await elapse(75);
+            await elapse(1);
+
+            // Then
+            expect(status()).toEqual('Waiting for bob to come back…');
+            expect(button('Deal')).toBeUndefined();
+
+            // When
+            await elapse(74);
             await until(() => text('.badge') !== '');
 
             // Then
@@ -837,14 +925,22 @@ describe('PokerTableComponent', () => {
         const bob: SeventeenPokerSession = participant('bob');
         alice.takeSeat(PokerSeat.ONE);
         bob.takeSeat(PokerSeat.TWO);
-        await until(() => status() === 'bob to deal.');
+        await until(() => status() === 'Waiting for alice, bob to be ready.');
 
         // Then
+        expect([readyButton(), text('#ready-count'), readySeats()]).toEqual([null, 'Ready: 0/2', []]);
         expect(button('Deal')).toBeUndefined();
         expect(button('Sit here')).toBeUndefined();
 
         // When
-        bob.deal();
+        bob.matchStart.toggle();
+        await until(() => status() === 'Waiting for alice to be ready.');
+
+        // Then
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 1/2', ['seat-top']]);
+
+        // When
+        alice.matchStart.toggle();
         await until(() => status() === 'alice to speak.');
         alice.bet(BetAction.BET, 5);
         await until(() => status() === 'bob to speak.');
@@ -866,7 +962,7 @@ describe('PokerTableComponent', () => {
         const turn = async (session: SeventeenPokerSession): Promise<void> => vi.waitFor(() => expect(session.myTurn()).toBe(true));
         alice.takeSeat(PokerSeat.ONE);
         bob.takeSeat(PokerSeat.TWO);
-        bob.deal();
+        await allReady(alice, bob);
         await turn(alice);
         alice.bet(BetAction.BET, 5);
         await turn(bob);
@@ -905,17 +1001,19 @@ describe('PokerTableComponent', () => {
     });
 
     test('should play the live change only of a render catching up with the history of the room too', async () => {
-        // Given: the seats taken before Carol joins
+        // Given: the seats taken, Alice ready before Carol joins
         const alice: SeventeenPokerSession = participant('alice');
         const bob: SeventeenPokerSession = participant('bob');
         alice.takeSeat(PokerSeat.ONE);
         bob.takeSeat(PokerSeat.TWO);
+        await bothSeated(alice, bob);
+        alice.matchStart.toggle();
         await table('carol');
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
 
-        // When: the chain gives her its history, then the first hand dealt live, before the page renders
+        // When: the chain gives her its history, then the last ready dealing the first hand live, before the page renders
         hub.replay(fixture.componentInstance.room());
-        bob.deal();
+        bob.matchStart.toggle();
         await until(() => status() === 'alice to speak.');
 
         // Then: the deck shuffled, the antes paid, then the cards dealt, not the seats of the history; the antes fly
@@ -934,13 +1032,14 @@ describe('PokerTableComponent', () => {
             return dropKeys && message.type === MentalDeckMessageType.KEYS ? { ...message, type: 'dropped' } : message;
         });
 
-        // When: the shuffle of Bob waits, after his deal
-        bob.deal();
+        // When: the shuffle of Bob waits, both players ready
+        await allReady(local(), bob);
         hub.hold('bob');
 
-        // Then
-        await until(() => status() === 'bob shuffles the deck…');
-        expect(bob.deck()).not.toBeNull();
+        // Then: the status tells it once the sound of the shuffle is over too
+        await until(() => hub.held.length === 1 && !fixture.componentInstance['held']());
+        expect(status()).toEqual('bob shuffles the deck…');
+        expect(bob.deck()?.waitingFor()).toEqual(['bob']);
 
         // When
         dropKeys = true;
@@ -975,20 +1074,25 @@ describe('PokerTableComponent', () => {
         await until(() => status() === 'The hands are shown…');
     });
 
-    test('should wait for a seated player who left the room', async () => {
-        // Given: Alice deals the first hand, on the second seat
-        await table('alice');
-        participant('bob').takeSeat(PokerSeat.ONE);
-        await fixture.whenStable();
-        (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
-        await until(() => button('Deal') !== undefined);
+    test('should wait for a seated player who left the room, the local one getting ready once it is back', async () => {
+        // Given
+        await seated();
+        expect(readyButton()?.disabled).toBe(false);
 
         // When
         hub.leave(rooms.get('bob') as Room<PokerPayloads>);
-        await until(() => status() === 'Waiting for bob to come back…');
+        await until(() => status() === 'Waiting for bob to come back, or for the seat to be freed.');
 
         // Then
+        expect(readyButton()?.disabled).toBe(true);
         expect(button('Deal')).toBeUndefined();
+
+        // When
+        hub.back(rooms.get('bob') as Room<PokerPayloads>);
+        await until(() => status() === READY_PROMPT);
+
+        // Then
+        expect(readyButton()?.disabled).toBe(false);
     });
 
     test('should offer the host, a spectator, Free the seat on the seat of a player away, at the bottom of the table too', async () => {
@@ -997,7 +1101,7 @@ describe('PokerTableComponent', () => {
         await table('alice');
         participant('bob').takeSeat(PokerSeat.ONE);
         participant('carol').takeSeat(PokerSeat.TWO);
-        await until(() => status() === 'carol to deal.');
+        await until(() => status() === 'Waiting for bob, carol to be ready.');
         expect(button('Free the seat')).toBeUndefined();
 
         // When: Bob leaves the room
@@ -1016,7 +1120,7 @@ describe('PokerTableComponent', () => {
         const bob: SeventeenPokerSession = await seated();
 
         // When
-        bob.deal();
+        await allReady(local(), bob);
 
         // Then
         await until(() => status() === 'Reading the cards…');
@@ -1068,7 +1172,7 @@ describe('PokerTableComponent', () => {
         const bob: SeventeenPokerSession = await seated(SEVENTEEN_POKER_RULES, (message: AppMessage) => {
             return message.type === MentalDeckMessageType.LOCK ? { ...message, payload: { ...message.payload as object, cards: ['1'] } } : message;
         });
-        bob.deal();
+        await allReady(local(), bob);
 
         // Then
         await until(() => status() === 'A deck was cheated: the match stops.');
@@ -1091,7 +1195,7 @@ describe('PokerTableComponent', () => {
 
         // When
         await click('Play again');
-        await until(() => status() === 'bob to deal.');
+        await until(() => status() === READY_PROMPT);
 
         // Then
         expect(latestMatch()).toEqual('Match 1: Stopped: a deck was cheated.');
@@ -1137,26 +1241,27 @@ describe('PokerTableComponent', () => {
         });
 
         test('should play the live change of a render catching up with a history ending with a new match', async () => {
-            // Given: a match played, then a new one asked, before Carol joins
+            // Given: a match played, then a new one asked, Alice ready, before Carol joins
             const alice: SeventeenPokerSession = participant('alice', rules);
             const bob: SeventeenPokerSession = participant('bob', rules);
             alice.takeSeat(PokerSeat.ONE);
             bob.takeSeat(PokerSeat.TWO);
-            bob.deal();
+            await allReady(alice, bob);
             await vi.waitFor(() => expect(alice.myTurn()).toBe(true));
             alice.bet(BetAction.BET, 1);
             await vi.waitFor(() => expect(bob.myTurn()).toBe(true));
             bob.bet(BetAction.FOLD);
             await vi.waitFor(() => expect(alice.verification()).toEqual(DeckVerification.FAIR));
             alice.rematch();
-            await vi.waitFor(() => expect(alice.over()).toBe(false));
+            await bothSeated(alice, bob);
+            alice.matchStart.toggle();
             await table('carol', rules);
             const play = vi.spyOn(TestBed.inject(SoundService), 'play');
 
-            // When: the chain gives her its history, then the first hand of the new match dealt live, the new match and the
-            // deal applied before the page renders
+            // When: the chain gives her its history, then the last ready dealing the first hand of the new match live, both
+            // applied before the page renders
             hub.replay(fixture.componentInstance.room());
-            bob.deal();
+            bob.matchStart.toggle();
             await until(() => status() === 'alice to speak.');
 
             // Then
@@ -1172,12 +1277,13 @@ describe('PokerTableComponent', () => {
             bob.bet(BetAction.FOLD);
             await until(() => text('p.muted-note') === 'Every deck was fair.');
             await landed();
+            expect(element().querySelector('#setup')).toBeNull();
 
             // When: Alice asks for it twice
             const rematch: HTMLButtonElement = button('Play again') as HTMLButtonElement;
             rematch.click();
             rematch.click();
-            await until(() => status() === 'bob to deal.');
+            await until(() => status() === READY_PROMPT);
 
             // Then: the new match starts from its own chips, without flights
             expect(hub.delivered.filter((message: AppMessage) => message.type === 'SP_rematch')).toHaveLength(1);
@@ -1189,9 +1295,11 @@ describe('PokerTableComponent', () => {
             expect(fixture.componentInstance.history()).toHaveLength(0);
             expect(cards(1)).toEqual([]);
             expect(flights()).toEqual([]);
+            // Both players have to be ready again
+            expect([readyButton()?.disabled, text('#ready-count'), readySeats()]).toEqual([false, 'Ready: 0/2', []]);
 
             // When
-            bob.deal();
+            await allReady(local(), bob);
             await until(() => status() === 'Your turn.');
 
             // Then
@@ -1286,7 +1394,7 @@ describe('PokerTableComponent', () => {
 
             // When
             await click('Play again');
-            await until(() => status() === 'bob to deal.');
+            await until(() => status() === READY_PROMPT);
 
             // Then
             expect(latestMatch()).toEqual('Match 1: alice wins the match with 155 chips. Checking every deck…');

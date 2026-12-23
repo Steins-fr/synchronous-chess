@@ -58,6 +58,29 @@ describe('PokerSeatComponent', () => {
         expect(leave).toHaveBeenCalledTimes(1);
     });
 
+    test('should tell its player ready, until it withdraws', async () => {
+        // Given
+        const badge = (): HTMLElement | null => fixture.nativeElement.querySelector('.ready');
+        fixture.componentRef.setInput('name', 'alice');
+        await fixture.whenStable();
+        expect(badge()).toBeNull();
+
+        // When
+        fixture.componentRef.setInput('ready', true);
+        await fixture.whenStable();
+
+        // Then
+        expect(badge()?.textContent?.trim()).toEqual('Ready');
+
+        // When
+        fixture.componentRef.setInput('ready', false);
+        await fixture.whenStable();
+
+        // Then
+        expect(badge()).toBeNull();
+        expect(text()).toEqual('alice150 chips');
+    });
+
     test('should let the other player free the seat of its player, away', async () => {
         // Given
         const release = vi.fn();

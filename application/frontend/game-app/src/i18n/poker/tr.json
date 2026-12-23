@@ -27,6 +27,7 @@
       "deal": "Maçın ikinci elinden itibaren krupiyenin dağıtmak için 45 saniyesi vardır: süre dolunca el onun yerine dağıtılır. Bir oyuncu yokken bir kez 30 saniye daha eklenir: süre dolduğunda hâlâ dönmemiş olan oyuncu maçı kaybeder.",
       "exchange": "Değişim: her oyuncu sırayla kart atar ve aynı sayıda kart çeker; ikinci oyuncu kalan kartlardan çeker.",
       "firstRound": "İlk tur: pas, bahis, artırma, görme ya da çekilme. İki oyuncu da pas geçerse anteler bankaya gider.",
+      "ready": "Maçın ilk eli, iki oyuncu da hazır olunca dağıtılır: sonra oyuncular sırayla dağıtır.",
       "secondRound": "İkinci tur: bir bahis en az ilk turdaki kadar, en fazla 30 fiştir.",
       "showdown": "El açma: en iyi el potu alır. Çekilen oyuncu potu diğerine bırakır.",
       "title": "Bir el"

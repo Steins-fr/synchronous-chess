@@ -27,6 +27,7 @@
       "deal": "From the second hand of a match, the dealer has 45 seconds to deal: once the time is up, the hand is dealt for it. A player away gives the deal 30 more seconds, once: still away when the time is up, the player loses the match.",
       "exchange": "Exchange: each player in turn discards cards and draws as many; the second one draws from the cards left.",
       "firstRound": "First round: check, bet, raise, call or fold. When both players check, the antes go to the bank.",
+      "ready": "The first hand of a match is dealt once both players are ready: then the players deal by turns.",
       "secondRound": "Second round: a bet is at least the one of the first round, and 30 chips at most.",
       "showdown": "Showdown: the best hand takes the pot. A player who folds leaves it to the other one.",
       "title": "A hand"

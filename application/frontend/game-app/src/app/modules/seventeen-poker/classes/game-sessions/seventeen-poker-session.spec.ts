@@ -8,6 +8,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -70,9 +71,19 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
         }), CIPHER_WAIT);
     }
 
-    /** The dealer of the hand deals it, Bob first, then waits for each player to read its cards */
+    /** Both players get ready, once their pages show both seats taken: the first hand of the match is dealt */
+    async function ready(one: SeventeenPokerSession, two: SeventeenPokerSession): Promise<void> {
+        await settled([one, two], (session: SeventeenPokerSession) => session.matchStart.players().length === 2);
+        getReady([one, two]);
+    }
+
+    /** The hand is dealt, the first one as both players are ready, the next ones by their dealer, Alice first, then each player reads its cards */
     async function deal(alice: SeventeenPokerSession, bob: SeventeenPokerSession, carol: SeventeenPokerSession, index: number = 0): Promise<void> {
-        (index % 2 === 0 ? bob : alice).deal();
+        if (index === 0) {
+            await ready(alice, bob);
+        } else {
+            (index % 2 === 0 ? bob : alice).deal();
+        }
         await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === index);
         await settled([alice], (session: SeventeenPokerSession) => known(session, ONE));
         await settled([bob], (session: SeventeenPokerSession) => known(session, TWO));
@@ -99,6 +110,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
     test('should route the game and its decks to the chain of the poker', () => {
         expect(pokerBlockChains).toEqual({
             [SPGameSessionType.SEAT]: BlockChainName.POKER,
+            [SPGameSessionType.READY]: BlockChainName.POKER,
             [SPGameSessionType.DEAL]: BlockChainName.POKER,
             [SPGameSessionType.BET]: BlockChainName.POKER,
             [SPGameSessionType.EXCHANGE]: BlockChainName.POKER,
@@ -205,13 +217,228 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             // When
             alice.leaveSeat();
             carol.takeSeat(ONE);
+            alice.deal();
             bob.deal();
             await flush();
 
             // Then: the players play the match, the spectator does not
+            expect(carol.match().hand()?.index).toEqual(0);
             expect(carol.seatsOpen()).toBe(false);
             expect(carol.seats()).toEqual(['alice', 'bob']);
             expect([alice, bob, carol].map((session: SeventeenPokerSession) => session.inMatch())).toEqual([true, true, false]);
+        });
+    });
+
+    describe('ready', () => {
+        /** The players ready, as each page tells them */
+        const readyPlayers = (): ReadonlyArray<ReadonlyArray<string>> => sessions.map((session: SeventeenPokerSession) => session.matchStart.ready());
+
+        /** Alice and Bob seated on every page */
+        async function seated(): Promise<[SeventeenPokerSession, SeventeenPokerSession, SeventeenPokerSession]> {
+            const players = table({ ...SEVENTEEN_POKER_RULES, hands: 1 });
+            await settled(players, (session: SeventeenPokerSession) => session.matchStart.players().length === 2);
+            return players;
+        }
+
+        test('should deal the first hand with the last ready, on every page, nobody sending the deal', async () => {
+            // Given
+            const [alice, bob, carol] = await seated();
+
+            // When
+            alice.matchStart.toggle();
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([['alice'], ['alice'], ['alice']]);
+            expect(carol.matchStart.waitingFor()).toEqual(['bob']);
+            expect(carol.match().hand()).toBeNull();
+
+            // When
+            bob.matchStart.toggle();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === 0);
+
+            // Then
+            expect(messagesOf(SPGameSessionType.READY)).toHaveLength(2);
+            expect(messagesOf(SPGameSessionType.DEAL)).toEqual([]);
+            expect(readyPlayers()).toEqual([[], [], []]);
+            expect(carol.live()).toEqual({ ...NO_LIVE, deals: 1, chips: 1 });
+            expect(carol.seatsOpen()).toBe(false);
+        });
+
+        test('should wait for a player who withdraws, a spectator telling itself ready for nothing', async () => {
+            // Given
+            const [alice, bob, carol] = await seated();
+            alice.matchStart.toggle();
+            await flush();
+
+            // When
+            alice.matchStart.toggle();
+            carol.matchStart.toggle();
+            bob.matchStart.toggle();
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([['bob'], ['bob'], ['bob']]);
+            expect(carol.match().hand()).toBeNull();
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should keep a player alone at the table waiting, ready before the other one arrives', async () => {
+            // Given
+            const alice: SeventeenPokerSession = page('alice');
+            const bob: SeventeenPokerSession = page('bob');
+            alice.takeSeat(TWO);
+            await flush();
+
+            // When
+            alice.matchStart.toggle();
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([['alice'], ['alice']]);
+            expect(alice.match().hand()).toBeNull();
+
+            // When
+            bob.takeSeat(ONE);
+            await flush();
+            expect(readyPlayers()).toEqual([['alice'], ['alice']]);
+            bob.matchStart.toggle();
+            await settled([alice, bob], (session: SeventeenPokerSession) => session.match().hand()?.index === 0);
+
+            // Then
+            expect(alice.deck()?.players).toEqual(['bob', 'alice']);
+        });
+
+        test('should withdraw the players ready once one leaves its seat, the next one having to agree with the player staying', async () => {
+            // Given
+            const [alice, bob, carol] = await seated();
+            alice.matchStart.toggle();
+            await flush();
+
+            // When
+            bob.leaveSeat();
+            carol.takeSeat(TWO);
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([[], [], []]);
+
+            // When
+            carol.matchStart.toggle();
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([['carol'], ['carol'], ['carol']]);
+            expect(alice.match().hand()).toBeNull();
+
+            // When
+            alice.matchStart.toggle();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === 0);
+
+            // Then
+            expect(bob.deck()?.players).toEqual(['alice', 'carol']);
+        });
+
+        test('should not let a player get ready against a player away, whose seat freed withdraws the players ready', async () => {
+            // Given
+            const [alice, bob, carol] = await seated();
+            bob.matchStart.toggle();
+            await flush();
+            expect(alice.matchStart.canToggle()).toBe(true);
+
+            // When
+            hub.leave(rooms.get('bob') as Room<PokerPayloads>);
+
+            // Then
+            expect(alice.matchStart.canToggle()).toBe(false);
+            expect(carol.matchStart.ready()).toEqual(['bob']);
+
+            // When
+            alice.unseat(TWO);
+            await flush();
+
+            // Then
+            expect(alice.matchStart.canToggle()).toBe(true);
+            expect([alice.matchStart.ready(), carol.matchStart.ready()]).toEqual([[], []]);
+            expect(carol.seats()).toEqual(['alice', null]);
+        });
+
+        test('should ignore the players telling themselves ready during a match, or once it is over, until a new one opens', async () => {
+            // Given
+            const [alice, bob, carol] = await seated();
+            await deal(alice, bob, carol);
+            const deckId: string | undefined = carol.deck()?.id;
+
+            // When: during the match
+            getReady([alice, bob]);
+            await flush();
+
+            // Then
+            expect(readyPlayers()).toEqual([[], [], []]);
+            expect(carol.match().hand()?.phase).toEqual(HandPhase.FIRST_ROUND);
+
+            // When: once it is over
+            alice.bet(BetAction.FOLD);
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.over());
+            getReady([alice, bob]);
+            await flush();
+
+            // Then: the match over stays
+            expect(readyPlayers()).toEqual([[], [], []]);
+            expect(carol.pastMatches()).toEqual([]);
+            expect(carol.match().result()).toEqual({ winner: TWO, stacks: [145, 155] });
+            expect(carol.deck()?.id).toEqual(deckId);
+
+            // When: a new match opens
+            bob.rematch();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.pastMatches().length === 1);
+            alice.matchStart.toggle();
+            await flush();
+
+            // Then: both players have to be ready again
+            expect(readyPlayers()).toEqual([['alice'], ['alice'], ['alice']]);
+            expect(carol.match().hand()).toBeNull();
+
+            // When
+            bob.matchStart.toggle();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === 0);
+
+            // Then
+            expect(carol.deck()?.id).not.toEqual(deckId);
+            expect(messagesOf(SPGameSessionType.DEAL)).toEqual([]);
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should show the players ready to a page reloaded before the match, which deals the same hand', async () => {
+            // Given: Alice ready, after a player ready who left its seat
+            const [alice, bob, carol] = await seated();
+            bob.matchStart.toggle();
+            await flush();
+            bob.leaveSeat();
+            bob.takeSeat(TWO);
+            await flush();
+            alice.matchStart.toggle();
+            await flush();
+
+            // When
+            bob.destroy();
+            hub.close(rooms.get('bob') as Room<PokerPayloads>);
+            const reloaded: SeventeenPokerSession = page('bob', { ...SEVENTEEN_POKER_RULES, hands: 1 });
+            hub.replay(rooms.get('bob') as Room<PokerPayloads>);
+            await flush();
+
+            // Then
+            expect(reloaded.matchStart.ready()).toEqual(['alice']);
+            expect(reloaded.matchStart.waitingFor()).toEqual(['bob']);
+
+            // When
+            reloaded.matchStart.toggle();
+            await settled([alice, reloaded, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === 0);
+            await settled([reloaded], (session: SeventeenPokerSession) => known(session, TWO));
+
+            // Then
+            expect(reloaded.deck()?.id).toEqual(carol.deck()?.id);
+            expect(reloaded.live()).toEqual({ ...NO_LIVE, deals: 1, chips: 1 });
         });
     });
 
@@ -238,48 +465,68 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             expect(carol.myTurn()).toBe(false);
         });
 
-        test('should show the whole deck until it is ready', () => {
-            // Given
-            const [, bob, carol] = table();
+        test('should show the whole deck until it is ready', async () => {
+            // Given: the shuffle of Bob waits
+            const [alice, bob, carol] = table();
+            await ready(alice, bob);
+            hub.hold('bob');
 
             // When
-            bob.deal();
+            await vi.waitFor(() => expect(carol.dealing()).toBe(true));
 
             // Then
+            expect(carol.deck()?.phase()).not.toEqual(DeckPhase.READY);
             expect(carol.deckCount()).toEqual(17);
         });
 
-        test.each<{ name: string; from: string; payload: unknown }>([
-            { name: 'a spectator', from: 'carol', payload: { hand: 0 } },
-            { name: 'the player not dealing it', from: 'alice', payload: { hand: 0 } },
-            { name: 'another hand', from: 'bob', payload: { hand: 1 } },
-        ])('should not deal a hand asked by $name', async ({ from, payload }) => {
+        test.each<{ name: string; from: string }>([
+            { name: 'a spectator', from: 'carol' },
+            { name: 'the first seat', from: 'alice' },
+            { name: 'the second seat', from: 'bob' },
+        ])('should not deal the first hand asked by $name, a player not ready', async ({ from }) => {
             // Given
-            const [alice] = table();
+            const [alice, bob, carol] = table();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.matchStart.players().length === 2);
+            alice.matchStart.toggle();
+
+            // When
+            hub.send({ from, type: SPGameSessionType.DEAL, payload: { match: 0, hand: 0 } });
+            await flush();
+
+            // Then
+            expect(carol.match().hand()).toBeNull();
+            expect(carol.deck()).toBeNull();
+            expect(carol.matchStart.ready()).toEqual(['alice']);
+        });
+
+        test.each<{ name: string; from: string; payload: unknown }>([
+            { name: 'a spectator', from: 'carol', payload: { match: 0, hand: 1 } },
+            { name: 'the player not dealing it', from: 'bob', payload: { match: 0, hand: 1 } },
+            { name: 'its dealer for another hand', from: 'alice', payload: { match: 0, hand: 2 } },
+            { name: 'its dealer for another match', from: 'alice', payload: { match: 1, hand: 1 } },
+            { name: 'its dealer without match', from: 'alice', payload: { hand: 1 } },
+        ])('should not deal the next hand asked by $name', async ({ from, payload }) => {
+            // Given
+            const [alice, bob, carol] = table();
+            await deal(alice, bob, carol);
+            alice.bet(BetAction.FOLD);
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.phase === HandPhase.OVER);
 
             // When
             hub.send({ from, type: SPGameSessionType.DEAL, payload });
             await flush();
 
             // Then
-            expect(alice.match().hand()).toBeNull();
-            expect(alice.deck()).toBeNull();
-        });
+            expect(carol.match().hand()?.index).toEqual(0);
 
-        test('should not deal before both seats are taken', async () => {
-            // Given
-            const alice: SeventeenPokerSession = page('alice');
-            alice.takeSeat(TWO);
-
-            // When
-            alice.deal();
-            await flush();
+            // When: its dealer deals it
+            await deal(alice, bob, carol, 1);
 
             // Then
-            expect(alice.match().hand()).toBeNull();
+            expect(messagesOf(SPGameSessionType.DEAL).at(-1)).toMatchObject({ from: 'alice', payload: { match: 0, hand: 1 } });
         });
 
-        test('should let the players deal by turns, each deck of an id made of the salts of both players', async () => {
+        test('should let the players deal the next hands by turns, each deck of an id made of the salts of both players', async () => {
             // Given
             const [alice, bob, carol] = table();
             const [one, two] = messagesOf(SPGameSessionType.SEAT).map((message: AppMessage) => (message.payload as { salt: string }).salt);
@@ -333,7 +580,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             });
 
             // When
-            bob.deal();
+            await ready(alice, bob);
             await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.broken());
 
             // Then
@@ -733,7 +980,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
     describe('new match', () => {
         const rules: PokerMatchRules = { ...SEVENTEEN_POKER_RULES, hands: 1 };
 
-        /** Bob deals the single hand of the match, Alice folds against nothing: Bob wins, every deck checked */
+        /** The single hand of the match is dealt, Alice folds against nothing: Bob wins, every deck checked */
         async function played(alice: SeventeenPokerSession, bob: SeventeenPokerSession, carol: SeventeenPokerSession): Promise<void> {
             await deal(alice, bob, carol);
             alice.bet(BetAction.FOLD);
@@ -815,7 +1062,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             const [alice, bob, carol] = table(rules, {
                 bob: (message: AppMessage) => cheat && message.type === MentalDeckMessageType.LOCK ? { ...message, payload: { ...message.payload as object, cards: ['1'] } } : message,
             });
-            bob.deal();
+            await ready(alice, bob);
             await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.broken());
             cheat = false;
 
@@ -907,7 +1154,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             });
         });
 
-        test('should start a new match on the first request of a seated player, the second seat dealing its first hand', async () => {
+        test('should clear the table on the first request of a seated player, the first hand of the new match waiting for the players ready', async () => {
             // Given
             const [alice, bob, carol] = table(rules);
             await played(alice, bob, carol);
@@ -922,6 +1169,7 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             sessions.forEach((session: SeventeenPokerSession) => {
                 expect(session.pastMatches()).toMatchObject([{ players: ['alice', 'bob'], result: { winner: TWO, stacks: [145, 155] }, forfeited: null }]);
                 expect(session.match().hand()).toBeNull();
+                expect(session.matchStart.waitingFor()).toEqual(['alice', 'bob']);
                 expect(session.match().stacks()).toEqual([150, 150]);
                 expect(session.match().outcomes()).toEqual([]);
                 expect(session.match().dealer()).toEqual(TWO);
@@ -930,6 +1178,49 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
                 expect(session.cards()).toEqual([[], []]);
             });
             expect(carol.seatsOpen()).toBe(true);
+        });
+
+        test('should ignore a deal and a timeout of a former match', async () => {
+            // Given: a match lost on time in its first hand, then the first hand of the next one over, Alice to deal
+            const [alice, bob, carol] = table();
+            await deal(alice, bob, carol);
+            bob.claimTimeout();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.over());
+            alice.takeSeat(ONE);
+            bob.rematch();
+            await settled([alice, bob, carol], restarted);
+            await deal(alice, bob, carol);
+
+            // When: the timeout of the former match comes again, at the same move
+            const [timeout] = messagesOf(SPGameSessionType.TIMEOUT, 'bob');
+            expect(timeout.payload).toEqual({ match: 0, hand: 0, move: 0 });
+            hub.send({ ...timeout });
+            await flush();
+
+            // Then
+            expect(carol.match().result()).toBeNull();
+            expect(carol.seats()).toEqual(['alice', 'bob']);
+
+            // When: a deal of the former match, for the hand to deal
+            alice.bet(BetAction.FOLD);
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.phase === HandPhase.OVER);
+            hub.send({ from: 'alice', type: SPGameSessionType.DEAL, payload: { match: 0, hand: 1 } });
+            await flush();
+
+            // Then
+            expect(carol.match().hand()?.index).toEqual(0);
+            expect(hub.reports).toEqual([]);
+
+            // When: the ones of the match in progress
+            alice.deal();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.match().hand()?.index === 1);
+            alice.claimTimeout();
+            await settled([alice, bob, carol], (session: SeventeenPokerSession) => session.over());
+
+            // Then
+            expect(messagesOf(SPGameSessionType.DEAL).at(-1)?.payload).toEqual({ match: 1, hand: 1 });
+            expect(messagesOf(SPGameSessionType.TIMEOUT).at(-1)?.payload).toEqual({ match: 1, hand: 1, move: 0 });
+            expect(carol.match().forfeited()).toEqual(TWO);
         });
 
         test('should deal the hands of the new match with decks of fresh ids', async () => {

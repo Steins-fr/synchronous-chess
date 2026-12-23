@@ -2,7 +2,7 @@ import { Component, computed, ElementRef, inject, input, output, Signal, viewChi
 import { MatButtonModule } from '@angular/material/button';
 import { CLOCK_LOW } from '@app/helpers/turn-clock.helper';
 import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-stack/chip-stack.component';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * A seat of the table: its player and its chips, a ring around it and its clock while the table waits for its player (a
@@ -12,12 +12,14 @@ import { TranslocoDirective } from '@jsverse/transloco';
     selector: 'app-poker-seat',
     templateUrl: './poker-seat.component.html',
     styleUrl: './poker-seat.component.scss',
-    imports: [ChipStackComponent, MatButtonModule, TranslocoDirective],
+    imports: [ChipStackComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
     host: { class: 'block' },
 })
 export class PokerSeatComponent {
     /** The player of the seat, null for a free seat */
     public readonly name = input.required<string | null>();
+    /** Its player is ready for the next match */
+    public readonly ready = input<boolean>(false);
     public readonly chips = input.required<number>();
     /** The chips the player won in the hand over, none while a hand goes on */
     public readonly gain = input<number>(0);

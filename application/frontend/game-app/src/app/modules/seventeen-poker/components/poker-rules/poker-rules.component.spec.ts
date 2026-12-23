@@ -17,6 +17,16 @@ describe('PokerRulesComponent', () => {
         expect(fixture.nativeElement.querySelectorAll('li')).toHaveLength(13);
     });
 
+    test('should tell how the hands of a match are dealt', () => {
+        // Given
+        const lines: ReadonlyArray<string | undefined> = Array.from(fixture.nativeElement.querySelectorAll('p'), (line: HTMLElement) => line.textContent?.trim());
+
+        // Then: the first one, then the next ones
+        const first: number = lines.indexOf('The first hand of a match is dealt once both players are ready: then the players deal by turns.');
+        expect(first).toBeGreaterThan(-1);
+        expect(lines[first + 1]).toMatch(/^From the second hand of a match, the dealer has 45 seconds to deal/);
+    });
+
     test('should hide their title when already titled', async () => {
         // When
         fixture.componentRef.setInput('withTitle', false);

@@ -27,6 +27,7 @@
       "deal": "Mulai tangan kedua sebuah pertandingan, bandar punya 45 detik untuk membagikan: begitu waktunya habis, tangan dibagikan untuknya. Selama seorang pemain tidak hadir, ada tambahan 30 detik, sekali saja: pemain yang belum kembali saat waktu habis kalah dalam pertandingan.",
       "exchange": "Tukar: setiap pemain bergiliran membuang kartu dan mengambil sejumlah yang sama; pemain kedua mengambil dari kartu yang tersisa.",
       "firstRound": "Ronde pertama: cek, taruhan, naikkan, ikut, atau menyerah. Jika kedua pemain cek, ante masuk ke bank.",
+      "ready": "Tangan pertama sebuah pertandingan dibagikan begitu kedua pemain siap: setelah itu para pemain membagikan secara bergiliran.",
       "secondRound": "Ronde kedua: taruhan minimal sama dengan taruhan ronde pertama, dan maksimal 30 chip.",
       "showdown": "Showdown: kombinasi terbaik mengambil pot. Pemain yang menyerah menyerahkannya kepada pemain lain.",
       "title": "Satu putaran"

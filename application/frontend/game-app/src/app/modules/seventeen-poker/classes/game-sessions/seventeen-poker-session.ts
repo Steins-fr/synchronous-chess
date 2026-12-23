@@ -6,7 +6,8 @@ import { DeckPhase } from '@app/modules/mental-poker/classes/mental-deck-state';
 import { SraCipher } from '@app/modules/mental-poker/classes/sra-cipher';
 import { mentalDeckBlockChains, MentalDeckPayloads } from '@app/modules/mental-poker/mental-deck-messages';
 import { PlayingCard } from '@app/modules/playing-cards/types/playing-card';
-import { SeatMessage, TableSeats, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
+import { MatchStart, ReadyMessage } from '@app/modules/game-table/classes/match-start';
+import { SeatedPlayer, SeatMessage, TableSeats, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { BlockChainRouting, mergeBlockChainRoutings } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
@@ -22,7 +23,9 @@ import { SEVENTEEN_DECK, seventeenCard } from '../rules/seventeen-deck';
 export enum SPGameSessionType {
     /** A participant takes a seat, or leaves its seat */
     SEAT = 'SP_seat',
-    /** The dealer of the next hand starts it, with a new deck */
+    /** A player is ready to play, or withdraws: the first hand is dealt once both players are */
+    READY = 'SP_ready',
+    /** The dealer of the next hand starts it, with a new deck: from the second one of a match */
     DEAL = 'SP_deal',
     /** An action of a player in a betting round */
     BET = 'SP_bet',
@@ -37,6 +40,8 @@ export enum SPGameSessionType {
 }
 
 export interface PokerDealMessage {
+    /** The index of the match in the room: a deal of a former one is void */
+    match: number;
     /** The index of the hand started */
     hand: number;
 }
@@ -55,6 +60,8 @@ export interface PokerExchangeMessage {
 }
 
 export interface PokerTimeoutMessage {
+    /** The index of the match in the room: a claim of a former one is void */
+    match: number;
     hand: number;
     /** The move over: the actions played in the hand before it */
     move: number;
@@ -67,6 +74,7 @@ export interface PokerRematchMessage {
 
 export interface PokerGamePayloads {
     [SPGameSessionType.SEAT]: SeatMessage;
+    [SPGameSessionType.READY]: ReadyMessage;
     [SPGameSessionType.DEAL]: PokerDealMessage;
     [SPGameSessionType.BET]: PokerBetMessage;
     [SPGameSessionType.EXCHANGE]: PokerExchangeMessage;
@@ -115,6 +123,7 @@ type PokerGameMessage = {
 // The game and its decks share their chain: a deal is ordered with the keys it asks for
 export const pokerBlockChains: BlockChainRouting<PokerPayloads> = mergeBlockChainRoutings<PokerGamePayloads, MentalDeckPayloads>({
     [SPGameSessionType.SEAT]: BlockChainName.POKER,
+    [SPGameSessionType.READY]: BlockChainName.POKER,
     [SPGameSessionType.DEAL]: BlockChainName.POKER,
     [SPGameSessionType.BET]: BlockChainName.POKER,
     [SPGameSessionType.EXCHANGE]: BlockChainName.POKER,
@@ -136,8 +145,9 @@ const MATCH_MOVES: ReadonlySet<SPGameSessionType> = new Set<SPGameSessionType>([
 ]);
 
 /**
- * The Seventeen Poker in a room. The participants take the seats themselves, final from the first hand of a match until
- * it is over, and the players deal by turns. Then a player starts a new match, or leaves its seat.
+ * The Seventeen Poker in a room. The participants take the seats themselves, and the first hand of a match is dealt once
+ * both players are ready: the seats are final until it is over, the players dealing the next hands by turns. Then a player
+ * clears the table for a new match, or leaves its seat.
  *
  * Every participant applies the messages of the game in the order of the chain, one after the other, awaiting the deck
  * of the hand: a hand deals its cards with a new mental deck, the betting opening once both hands are read, so the first
@@ -167,6 +177,15 @@ export class SeventeenPokerSession {
         types: { seat: SPGameSessionType.SEAT, unseat: SPGameSessionType.UNSEAT },
         open: (): boolean => this.seatsOpen(),
         sending: this.sending,
+    });
+    /** The players ready: the last one deals the first hand of the match */
+    public readonly matchStart = new MatchStart({
+        localName: this.room.localPlayer.name,
+        defaultSetup: null,
+        open: (): boolean => this.match().hand() === null,
+        enough: (): boolean => this.tableSeats.taken().length === 2,
+        awayPlayers: (): ReadonlyArray<string> => this.awayPlayers(),
+        transmitReady: (message: ReadyMessage): void => this.room.transmitMessage(SPGameSessionType.READY, message),
     });
     /** The players of each seat */
     public readonly seats: Signal<SeatPair<string | null>> = computed((): SeatPair<string | null> => toSeatPair(this.tableSeats.seats()));
@@ -257,21 +276,14 @@ export class SeventeenPokerSession {
     public constructor(private readonly room: Room<PokerPayloads>, private readonly options: PokerSessionOptions = {}) {
         // Before any message of a deck can come
         this.table = new MentalDeckTable(room);
-        this.subscription = merge(
-            room.messenger(SPGameSessionType.SEAT),
-            room.messenger(SPGameSessionType.DEAL),
-            room.messenger(SPGameSessionType.BET),
-            room.messenger(SPGameSessionType.EXCHANGE),
-            room.messenger(SPGameSessionType.TIMEOUT),
-            room.messenger(SPGameSessionType.REMATCH),
-            room.messenger(SPGameSessionType.UNSEAT),
-        ).subscribe((message: PokerGameMessage) => {
-            this.queue = this.queue.then(() => {
+        this.subscription = merge(...Object.values(SPGameSessionType).map((type: SPGameSessionType) => room.messenger(type))).subscribe((message: PokerGameMessage) => {
+            this.queue = this.queue.then(async () => {
                 if (!this.historyOver && !room.isHistory(message)) {
                     this.historyOver = true;
                     this._caughtUp.next();
                 }
-                return logHandlingFailure(message, this.apply(message));
+                await logHandlingFailure(message, this.apply(message));
+                this.matchStart.follow(this.tableSeats.seats());
             });
         });
     }
@@ -289,10 +301,10 @@ export class SeventeenPokerSession {
         this.tableSeats.leaveSeat();
     }
 
-    /** The dealer starts the next hand */
+    /** The dealer starts the next hand, from the second one of the match */
     public deal(): void {
         this._sending.set(true);
-        this.room.transmitMessage(SPGameSessionType.DEAL, { hand: this.match().nextHand() });
+        this.room.transmitMessage(SPGameSessionType.DEAL, { match: this._pastMatches().length, hand: this.match().nextHand() });
     }
 
     public bet(action: BetAction, amount?: number): void {
@@ -310,7 +322,7 @@ export class SeventeenPokerSession {
     public claimTimeout(): void {
         const hand: PokerHand | null = this.match().hand();
         this._sending.set(true);
-        this.room.transmitMessage(SPGameSessionType.TIMEOUT, { hand: hand?.index ?? 0, move: hand?.moves ?? 0 });
+        this.room.transmitMessage(SPGameSessionType.TIMEOUT, { match: this._pastMatches().length, hand: hand?.index ?? 0, move: hand?.moves ?? 0 });
     }
 
     /** A seated player starts a new match, once the former one is over */
@@ -341,7 +353,7 @@ export class SeventeenPokerSession {
 
     private async apply(message: PokerGameMessage): Promise<void> {
         // The action of the local player is in the chain: it may act again
-        if (message.from === this.room.localPlayer.name && message.type !== SPGameSessionType.SEAT) {
+        if (message.from === this.room.localPlayer.name && message.type !== SPGameSessionType.SEAT && message.type !== SPGameSessionType.READY) {
             this._sending.set(false);
         }
 
@@ -353,6 +365,12 @@ export class SeventeenPokerSession {
         switch (message.type) {
             case SPGameSessionType.SEAT:
                 this.tableSeats.onSeat(message);
+                break;
+            case SPGameSessionType.READY:
+                // The last ready of the players deals the first hand
+                if (this.matchStart.onReady(message.from, message.payload)) {
+                    await this.startHand(message);
+                }
                 break;
             case SPGameSessionType.DEAL:
                 await this.onDeal(message);
@@ -376,15 +394,24 @@ export class SeventeenPokerSession {
     }
 
     private async onDeal(message: AppMessage<SPGameSessionType.DEAL, PokerDealMessage>): Promise<void> {
-        const [one, two] = this.tableSeats.seated();
-        const { hand } = message.payload;
+        const { match, hand } = message.payload;
 
-        if (one === null || two === null || this.seatOf(message.from) !== this.match().dealer() || hand !== this.match().nextHand() || !this.match().startHand()) {
+        // The first hand of a match is dealt as both players are ready
+        if (this.match().hand() !== null && match === this._pastMatches().length && hand === this.match().nextHand() && this.seatOf(message.from) === this.match().dealer()) {
+            await this.startHand(message);
+        }
+    }
+
+    /** The next hand starts, unless one is in progress or the match is over: its players are seated until then */
+    private async startHand(message: PokerGameMessage): Promise<void> {
+        if (!this.match().startHand()) {
             return;
         }
 
+        const hand: PokerHand = this.match().hand() as PokerHand;
+        const [one, two] = this.tableSeats.seated() as SeatPair<Readonly<SeatedPlayer>>;
         const deck: MentalDeck = this.table.deck({
-            id: `${ one.salt }:${ two.salt }:${ this._pastMatches().length }:${ hand }`, size: SEVENTEEN_DECK.length, players: [one.name, two.name], cipher: this.options.cipher,
+            id: `${ one.salt }:${ two.salt }:${ this._pastMatches().length }:${ hand.index }`, size: SEVENTEEN_DECK.length, players: [one.name, two.name], cipher: this.options.cipher,
         });
         const positions: SeatPair<ReadonlyArray<number>> = [
             Array.from({ length: HAND_SIZE }, (_: unknown, index: number) => index),
@@ -470,12 +497,12 @@ export class SeventeenPokerSession {
      */
     private onTimeout(message: AppMessage<SPGameSessionType.TIMEOUT, PokerTimeoutMessage>): void {
         const seat: PokerSeat | null = this.seatOf(message.from);
-        const { hand, move } = message.payload;
+        const { match, hand, move } = message.payload;
         const current: PokerHand | null = this.match().hand();
 
         const between: boolean = current?.phase === HandPhase.OVER;
 
-        if (seat === null || hand !== current?.index || move !== current.moves || !this.match().forfeit(otherSeat(seat))) {
+        if (seat === null || match !== this._pastMatches().length || hand !== current?.index || move !== current.moves || !this.match().forfeit(otherSeat(seat))) {
             return;
         }
 
@@ -488,8 +515,7 @@ export class SeventeenPokerSession {
 
     /**
      * A player starts a new match once the former one is over, or stopped by a broken deck, both seats taken: the first
-     * request starts it, the others name a match started already. The second seat deals its first hand, as in the first
-     * match
+     * request clears the table, the others name a match cleared already. Its first hand is dealt once both are ready
      */
     private onRematch(message: AppMessage<SPGameSessionType.REMATCH, PokerRematchMessage>): void {
         if (this.seatOf(message.from) === null || this.seats().includes(null) || !this.over() || message.payload.match !== this._pastMatches().length + 1) {
