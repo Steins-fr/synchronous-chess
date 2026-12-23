@@ -58,6 +58,13 @@
     --color-app-apple-gold: var(--app-apple-gold);
     --color-app-apple-silver: var(--app-apple-silver);
     --color-app-apple-red: var(--app-apple-red);
+    --color-app-eden-leaf: var(--app-eden-leaf);
+    --color-app-eden-leaf-light: var(--app-eden-leaf-light);
+    --color-app-eden-bark: var(--app-eden-bark);
+    --color-app-eden-sealed: var(--app-eden-sealed);
+    --color-app-eden-wicker: var(--app-eden-wicker);
+    --color-app-eden-wicker-dark: var(--app-eden-wicker-dark);
+    --color-app-eden-risk: var(--app-eden-risk);
     --color-app-wheel-rim: var(--app-wheel-rim);
     --color-app-pocket-red: var(--app-pocket-red);
     --color-app-pocket-black: var(--app-pocket-black);

@@ -1,0 +1,10 @@
+<svg class="absolute inset-0 size-full" viewBox="0 0 120 90" aria-hidden="true">
+    <path class="fill-app-eden-bark" d="M52 88 C56 78 55 68 54 56 L42 44 L46 41 L57 51 L60 38 L64 51 L76 41 L79 45 L66 57 C65 68 65 78 69 88 Z" />
+    <path class="crown fill-app-eden-leaf" d="M20 58 C4 58 0 42 12 36 C6 22 22 12 34 18 C38 4 58 0 66 10 C78 0 98 8 96 22 C112 24 118 40 108 48 C108 60 92 64 84 57 C76 66 62 64 60 56 C54 66 38 66 34 57 C30 60 24 60 20 58 Z" />
+    <path class="crown fill-app-eden-leaf-light" d="M24 34 C24 24 34 20 42 25 C44 14 58 11 65 19 C58 17 50 20 49 29 C39 26 30 27 24 34 Z M74 21 C80 13 91 17 90 26 C98 27 102 34 98 40 C96 33 90 31 83 33 C84 26 80 22 74 21 Z" />
+</svg>
+<div class="crown absolute inset-0">
+    @for (branch of branches(); track branch) {
+    <app-eden-apple class="apple absolute size-[2.1em]" animate.enter="apple-grows" [apple]="null" [style.left.em]="branch.left" [style.top.em]="branch.top" />
+    }
+</div>

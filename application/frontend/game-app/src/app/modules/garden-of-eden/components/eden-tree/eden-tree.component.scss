@@ -1,0 +1,31 @@
+// The foliage and its apples shake together, on the trunk
+.crown {
+    transform-origin: 50% 70%;
+
+    :host(.ripe) & {
+        animation: crown-shivers var(--app-motion-medium) ease-in-out;
+    }
+}
+
+@keyframes crown-shivers {
+    20%,
+    60% {
+        transform: rotate(-3deg);
+    }
+
+    40%,
+    80% {
+        transform: rotate(3deg);
+    }
+}
+
+.apple-grows {
+    animation: apple-grows var(--app-motion-medium) cubic-bezier(0.3, 1.5, 0.6, 1);
+    transform-origin: 50% 0;
+}
+
+@keyframes apple-grows {
+    from {
+        transform: scale(0);
+    }
+}
