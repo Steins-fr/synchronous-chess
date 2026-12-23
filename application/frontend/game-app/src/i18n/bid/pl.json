@@ -74,13 +74,13 @@
       "submit": "{count, plural, one {Odrzuć # kartę} few {Odrzuć # karty} many {Odrzuć # kart} other {Odrzuć # karty}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Zapieczętowano} none {Brak oferty} bid {Oferta: {count, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}} void {Oferta niezaliczona} other {Jeszcze niezapieczętowano}}"
+      "state": "{state, select, sealed {Zapieczętowano} none {Brak oferty} bid {Oferta: {count, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}} void {Oferta niezaliczona} other {Nie zapieczętowano}}"
     },
     "game": "Partia {number}:",
     "hand": {
       "better": "lepszy niż twój układ",
       "mine": "Twój układ:",
-      "missing": "{count, plural, one {brakuje # karty} few {brakuje # kart} many {brakuje # kart} other {brakuje # karty}}",
+      "missing": "{count, plural, one {Brakuje # karty} few {Brakuje # kart} many {Brakuje # kart} other {Brakuje # karty}}",
       "none": "Nie masz żadnej karty: kup 5 spośród kart odrzuconych przez innych, aby ułożyć układ, inaczej skończysz jako świnia.",
       "short": "Do układu {count, plural, one {brakuje ci # karty} few {brakuje ci # kart} many {brakuje ci # kart} other {brakuje ci # karty}}: licytuj karty odrzucone przez innych, inaczej skończysz jako świnia.",
       "withLot": "Z tym pakietem:"

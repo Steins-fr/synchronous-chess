@@ -74,7 +74,7 @@
       "submit": "Discard {count, plural, one {# card} other {# cards}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Sealed} none {No bid} bid {Bid: {count, plural, one {# coin} other {# coins}}} void {Bid not counted} other {Not sealed yet}}"
+      "state": "{state, select, sealed {Sealed} none {No bid} bid {Bid: {count, plural, one {# coin} other {# coins}}} void {Bid not counted} other {Not sealed}}"
     },
     "game": "Game {number}:",
     "hand": {

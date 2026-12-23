@@ -273,6 +273,20 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         expect(hub.types()).not.toContain(BPGameSessionType.COMMIT);
     });
 
+    test('should tell a bid the browser could not read', async () => {
+        // Given letters typed, the browser giving no value
+        await started();
+        const input: HTMLInputElement = stakeFieldInput(element(), 'Your bid');
+        Object.defineProperty(input, 'validity', { configurable: true, value: { ...input.validity, badInput: true } });
+
+        // When
+        await typeBid('');
+
+        // Then
+        expect(text('.form-error')).toEqual('Enter a number');
+        expect(hub.types()).not.toContain(BPGameSessionType.COMMIT);
+    });
+
     test('should take a lot nobody bids on out of the game', async () => {
         // Given
         await started();
@@ -562,7 +576,16 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
         // Then no more coin to add
         expect(typed()).toEqual('300');
-        expect(['+1', '+5', '+10', 'All'].map((label: string) => button(label)?.disabled)).toEqual([true, true, true, true]);
+        await click('+1');
+        expect(typed()).toEqual('300');
+
+        // When a bid typed too high comes back to its coins
+        await typeBid('999');
+        expect(text('.form-error')).toEqual('At most your 300 coins');
+        await click('All');
+
+        // Then
+        expect(typed()).toEqual('300');
         expect(element().querySelector('.form-error')).toBeNull();
     });
 
@@ -776,7 +799,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             // Then
             expect(timer).toBeNull();
             expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
-            expect(envelopes()).toEqual(['alice: Not sealed yet', 'bob: Not sealed yet', 'carol: Not sealed yet', 'dave: Not sealed yet']);
+            expect(envelopes()).toEqual(['alice: Not sealed', 'bob: Not sealed', 'carol: Not sealed', 'dave: Not sealed']);
             expect(text('#auction h2')).toEqual('Lot B · from the bank');
             expect(text('#auction')).not.toContain('Sold');
             expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
@@ -822,7 +845,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await elapse(HELD.lead);
 
             // Then
-            expect(envelopes()).toEqual(['alice: Sealed', 'bob: No bid', 'carol: Not sealed yet', 'dave: Bid not counted']);
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: No bid', 'carol: Not sealed', 'dave: Bid not counted']);
         });
 
         test('should open every envelope at once for a lot unsold, a shorter while', async () => {
@@ -867,7 +890,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             // Then
             expect(text('#session')).toEqual('Change session 1 of 1');
             expect(text('#auction h2')).toEqual('Change session 1 of 1');
-            expect(envelopes()).toEqual(['alice: Not sealed yet', 'bob: Not sealed yet', 'carol: Not sealed yet']);
+            expect(envelopes()).toEqual(['alice: Not sealed', 'bob: Not sealed', 'carol: Not sealed']);
             expect(element().querySelectorAll('#my-hand app-card-hand button')).toHaveLength(5);
             expect(text('#seat-3')).toContain('No card');
         });

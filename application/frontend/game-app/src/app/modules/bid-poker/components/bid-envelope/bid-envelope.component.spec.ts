@@ -12,7 +12,7 @@ describe('BidEnvelopeComponent', () => {
     });
 
     test.each([
-        { state: EnvelopeState.MISSING, slip: undefined, told: 'Not sealed yet' },
+        { state: EnvelopeState.MISSING, slip: undefined, told: 'Not sealed' },
         { state: EnvelopeState.SEALED, slip: undefined, told: 'Sealed' },
         { state: EnvelopeState.NONE, slip: '–', told: 'No bid' },
         { state: EnvelopeState.BID, slip: '12', told: 'Bid: 12 coins' },

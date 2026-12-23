@@ -74,7 +74,7 @@
       "submit": "{count, plural, one {# kart at} other {# kart at}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Kapalı} none {Teklif yok} bid {Teklif: {count, plural, one {# jeton} other {# jeton}}} void {Teklif sayılmadı} other {Henüz kapatılmadı}}"
+      "state": "{state, select, sealed {Kapalı} none {Teklif yok} bid {Teklif: {count, plural, one {# jeton} other {# jeton}}} void {Teklif sayılmadı} other {Kapatılmadı}}"
     },
     "game": "Oyun {number}:",
     "hand": {

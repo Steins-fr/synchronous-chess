@@ -127,8 +127,8 @@ player it waits for acted.
 
 The table has 8 seats (`TableSeats`). A participant takes a free seat with `Sit here`, leaves it with `Leave`, while the
 seats are open: before the game starts, and once it is over. Another seated player, or the host, frees the seat of a
-player away (`Free the seat`, `BP_unseat`). The table shows every seat, the one of the local player at the bottom, a
-spectator seeing it from the first free seat.
+player away (`Free the seat`, `BP_unseat`). The table shows every seat while they are open, the ones taken only during a
+game, the one of the local player at the bottom, a spectator seeing it from the first free seat.
 
 ## An auction
 
@@ -177,7 +177,8 @@ buy the discards of the others, else end as a pig (`You hold no card: buy 5 …`
 
 After the 5th change session, every page settles the game: the place of the local player on the cloth (`#result`: green with a
 prize, red for a pig, neutral else), a spectator reading who won; the standings under the cloth (place or `Pig`, the kind of
-hand and its 5 cards, the coins at the end), the place of each player on its seat, its best 5 cards outlined.
+hand and its 5 cards, the coins at the end), the place of each player on its seat. The best 5
+cards of a player holding more are outlined on its seat, on the cloth for the local player.
 
 ## A new game
 

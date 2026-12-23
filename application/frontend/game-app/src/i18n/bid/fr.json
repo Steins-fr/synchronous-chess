@@ -74,7 +74,7 @@
       "submit": "Défausser {count, plural, one {# carte} other {# cartes}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Scellé} none {Pas d''enchère} bid {Enchère : {count, plural, one {# pièce} other {# pièces}}} void {Enchère non comptée} other {Pas encore scellé}}"
+      "state": "{state, select, sealed {Scellé} none {Pas d''enchère} bid {Enchère : {count, plural, one {# pièce} other {# pièces}}} void {Enchère non comptée} other {Non scellé}}"
     },
     "game": "Partie {number} :",
     "hand": {

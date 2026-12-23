@@ -18,6 +18,8 @@ const status = (participant: RoomParticipant): Locator => table(participant).get
 
 /** What stays in place on the page of the Bid Poker while the game is played, a spectator without actions nor cards of its own */
 const STEADY: ReadonlyArray<string> = ['app-bid-table output', '#auction', '#bids', '#actions', '#my-hand', '#last-lot', '#catalogue'];
+/** The seats of the players: they stay in place while the players bid */
+const SEATS: ReadonlyArray<string> = ['#seat-0', '#seat-1', '#seat-2', '#seat-3'];
 
 /** The cards of a lot, or of another player on its seat */
 const tiles = (place: Locator): Locator => place.locator('app-card-tiles').getByRole('img');
@@ -117,7 +119,8 @@ test.describe('Bid poker', () => {
         const [alice, bob, carol, dave, eve] = await started(bidPoker);
         // Dave plays on a phone
         await dave.narrow(360, 740);
-        await Promise.all([alice, bob, carol, dave, eve].map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
+        const everyone: ReadonlyArray<RoomParticipant> = [alice, bob, carol, dave, eve];
+        await Promise.all(everyone.map((participant: RoomParticipant) => watchSteadiness(participant.page, [...STEADY, ...SEATS])));
 
         // The players bid one after the other, each bid sealed before the next: Bob bids as Alice did
         await bid(alice, 10);
@@ -126,6 +129,11 @@ test.describe('Bid poker', () => {
         await expect(table(eve).locator('#seat-1')).toContainText('Sealed');
         await bid(carol, null);
         await expect(table(eve).locator('#seat-2')).toContainText('Sealed');
+        // A value sealed moves nothing; the cards bought by Alice then make her seat taller
+        for (const participant of everyone) {
+            expect(await movedElements(participant.page), participant.name).toEqual([]);
+        }
+        await Promise.all(everyone.map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
         await bid(dave, null);
 
         await expect(table(eve).locator('#last-lot')).toHaveText('Lot A: alice wins for 10 coins, the first of 2 equal bids');
@@ -134,7 +142,7 @@ test.describe('Bid poker', () => {
         // The next lot, once this one was read
         await expect(status(dave)).toHaveText('Bid on lot B, sealed: 0 for no bid.');
         await expect(status(eve)).toHaveText('Lot B on auction: waiting for alice, bob, carol, dave.');
-        for (const participant of [alice, bob, carol, dave, eve]) {
+        for (const participant of everyone) {
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
     });
@@ -145,7 +153,7 @@ test.describe('Bid poker', () => {
         const size: number = await tiles(page.locator('#catalogue app-bid-lot').first()).count();
         const envelope = (player: RoomParticipant): Locator => page.locator('app-bid-envelope').filter({ hasText: player.name });
 
-        await Promise.all([[alice, 12], [bob, 3], [carol, null], [dave, 7]].map(([player, amount]) => bid(player as RoomParticipant, amount as number | null)));
+        await Promise.all([[alice, 12], [bob, 3], [carol, 5], [dave, 7]].map(([player, amount]) => bid(player as RoomParticipant, amount as number | null)));
 
         // The lowest bid is open, the highest one sealed: nothing tells the lot sold
         await expect(status(eve)).toHaveText('The bids on lot A are revealed…');

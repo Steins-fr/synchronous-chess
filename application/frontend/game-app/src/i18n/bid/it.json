@@ -74,13 +74,13 @@
       "submit": "Scarta {count, plural, one {# carta} other {# carte}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Sigillato} none {Nessuna offerta} bid {Offerta: {count, plural, one {# moneta} other {# monete}}} void {Offerta non contata} other {Non ancora sigillato}}"
+      "state": "{state, select, sealed {Sigillato} none {Nessuna offerta} bid {Offerta: {count, plural, one {# moneta} other {# monete}}} void {Offerta non contata} other {Non sigillato}}"
     },
     "game": "Partita {number}:",
     "hand": {
       "better": "meglio della tua mano",
       "mine": "La tua mano:",
-      "missing": "{count, plural, one {manca # carta} other {mancano # carte}}",
+      "missing": "{count, plural, one {Manca # carta} other {Mancano # carte}}",
       "none": "Non hai nessuna carta: comprane 5 dagli scarti degli altri per formare una mano, altrimenti finirai come maiale.",
       "short": "{count, plural, one {Ti manca # carta} other {Ti mancano # carte}} per una mano: fai offerte sugli scarti degli altri, altrimenti finirai come maiale.",
       "withLot": "Con questo lotto:"

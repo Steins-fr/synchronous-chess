@@ -74,7 +74,7 @@
       "submit": "{count, plural, one {# Karte abwerfen} other {# Karten abwerfen}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Verdeckt} none {Kein Gebot} bid {Gebot: {count, plural, one {# Münze} other {# Münzen}}} void {Gebot nicht gezählt} other {Noch nicht verdeckt abgegeben}}"
+      "state": "{state, select, sealed {Verdeckt} none {Kein Gebot} bid {Gebot: {count, plural, one {# Münze} other {# Münzen}}} void {Gebot nicht gezählt} other {Nicht abgegeben}}"
     },
     "game": "Spiel {number}:",
     "hand": {

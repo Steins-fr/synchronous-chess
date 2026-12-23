@@ -146,8 +146,8 @@ export class BidTableComponent implements OnDestroy {
     private readonly inMatch: Signal<boolean> = watchMatch(this.session);
 
     protected readonly game: Signal<BidPokerGame | null> = computed((): BidPokerGame | null => this.session().game());
-    private readonly tableView: Signal<ElementRef<HTMLElement>> = viewChild.required<ElementRef<HTMLElement>>('tableSection');
-    private readonly coinFlights: Signal<ChipFlightsComponent> = viewChild.required(ChipFlightsComponent);
+    private readonly tableView: Signal<ElementRef<HTMLElement>> = viewChild.required('tableSection');
+    private readonly coinFlights: Signal<ChipFlightsComponent> = viewChild.required('chipFlights');
     /** The game as the table shows it: every part of it reads it there, the lot revealed holding it back */
     protected readonly auction: AuctionReveal = auctionReveal(this.session, (closed: Readonly<ClosedLot>) => this.launch(closed));
     protected readonly busy: Signal<boolean> = this.auction.busy;

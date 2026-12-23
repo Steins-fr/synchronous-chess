@@ -87,11 +87,10 @@
                         <div class="flex flex-wrap items-center justify-center gap-2">
                             <app-stake-field [field]="bidForm.amount" [label]="t('bid.label')" [step]="1" />
                             <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('bid.label')">
-                                @let full = (bidForm.amount().value() ?? 0) >= myCoins();
                                 @for (amount of quickAmounts; track amount) {
-                                <button class="quick-amount" type="button" [disabled]="full" (click)="raise(amount)">+{{ amount }}</button>
+                                <button class="quick-amount" type="button" [disabled]="myCoins() === 0" (click)="raise(amount)">+{{ amount }}</button>
                                 }
-                                <button class="quick-amount" type="button" [disabled]="full" (click)="raise(myCoins())">{{ t('bid.all') }}</button>
+                                <button class="quick-amount" type="button" [disabled]="myCoins() === 0" (click)="raise(myCoins())">{{ t('bid.all') }}</button>
                             </fieldset>
                         </div>
                         <div class="flex items-center justify-center gap-2">
@@ -224,5 +223,5 @@
     </div>
 
     <!-- The coins of a lot sold, flying over the table -->
-    <app-chip-flights><ng-template #money let-amount><app-coin-stack [amount]="amount" /></ng-template></app-chip-flights>
+    <app-chip-flights #chipFlights><ng-template #money let-amount><app-coin-stack [amount]="amount" /></ng-template></app-chip-flights>
 </section>

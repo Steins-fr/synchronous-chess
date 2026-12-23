@@ -74,13 +74,13 @@
       "submit": "{count, plural, one {Descartar # carta} other {Descartar # cartas}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Lacrado} none {Sem lance} bid {Lance: {count, plural, one {# moeda} other {# moedas}}} void {Lance não contado} other {Ainda não lacrado}}"
+      "state": "{state, select, sealed {Lacrado} none {Sem lance} bid {Lance: {count, plural, one {# moeda} other {# moedas}}} void {Lance não contado} other {Não lacrado}}"
     },
     "game": "Partida {number}:",
     "hand": {
       "better": "melhor que a sua mão",
       "mine": "Sua mão:",
-      "missing": "{count, plural, one {falta # carta} other {faltam # cartas}}",
+      "missing": "{count, plural, one {Falta # carta} other {Faltam # cartas}}",
       "none": "Você não tem nenhuma carta: compre 5 dos descartes dos outros para formar uma mão, senão terminará como porco.",
       "short": "{count, plural, one {Falta # carta} other {Faltam # cartas}} para uma mão: dê lances nos descartes dos outros, senão terminará como porco.",
       "withLot": "Com este lote:"

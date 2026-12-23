@@ -74,13 +74,13 @@
       "submit": "Buang {count, plural, other {# kartu}}"
     },
     "envelope": {
-      "state": "{state, select, sealed {Tertutup} none {Tidak menawar} bid {Tawaran: {count, plural, other {# koin}}} void {Tawaran tidak dihitung} other {Belum tertutup}}"
+      "state": "{state, select, sealed {Tertutup} none {Tidak menawar} bid {Tawaran: {count, plural, other {# koin}}} void {Tawaran tidak dihitung} other {Tidak tertutup}}"
     },
     "game": "Permainan {number}:",
     "hand": {
       "better": "lebih baik dari kombinasi Anda",
       "mine": "Kombinasi Anda:",
-      "missing": "{count, plural, other {kurang # kartu}}",
+      "missing": "{count, plural, other {Kurang # kartu}}",
       "none": "Anda tidak memegang kartu: beli 5 kartu dari buangan pemain lain untuk membentuk kombinasi, jika tidak Anda berakhir sebagai babi.",
       "short": "Kombinasi Anda kurang {count, plural, other {# kartu}}: tawar buangan pemain lain, jika tidak Anda berakhir sebagai babi.",
       "withLot": "Dengan lot ini:"

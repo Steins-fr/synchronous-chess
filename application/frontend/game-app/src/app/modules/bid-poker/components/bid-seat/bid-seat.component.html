@@ -1,6 +1,6 @@
 <ng-container *transloco="let t; prefix: 'bid.table.seat'">
-    <!-- On one line, a long name cut short for the rest, and as high as its button. On a phone, a state too long for the name to show goes under it -->
-    <span class="flex max-w-full min-w-0 grow items-center gap-x-2 max-sm:flex-wrap">
+    <!-- On one line, a long name cut short for the rest, and as high as its button. On a phone, the end of the game goes under it -->
+    <span class="flex max-w-full min-w-0 grow items-center gap-x-2" [class.max-sm:flex-wrap]="standing()">
         <span class="min-w-0 truncate leading-10 font-medium max-sm:leading-7" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
         <!-- A single state: the end of the game, else its value sealed, else its absence -->
         @if (standing(); as text) {
@@ -11,10 +11,6 @@
         <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
         }
     </span>
-    @let count = coins();
-    @if (count !== null) {
-    <span class="flex items-center gap-1.5 text-sm font-bold tabular-nums">{{ t('coins', { count }) }}<app-coin-stack [amount]="count" /></span>
-    }
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }
@@ -23,6 +19,11 @@
     }
     @if (canRelease()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
+    }
+    <!-- On a line of their own: a value sealed beside the name moves nothing -->
+    @let count = coins();
+    @if (count !== null) {
+    <span class="flex w-full items-center gap-1.5 text-sm font-bold tabular-nums">{{ t('coins', { count }) }}<app-coin-stack [amount]="count" /></span>
     }
     @if (noCard()) {
     <p class="muted-note w-full text-sm">{{ t('noCard') }}</p>
