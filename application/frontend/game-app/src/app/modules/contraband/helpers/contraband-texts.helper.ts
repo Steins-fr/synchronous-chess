@@ -11,6 +11,12 @@ export type SettledEvent = Extract<ContrabandEvent, { kind: ContrabandEventKind.
 /** A game of the match over: its trunk settled, or never packed */
 export type CrossingEvent = (ContrabandEvent & { readonly kind: ContrabandEventKind.PACK_LATE }) | SettledEvent;
 
+/** The last trunk settled among events: a table opens a single trunk at a time */
+export function lastSettled(events: ReadonlyArray<Readonly<ContrabandEvent>>): Readonly<SettledEvent> | undefined {
+    const settled: ReadonlyArray<Readonly<SettledEvent>> = events.filter((event: Readonly<ContrabandEvent>): event is Readonly<SettledEvent> => event.kind === ContrabandEventKind.SETTLED);
+    return settled.at(-1);
+}
+
 const key = (text: string): string => scopedKey(TranslationScope.CONTRABAND, text);
 
 /** A line of the history of the match: a game over, its players named, what its trunk held and the money it moved */

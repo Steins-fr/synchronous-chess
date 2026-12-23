@@ -69,6 +69,8 @@
     --color-app-felt-inset: var(--app-felt-inset);
     --color-app-felt-glow: var(--app-felt-glow);
     --color-app-pocket-hit: var(--app-pocket-hit);
+    --color-app-country-north: var(--app-country-north);
+    --color-app-country-south: var(--app-country-south);
 }
 
 /* The bets of the round on the cloth of the poker, in front of each player */
@@ -193,6 +195,11 @@
 /* A stake of a player on a pocket of the fixed roulette: its chips beside their count, the height of a chip kept while empty */
 @utility pocket-stake {
     @apply flex items-center justify-center gap-1 min-h-8 sm:min-h-11 text-sm font-bold tabular-nums;
+}
+
+/* An amount typed by a click beside a stake field, sunk in the cloth as it */
+@utility quick-amount {
+    @apply h-9 min-w-10 cursor-pointer rounded-full border-0 bg-app-felt-inset px-2 text-sm font-bold tabular-nums text-inherit hover:bg-app-felt-glow disabled:cursor-default disabled:opacity-40;
 }
 
 /* Typed, the part of a clock left moves smoothly from a second to the next one */

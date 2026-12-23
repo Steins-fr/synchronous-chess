@@ -140,11 +140,11 @@ run by the CI.
   `e2e/test-room.ts`), which wait for a delay of the room: the joins refused for 20 seconds, a negotiation timing
   out after 15 seconds, the room handed over, the moves of a poker hand or its next deal timing out after 45 seconds, 30
   more for a player away, a vote of the Minority Game timing out after 30 seconds, its score variant played over 10
-  rounds, a trunk of the Contraband not revealed, claimed after 15 seconds and 15 more for a player away, the 13 rounds
-  of the Garden of Eden, an apple missed after 30 seconds, a punter of the Fixed Roulette not betting in 30 seconds, a
-  ball not revealed, claimed after 15 seconds and 15 more for a player away, its match of 10 games, the ball revealed
-  staying a second in its pocket each game. Tag a new scenario lasting 20 seconds or
-  more. `npm run e2e` runs both.
+  rounds, a trunk of the Contraband not revealed, claimed after 15 seconds and 15 more for a player away, its matches
+  of 10 games and its four calls, each trunk revealed holding the table, the 13 rounds of the Garden of
+  Eden, an apple missed after 30 seconds, a punter of the Fixed Roulette not betting in 30 seconds, a ball not revealed,
+  claimed after 15 seconds and 15 more for a player away, its match of 10 games, the ball revealed staying a second in
+  its pocket each game. Tag a new scenario lasting 20 seconds or more. `npm run e2e` runs both.
 - Starting the servers takes Playwright several minutes: to run the suites more than once, start the local API and
   the game app apart (`npm run serve:local` in each), then stop them.
 
@@ -317,19 +317,26 @@ run by the CI.
 - The pair of each game is drawn: read it from `#smuggler` and `#inspector` (`Smuggler: alice`) of a spectator once
   `#crossing` shows the game (`Game 1 of 10`) and its status ends with `packs a trunk…`. The North smuggles the first
   game, then the countries by turns.
-- The smuggler fills the number field `Trunk (millions)` (role `spinbutton`), then `Pack the trunk`, or clicks `Gold bar`
-  (disabled under 100 million in its ATM) or `Iron bar`; its page reads `Your trunk holds 40 million, sealed` (`#actions`),
-  `#trunk` shows `Sealed` to the others. The inspector clicks `Pass`, fills `Doubt (millions)` then `Doubt`, or clicks
-  `Check`; the page of the smuggler reveals the trunk by itself.
+- The smuggler fills the number field `Trunk (millions)` (role `spinbutton`), or clicks an amount (`25`, `50`,
+  `75`, `100`), then `Pack the trunk`, or clicks `Gold bar` (disabled under 100 million in its ATM) or `Iron bar`; its page
+  reads `Your trunk holds 40 million, sealed` (`#actions`), `#trunk` shows `Sealed` to the others. The inspector clicks
+  `Pass`, fills `Doubt (millions)` (or clicks an amount) then `Doubt`, or clicks `Check`; the page of the smuggler
+  reveals the trunk by itself. An amount refused tells why in the form (`.form-error`, `At most 100 million`).
+- A trunk revealed holds the table for 3 seconds, on every page: it opens for 1.5 seconds, the call stamped on it (`#call`),
+  the table showing the game as it was (`The trunk is revealed…`, `#trunk` still `Sealed`), then it is read for 1.5 seconds,
+  its money moved (the seats, the gains `.gain`, `#last-crossing`, the history). The next game, or the end of the match,
+  shows after it: wait on `#crossing`, or on the status. A page asking for no motion skips the opening only: `still()` of
+  `e2e/contraband.e2e.ts` emulates it for the scenarios playing 10 games.
 - The `status` role (`<output>`) tells what the table waits for (`bob inspects the trunk of alice…`), `#last-crossing` the
-  game over last (`Game 1: bob doubts 30 million, alice smuggles 40 million and receives 15 million`), as the history of
-  the room, the seats the ATM and the account of each player (`ATM: 260 million`, `Account: 155 million`, `Late` for a
-  player who missed its time), `#winners` and `#standings` the end (`The Northern country wins by 150 million`), then
-  `Play again` starts a new match.
+  game over last (`Game 1: bob doubts 30 million, alice smuggles 40 million and receives 15 million`), kept while the next
+  one is played, as the history of the room, the seats the ATM and the account of each player (`ATM: 260
+  million`, `Account: 155 million`, `Late` for a player who missed its time), `#winners` and `#standings` the
+  end (`The Northern country wins by 150 million`), then `Play again` starts a new match.
 - The private conversations: `Northern country` and `Southern country` for a country of 2 players or more, `Customs of
   game 1: alice and bob` for the smuggler and the inspector of a game, closed once called.
+- The seats left free show before the match and once it is over only.
 - A trunk waits 60 seconds, the customs the time picked, a reveal 15 seconds: every phase closes as soon as its player
-  acted, a match of 10 games takes about 10 seconds when every player acts.
+  acted, a match of 10 games takes about 40 seconds when every player acts, 25 without motion.
 
 ### Testing a Garden of Eden game
 

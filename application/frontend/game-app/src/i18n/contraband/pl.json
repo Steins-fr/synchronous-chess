@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Skontroluj",
+      "hint": "{kind, select, check {Sztabka złota: konfiskujesz ją. Sztabka żelaza: płacisz {indemnity, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}.} all {Najwyżej {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}: konfiskujesz je. Pusta: płacisz {indemnity, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}.} other {Najwyżej {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}: konfiskujesz je. Pusta albo więcej: płacisz {indemnity, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}.}}",
       "pass": "Przepuść"
     },
     "conversation": {

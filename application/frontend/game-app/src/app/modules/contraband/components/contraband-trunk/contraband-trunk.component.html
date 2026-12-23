@@ -1,0 +1,19 @@
+<!-- From the back to the front: the inside of the lid, what the trunk holds, its body hiding it once shut, then its lid -->
+<span class="lining absolute inset-x-1.5 bottom-15 h-10 origin-bottom rounded-t-xl border-2 border-app-pocket-hit bg-app-chamber"></span>
+<span class="cargo absolute inset-x-4 bottom-15 flex h-10 items-end justify-center">
+    @if (bar(); as held) {
+    <span class="bar h-7 w-20 shadow-md" [class.bg-app-apple-gold]="held === bars.GOLD" [class.bg-app-steel-light]="held === bars.IRON"></span>
+    } @else {
+    <app-chip-stack [amount]="amount()" [placed]="filling()" />
+    }
+</span>
+<span class="absolute inset-x-0 bottom-0 h-16 rounded-t-sm rounded-b-lg border-2 border-app-pocket-hit bg-app-grip shadow-lg">
+    <span class="absolute inset-y-0 left-4 w-2.5 bg-app-grip-edge"></span>
+    <span class="absolute inset-y-0 right-4 w-2.5 bg-app-grip-edge"></span>
+    <span class="absolute top-0 left-1/2 h-4 w-5 -translate-x-1/2 rounded-b-md bg-app-pocket-hit"></span>
+</span>
+<span class="lid absolute inset-x-0 bottom-15 h-8 origin-top rounded-t-2xl rounded-b-sm border-2 border-app-pocket-hit bg-app-grip">
+    <span class="absolute inset-y-0 left-4 w-2.5 bg-app-grip-edge"></span>
+    <span class="absolute inset-y-0 right-4 w-2.5 bg-app-grip-edge"></span>
+    <span class="absolute bottom-0 left-1/2 h-2 w-5 -translate-x-1/2 rounded-t-sm bg-app-pocket-hit"></span>
+</span>

@@ -120,6 +120,9 @@ html {
     --app-felt-inset: rgb(0 0 0 / 32%);
     --app-felt-glow: rgb(255 255 255 / 16%);
     --app-pocket-hit: light-dark(#f2c14e, #d9a93a);
+    // The countries of the Contraband: a border telling whose player, seat or trunk it is
+    --app-country-north: light-dark(#7044b8, #b795f2);
+    --app-country-south: light-dark(#a8640a, #dc9a3e);
     // The width of a card, larger out of a phone
     --app-card-width: 4.5rem;
 

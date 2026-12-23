@@ -16,8 +16,8 @@ const test = roomTest.extend<{ contraband: TestRoom }>({
 const table = (participant: RoomParticipant): Locator => participant.page.locator('app-contraband-table');
 const status = (participant: RoomParticipant): Locator => table(participant).getByRole('status');
 
-/** What stays in place on the page of Contraband while the match is played: the status, the customs, the actions */
-const STEADY: ReadonlyArray<string> = ['app-contraband-table output', '#customs', '#actions'];
+/** What stays in place on the page of Contraband while the match is played: the status, the customs, the actions, both countries */
+const STEADY: ReadonlyArray<string> = ['app-contraband-table output', '#customs', '#actions', '#team-north', '#team-south'];
 
 /** The first seat of each country: the North holds the seats 0 to 3, the South the seats 4 to 7 */
 const NORTH_SEAT: number = 0;
@@ -66,6 +66,11 @@ async function started(room: TestRoom, north: ReadonlyArray<string>, south: Read
     await expect(status(match.spectator)).toHaveText(/ packs a trunk…$/);
     await match.spectator.openHistory();
     return match;
+}
+
+/** The pages ask for no motion: a trunk revealed is open at once, the table held 1.5 seconds rather than 3 to read it */
+async function still(match: Match): Promise<void> {
+    await Promise.all([...match.north, ...match.south, match.spectator].map((participant: RoomParticipant) => participant.page.emulateMedia({ reducedMotion: 'reduce' })));
 }
 
 /** The pair of the game, once its trunk is packed, read from the page of the spectator: the pairs are drawn */
@@ -153,7 +158,41 @@ test.describe('Contraband', () => {
         await expect(status(alice)).toHaveText('bob packs a trunk…');
     });
 
-    test('plays the four classic calls in 2 against 2, the customs and the countries talking privately, the page keeping its place', async ({ contraband }) => {
+    test('opens the trunk on the call, then moves its money, the next game waiting for it to be read, the page keeping its place', async ({ contraband }) => {
+        const match: Match = await started(contraband, ['alice'], ['bob'], 'carol');
+        const [alice, bob, carol] = [match.north[0], match.south[0], match.spectator];
+        await Promise.all([alice, bob, carol].map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
+        const pair: Pair = await pairOf(match, 1);
+        await packed(match, pair, 40);
+
+        // An amount picked by a click, its cost told, then the doubt stamped on the trunk
+        await table(bob).getByRole('button', { name: '25', exact: true }).click();
+        await expect(table(bob).locator('#call-form')).toContainText('Up to 25 million: you seize it. Empty, or more: you pay 12.5 million.');
+        await table(bob).getByRole('button', { name: 'Doubt', exact: true }).click();
+        await expect(table(carol).locator('#call')).toHaveText(/Doubt\s*25 million/);
+
+        // The trunk still shut: nothing tells what it holds
+        await expect(table(carol).locator('#trunk')).toHaveText('Sealed');
+        await expect(table(carol).locator('#seat-0')).toContainText('ATM: 300 million');
+        await expect(status(carol)).toHaveText('The trunk is revealed…');
+
+        // Then open, its money moved, the game kept until it was read
+        await expect(table(carol).locator('#trunk')).toHaveText('40 million');
+        await expect(table(carol).locator('.gain')).toHaveText(['−12.5 million', '+52.5 million']);
+        await expect(table(carol).locator('#seat-0')).toContainText('ATM: 260 million');
+        await expect(table(carol).locator('#crossing')).toHaveText('Game 1 of 10');
+        await expect(table(bob).locator('#pack-form')).toHaveCount(0);
+
+        // The next game, the line of the last one kept
+        await expect(table(carol).locator('#crossing')).toHaveText('Game 2 of 10');
+        await expect(table(bob).locator('#pack-form')).toBeVisible();
+        await expect(table(carol).locator('#last-crossing')).toHaveText('Game 1: bob doubts 25 million, alice smuggles 40 million and receives 12.5 million');
+        for (const participant of [alice, bob, carol]) {
+            expect(await movedElements(participant.page), participant.name).toEqual([]);
+        }
+    });
+
+    test('plays the four classic calls in 2 against 2, the customs and the countries talking privately, the page keeping its place', SLOW, async ({ contraband }) => {
         const match: Match = await started(contraband, ['alice', 'bob'], ['carol', 'dave'], 'eve');
         const [alice, bob] = match.north;
         const eve: RoomParticipant = match.spectator;
@@ -209,9 +248,10 @@ test.describe('Contraband', () => {
         }
     });
 
-    test('plays a classic match of 10 games to its end, then a new one', async ({ contraband }) => {
+    test('plays a classic match of 10 games to its end, then a new one', SLOW, async ({ contraband }) => {
         const match: Match = await started(contraband, ['alice', 'bob'], ['carol', 'dave'], 'eve');
         const eve: RoomParticipant = match.spectator;
+        await still(match);
 
         // The North smuggles 20 million through each time, the South packs nothing and is paid 5 million of each doubt
         await played(match, 10, (_pair: Pair, fromNorth: boolean) => fromNorth ? { trunk: 20, call: 'Pass' } : { trunk: 0, call: 10 });
@@ -229,9 +269,10 @@ test.describe('Contraband', () => {
         await expect(eve.pastLines().first()).toHaveText('Match 1: The Northern country wins by 150 million');
     });
 
-    test('plays a Gold Rush match to its end, gold and iron, passed and checked', async ({ contraband }) => {
+    test('plays a Gold Rush match to its end, gold and iron, passed and checked', SLOW, async ({ contraband }) => {
         const match: Match = await started(contraband, ['alice'], ['bob'], 'carol', ['Gold Rush']);
         const [alice, carol] = [match.north[0], match.spectator];
+        await still(match);
         await expect(table(carol).locator('#variant')).toHaveText('Gold Rush · customs of 2 min');
 
         // Alice smuggles the odd games, Bob the even ones

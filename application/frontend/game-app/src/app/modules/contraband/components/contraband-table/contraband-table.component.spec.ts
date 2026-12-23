@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
@@ -7,11 +8,12 @@ import { ChipFlightsComponent } from '@app/modules/game-table/components/chip-fl
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { PrivatePayloads } from '@app/modules/private-conversations/classes/private-messages';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
+import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
 import { RoomHub } from '@testing/room-hub';
-import { choiceFieldOption, numberFieldInput } from '@testing/text-field.helper';
+import { choiceFieldOption, stakeFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
 import { pastLine, translated } from '@testing/translatable-text.helper';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -19,6 +21,7 @@ import { CBGameSessionType, ContrabandPayloads } from '../../classes/game-sessio
 import { ContrabandSession } from '../../classes/game-sessions/contraband-session';
 import { ContrabandGameState, ContrabandPhase } from '../../classes/rules/contraband-game-state';
 import { Call, CallKind, CONTRABAND_RULES, ContrabandRules, ContrabandVariant } from '../../classes/rules/contraband-rules';
+import { TRUNK_REVEAL, TrunkReveal } from '../contraband-trunk/contraband-trunk.component';
 import { CONTRABAND_SESSION_OPTIONS, ContrabandTableComponent } from './contraband-table.component';
 
 type Payloads = ContrabandPayloads & PrivatePayloads;
@@ -27,6 +30,10 @@ type Payloads = ContrabandPayloads & PrivatePayloads;
 const LIGHT: ContrabandRules = { ...CONTRABAND_RULES, gameCounts: [4], defaultGames: 4 };
 /** The seats of the others: Bob of the North, Carol and Dave of the South */
 const OTHERS: ReadonlyArray<[string, number]> = [['bob', 1], ['carol', 4], ['dave', 5]];
+/** A trunk revealed holds nothing back: the table shows the game settled at once */
+const AT_ONCE: TrunkReveal = { opening: 0, stay: 0 };
+/** A trunk revealed holding the table, its opening then its reading told apart by their times */
+const HELD: TrunkReveal = { opening: 1500, stay: 1400 };
 const PASS: Call = { kind: CallKind.PASS };
 const CHECK: Call = { kind: CallKind.CHECK };
 /** The time of the chain past any phase: a claim then counts */
@@ -39,6 +46,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
     let fixture: ComponentFixture<ContrabandTableComponent>;
     let others: Map<string, ContrabandSession>;
     let rooms: Map<string, Room<Payloads>>;
+    let trunkReveal: TrunkReveal;
 
     const element = (): HTMLElement => fixture.nativeElement;
     const text = (selector: string): string => element().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -72,7 +80,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
     }
 
     async function type(label: string, value: string): Promise<void> {
-        const input: HTMLInputElement = numberFieldInput(element(), label);
+        const input: HTMLInputElement = stakeFieldInput(element(), label);
         input.value = value;
         input.dispatchEvent(new Event('input'));
         input.dispatchEvent(new Event('blur'));
@@ -87,7 +95,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
     /** The table of Alice in the room, Bob, Carol, Dave and Eve on their pages */
     async function table(rules: ContrabandRules = LIGHT): Promise<void> {
-        TestBed.configureTestingModule({ providers: [{ provide: CONTRABAND_SESSION_OPTIONS, useValue: { rules } }, MatchLeaveWarning] });
+        TestBed.configureTestingModule({
+            providers: [{ provide: CONTRABAND_SESSION_OPTIONS, useValue: { rules } }, { provide: TRUNK_REVEAL, useValue: trunkReveal }, MatchLeaveWarning],
+        });
         fixture = TestBed.createComponent(ContrabandTableComponent);
         const room: Room<Payloads> = hub.room('alice');
         rooms.set('alice', room);
@@ -135,6 +145,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         hub = new RoomHub<Payloads>();
         others = new Map();
         rooms = new Map();
+        trunkReveal = AT_ONCE;
         vi.spyOn(TimedLogger, 'warn').mockImplementation(() => undefined);
         vi.spyOn(TimedLogger, 'error').mockImplementation(() => undefined);
         // The pairs in the order of the seats: Alice and Carol, then Bob and Dave
@@ -211,7 +222,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         hub.release();
     });
 
-    test('should seal the trunk the smuggler types, then settle it once called, its chips flying to the accounts', async () => {
+    test('should seal the trunk the smuggler types, then settle it once called, its chips flying to the players at the customs', async () => {
         // Given
         await started();
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
@@ -222,28 +233,28 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await click('Pack the trunk');
 
         // Then
-        expect(text('mat-error')).toEqual('Type the money of your trunk');
+        expect(text('.form-error')).toEqual('Type the money of your trunk');
 
         // When
         await type('Trunk (millions)', '101');
         await click('Pack the trunk');
 
         // Then
-        expect(text('mat-error')).toEqual('At most 100 million');
+        expect(text('.form-error')).toEqual('At most 100 million');
 
         // When
         await type('Trunk (millions)', '-1');
         await click('Pack the trunk');
 
         // Then
-        expect(text('mat-error')).toEqual('0 million at least');
+        expect(text('.form-error')).toEqual('0 million at least');
 
         // When
         await type('Trunk (millions)', '2.5');
         await click('Pack the trunk');
 
         // Then
-        expect(text('mat-error')).toEqual('Pack whole millions');
+        expect(text('.form-error')).toEqual('Pack whole millions');
         expect(hub.types()).not.toContain(CBGameSessionType.COMMIT);
 
         // When its commitment waits for the chain
@@ -287,9 +298,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(text('#seat-0')).toContain('Account: 155 million');
         expect(text('#seat-4')).toContain('Account: 85 million');
         expect(launch).toHaveBeenCalledWith([expect.objectContaining({ amount: 40 }), expect.objectContaining({ amount: 15 })]);
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHESS_TURN_START);
-        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_CARD_TURN);
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHESS_TURN_START, 0);
+        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_CARD_TURN, 0);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
         expect(history()).toEqual(['Game 1: carol doubts 30 million, alice smuggles 40 million and receives 15 million']);
         expect(conversations().at(-1)?.open).toBe(false);
     });
@@ -309,28 +320,28 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await click('Doubt');
 
         // Then
-        expect(text('mat-error')).toEqual('Type the amount you doubt');
+        expect(text('.form-error')).toEqual('Type the amount you doubt');
 
         // When
         await type('Doubt (millions)', '101');
         await click('Doubt');
 
         // Then
-        expect(text('mat-error')).toEqual('At most 100 million');
+        expect(text('.form-error')).toEqual('At most 100 million');
 
         // When
         await type('Doubt (millions)', '0');
         await click('Doubt');
 
         // Then
-        expect(text('mat-error')).toEqual('1 million at least');
+        expect(text('.form-error')).toEqual('1 million at least');
 
         // When
         await type('Doubt (millions)', '1.5');
         await click('Doubt');
 
         // Then
-        expect(text('mat-error')).toEqual('Doubt whole millions');
+        expect(text('.form-error')).toEqual('Doubt whole millions');
         expect(hub.delivered.filter(({ from, type }) => from === 'alice' && type === CBGameSessionType.CALL)).toEqual([]);
 
         // When
@@ -341,8 +352,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await until(() => session().game()?.crossing() === 2);
         expect(text('#last-crossing')).toEqual('Game 2: alice doubts 1 million of an empty trunk, and pays carol 0.5 million');
         expect(text('#seat-4')).toContain('Account: 100.5 million');
-        expect(launch).not.toHaveBeenCalled();
-        expect(play).not.toHaveBeenCalledWith(SoundEffect.CHIPS);
+        expect(launch).toHaveBeenCalledWith([]);
+        expect(play).not.toHaveBeenCalledWith(SoundEffect.CHIPS, expect.anything());
         expect(status()).toEqual('bob packs a trunk…');
     });
 
@@ -370,17 +381,17 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(text('#trunk')).toEqual('Empty');
         expect(text('#winners')).toEqual('The Northern country wins by 310 million');
         expect(rows()).toEqual([
-            'alice North 40 0 +15 300 +55',
-            'bob North 100 0 0 300 +100',
-            'carol South 0 0 −15 230 −85',
-            'dave South 0 0 0 230 −70',
+            'alice +55 North 40 0 +15 300',
+            'bob +100 North 100 0 0 300',
+            'carol −85 South 0 0 −15 230',
+            'dave −70 South 0 0 0 230',
         ]);
         expect(text('#seat-1')).toContain('+100 million');
         expect(seat(1).querySelector('.badge-win')).not.toBeNull();
-        expect(seat(4).querySelector('.badge-draw')?.textContent?.trim()).toEqual('−85 million');
+        expect(seat(4).querySelector('.badge-loss')?.textContent?.trim()).toEqual('−85 million');
         expect(text('#seat-0')).not.toContain('Smuggler');
         expect(text('#actions')).toEqual('Play again');
-        expect(play).toHaveBeenCalledWith(SoundEffect.GAME_WON);
+        expect(play).toHaveBeenCalledWith(SoundEffect.GAME_WON, 0);
         expect(inMatch()).toBe(false);
         expect(history()).toHaveLength(4);
         expect(conversations().every((conversation: Readonly<PrivateConversation>) => !conversation.open)).toBe(true);
@@ -438,8 +449,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(text('#trunk')).toEqual('No trunk');
         expect(text('#last-crossing')).toEqual('Game 4: dave packs no trunk in time, nothing moves');
         expect(text('#winners')).toEqual('A tie: each player keeps its balance');
+        expect(element().querySelector('#winners .badge-draw')).not.toBeNull();
         expect(text('#seat-0')).toContain('0 million');
-        expect(rows()[0]).toEqual('alice North 0 0 0 300 0');
+        expect(rows()[0]).toEqual('alice 0 North 0 0 0 300');
 
         // When
         await click('Play again');
@@ -500,6 +512,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             expect(status()).toEqual('Pass, or check the trunk.');
+            expect(text('#call-form p')).toEqual('Gold bar: you seize it. Iron bar: you pay 100 million.');
             expect(button('Doubt')).toBeUndefined();
 
             // When
@@ -536,6 +549,395 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         });
     });
 
+    describe('a trunk revealed, holding the table', () => {
+        /** The timer of the reveal: the specs run it, whatever the time they take */
+        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+
+        beforeEach(() => {
+            trunkReveal = HELD;
+            timer = null;
+            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
+            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
+                if (delay !== HELD.opening && delay !== HELD.stay) {
+                    return setTimer(callback, delay);
+                }
+                timer = { id: Symbol('reveal'), delay, over: callback };
+                return timer.id;
+            }) as typeof setTimeout);
+            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
+                if (timer !== null && id === timer.id) {
+                    timer = null;
+                    return;
+                }
+                clearTimer(id as number);
+            });
+        });
+
+        /** The time of the reveal is over: the trunk is open, or it was read */
+        async function elapse(delay: number): Promise<void> {
+            const elapsed: typeof timer = timer;
+            expect(elapsed?.delay).toEqual(delay);
+            timer = null;
+            elapsed?.over();
+            await fixture.whenStable();
+        }
+
+        /** Alice packs the first trunk, Carol calls: the trunk is revealed */
+        async function revealed(amount: number, call: Call, rules?: ContrabandRules): Promise<void> {
+            await started([], rules);
+            await type('Trunk (millions)', `${ amount }`);
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            await calledBy('carol', call);
+        }
+
+        const gains = (): string[] => Array.from(element().querySelectorAll('.gain'), (gain: Element) => gain.textContent?.trim() as string);
+        const trunk = (): HTMLElement => element().querySelector('app-contraband-trunk') as HTMLElement;
+
+        function hide(hidden: boolean): void {
+            vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
+            document.dispatchEvent(new Event('visibilitychange'));
+        }
+
+        test('should keep the game as it was while its trunk opens, then move its money, then play the next one once it was read', async () => {
+            // Given
+            await started();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            const launch = vi.spyOn(flights(), 'launch');
+            await type('Trunk (millions)', '40');
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            expect(element().querySelector('#call')).toBeNull();
+
+            // When
+            await calledBy('carol', { kind: CallKind.DOUBT, amount: 30 });
+
+            // Then the call stamped on the trunk opening, nothing telling what it holds
+            expect(status()).toEqual('The trunk is revealed…');
+            expect(text('#crossing')).toEqual('Game 1 of 4');
+            expect([text('#smuggler'), text('#inspector'), text('#trunk')]).toEqual(['Smuggler: alice', 'Inspector: carol', 'Sealed']);
+            expect(Array.from(element().querySelectorAll('#call span'), (line: Element) => line.textContent)).toEqual(['Doubt', '30 million']);
+            expect(text('#trunk-limit')).toEqual('At most 100 million');
+            expect(text('#actions')).toEqual('Your trunk holds 40 million, sealed');
+            expect(trunk().classList).toContain('opening');
+            expect(text('#seat-0')).toContain('ATM: 300 million');
+            expect(text('#last-crossing')).toEqual('');
+            expect(history()).toEqual([]);
+            expect(gains()).toEqual([]);
+            expect(element().querySelector('#clock')).toBeNull();
+            expect(launch).not.toHaveBeenCalled();
+            expect(play).toHaveBeenCalledWith(SoundEffect.POKER_CARD_TURN, 1);
+            expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 1.5);
+
+            // When Carol packs the next trunk meanwhile
+            await of('carol').pack(0);
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 1 of 4');
+            expect(text('#trunk')).toEqual('40 million');
+            expect(trunk().classList).not.toContain('opening');
+            expect(text('#trunk-limit')).toEqual('');
+            expect(text('#actions')).toEqual('');
+            expect(text('#seat-0')).toContain('ATM: 260 million');
+            expect(text('#seat-0')).toContain('Smuggler');
+            expect(gains()).toEqual(['−15 million', '+55 million']);
+            expect(history()).toEqual([text('#last-crossing')]);
+            expect(launch).toHaveBeenCalledExactlyOnceWith([
+                expect.objectContaining({ amount: 40, delay: 0 }), expect.objectContaining({ amount: 15, delay: 160 }),
+            ]);
+            expect(button('Pass')).toBeUndefined();
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 2 of 4');
+            expect(status()).toEqual('Pass, or doubt an amount.');
+            expect(text('#last-crossing')).toEqual('Game 1: carol doubts 30 million, alice smuggles 40 million and receives 15 million');
+            expect(element().querySelector('#call')).toBeNull();
+            expect(text('#clock')).not.toEqual('');
+            expect(button('Pass')).toBeDefined();
+            expect(timer).toBeNull();
+        });
+
+        test('should keep the end of the match for the last trunk read', async () => {
+            // Given
+            await revealed(20, PASS, { ...LIGHT, gameCounts: [2], defaultGames: 2 });
+            await elapse(HELD.opening);
+            await elapse(HELD.stay);
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            await packedBy('carol', 0);
+
+            // When
+            await click('Pass');
+            await until(() => session().over());
+
+            // Then
+            expect(play).toHaveBeenCalledWith(SoundEffect.GAME_WON, 2.9);
+            for (const delay of [HELD.opening, HELD.stay]) {
+                expect([text('#winners'), text('#actions'), status()]).toEqual(['', '', 'The trunk is revealed…']);
+                expect(rows()).toEqual([]);
+                expect(seat(0).querySelector('.badge-win')).toBeNull();
+                expect(element().querySelector('#seat-2')).toBeNull();
+                expect(button('Leave')).toBeUndefined();
+                await elapse(delay);
+            }
+
+            // Then
+            expect(status()).toEqual('The match is over.');
+            expect(text('#winners')).toEqual('The Northern country wins by 40 million');
+            expect(element().querySelector('#winners .badge-win')).not.toBeNull();
+            expect(rows()).toHaveLength(4);
+            expect(button('Play again')).toBeDefined();
+            expect(element().querySelector('#seat-2')).not.toBeNull();
+        });
+
+        test('should let go of the trunk once a new match starts', async () => {
+            // Given the last trunk of the match
+            await revealed(0, PASS, { ...LIGHT, gameCounts: [2], defaultGames: 2 });
+            await elapse(HELD.opening);
+            await elapse(HELD.stay);
+            await packedBy('carol', 0);
+            await click('Pass');
+            await until(() => session().over());
+            expect(text('#crossing')).toEqual('Game 2 of 2');
+
+            // When the page of Bob, done with it, starts another match
+            of('bob').rematch();
+
+            // Then
+            await until(() => element().querySelector('#customs') === null);
+            expect(timer).toBeNull();
+            expect(status()).toEqual('Pick the variant, the customs and the games, then start.');
+        });
+
+        test('should keep a trunk not revealed in time shut, its money seized', async () => {
+            // Given
+            await started();
+            await type('Trunk (millions)', '40');
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            hub.hold('alice');
+            await eventually(() => expect(of('carol').canCall()).toBe(true));
+            of('carol').call(PASS);
+            await until(() => phase() === ContrabandPhase.REVEALING);
+
+            // When
+            hub.time = LATER;
+            of('carol').claimTimeout();
+            await until(() => session().game()?.crossing() === 1);
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#trunk')).toEqual('Not revealed');
+            expect(trunk().classList).not.toContain('open');
+            expect(gains()).toEqual(['+100 million']);
+            hub.release();
+        });
+
+        test('should open the trunk at once on a page asking for no motion, still held to be read', async () => {
+            // Given
+            TestBed.configureTestingModule({ providers: [{ provide: ReducedMotionService, useValue: { reduced: signal(true) } }] });
+            await started();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            await type('Trunk (millions)', '40');
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+
+            // When
+            await calledBy('carol', { kind: CallKind.DOUBT, amount: 40 });
+
+            // Then
+            expect([text('#crossing'), text('#trunk')]).toEqual(['Game 1 of 4', '40 million']);
+            expect(gains()).toEqual(['+40 million']);
+            expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 2 of 4');
+        });
+
+        test('should show the game settled at once on a page hidden, from the start or while the trunk opens', async () => {
+            // Given
+            await revealed(40, PASS);
+            expect(text('#crossing')).toEqual('Game 1 of 4');
+
+            // When
+            hide(true);
+            await fixture.whenStable();
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 2 of 4');
+            expect(timer).toBeNull();
+
+            // When
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            await packedBy('carol', 10);
+            await click('Pass');
+            await until(() => session().game()?.crossing() === 2);
+
+            // Then its sounds wait for no animation either
+            expect(text('#crossing')).toEqual('Game 3 of 4');
+            expect(timer).toBeNull();
+            expect(play).toHaveBeenCalledWith(SoundEffect.POKER_CARD_TURN, 0);
+            expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
+        });
+
+        test('should open the trunk of the Gold Rush on its bar, the check stamped on it', async () => {
+            // Given
+            await started([['Variant', 'Gold Rush']]);
+            await click('Gold bar');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+
+            // When
+            await calledBy('carol', CHECK);
+
+            // Then
+            expect(text('#call')).toEqual('Check');
+            expect(text('#trunk')).toEqual('Sealed');
+
+            // When
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#trunk')).toEqual('Gold bar');
+            expect(trunk().querySelector('.bar')).not.toBeNull();
+            expect(gains()).toEqual(['+100 million']);
+
+            // When Carol packs an iron bar, Alice checking it
+            await elapse(HELD.stay);
+            await packedBy('carol', 0);
+            await click('Check');
+            await until(() => session().game()?.crossing() === 2);
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#trunk')).toEqual('Iron bar');
+            expect(gains()).toEqual(['+100 million', '−100 million']);
+        });
+
+        test('should open the last trunk only, several ones settled in one render', async () => {
+            // Given a page frozen while two games were played
+            await started();
+            const launch = vi.spyOn(flights(), 'launch');
+            const game: ContrabandGameState = session().game() as ContrabandGameState;
+            const [alice, carol] = [0, 2];
+
+            // When
+            game.pack(alice);
+            game.call(carol, PASS);
+            game.reveal(alice, 40);
+            game.pack(carol);
+            game.call(alice, PASS);
+            game.reveal(carol, 10);
+            await fixture.whenStable();
+
+            // Then
+            expect([text('#crossing'), text('#smuggler'), text('#trunk')]).toEqual(['Game 2 of 4', 'Smuggler: carol', 'Sealed']);
+            expect(text('#seat-0')).toContain('ATM: 300 million');
+            expect(history()).toEqual([]);
+
+            // When
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#trunk')).toEqual('10 million');
+            expect(text('#seat-0')).toContain('ATM: 260 million');
+            expect(history()).toHaveLength(2);
+            expect(launch).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ amount: 10 })]);
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 3 of 4');
+        });
+    });
+
+    test('should type an amount picked by a click, then tell what a doubt costs', async () => {
+        // Given an ATM holding less than a full trunk
+        await started([], { ...LIGHT, atm: 60 });
+        const quick = (): HTMLButtonElement[] => Array.from(element().querySelectorAll<HTMLButtonElement>('.quick-amount'));
+        const hint = (): string => text('#call-form p');
+
+        // Then
+        expect(quick().map((amount: HTMLButtonElement) => [amount.textContent?.trim(), amount.disabled]))
+            .toEqual([['25', false], ['50', false], ['75', true], ['100', true]]);
+        expect(text('#trunk-limit')).toEqual('At most 60 million');
+
+        // When
+        quick()[1].click();
+        await fixture.whenStable();
+
+        // Then the trunk fills with the money typed
+        expect(stakeFieldInput(element(), 'Trunk (millions)').value).toEqual('50');
+        expect(element().querySelectorAll('app-contraband-trunk .chip')).toHaveLength(2);
+
+        // When
+        await click('Pack the trunk');
+        await until(() => phase() === ContrabandPhase.CUSTOMS);
+        await calledBy('carol', PASS);
+        await packedBy('carol', 0);
+
+        // Then
+        expect(hint()).toEqual('Doubt (millions)');
+
+        // When
+        quick()[0].click();
+        await fixture.whenStable();
+
+        // Then
+        expect(hint()).toEqual('Up to 25 million: you seize it. Empty, or more: you pay 12.5 million.');
+
+        // When all the trunk may hold
+        await type('Doubt (millions)', '60');
+
+        // Then
+        expect(hint()).toEqual('Up to 60 million: you seize it. Empty: you pay 30 million.');
+    });
+
+    test('should show no error of the doubt before the player types it, in each game it inspects', async () => {
+        // Given Alice, alone in the North, inspects every other game
+        await table();
+        await click('Sit here', seat(0));
+        of('carol').takeSeat(4);
+        await until(() => button('Start the game') !== undefined);
+        await click('Start the game');
+        await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
+
+        // Then the seats left free are out of the match
+        expect(element().querySelectorAll('app-contraband-seat')).toHaveLength(2);
+
+        for (const game of [0, 2]) {
+            // When
+            await type('Trunk (millions)', '');
+            expect(text('.form-error')).toEqual('Type the money of your trunk');
+            await type('Trunk (millions)', '0');
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            await calledBy('carol', PASS);
+            await packedBy('carol', 0);
+
+            // Then
+            expect(element().querySelector('.form-error')).toBeNull();
+            expect(stakeFieldInput(element(), 'Doubt (millions)').value).toEqual('');
+
+            // When
+            await type('Doubt (millions)', '30');
+            await click('Doubt');
+            await until(() => session().over() || session().game()?.crossing() === game + 2);
+        }
+
+        // Then the match lost by the player paying its doubts
+        expect(session().over()).toBe(true);
+        expect(element().querySelector('#winners .badge-loss')).not.toBeNull();
+        expect(text('#winners')).toEqual('The Southern country wins by 60 million');
+    });
+
     test('should hear the money moved, without its flights, on a page hidden', async () => {
         // Given
         await started();
@@ -551,11 +953,11 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await calledBy('carol', PASS);
 
         // Then
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
         expect(launch).not.toHaveBeenCalled();
     });
 
-    test('should hear the chips of the last game, without their flight, its smuggler gone from its seat before the table shows it', async () => {
+    test('should fly the chips of the last game to its smuggler at the customs, gone from its seat before the table shows it', async () => {
         // Given the last game of the match, Dave smuggling 10 million
         await started();
         await click('Pack the trunk');
@@ -585,8 +987,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await until(() => session().over());
         expect(text('#seat-5')).not.toContain('dave');
         expect(text('#last-crossing')).toEqual('Game 4: bob lets dave pass, 10 million smuggled');
-        expect(launch).toHaveBeenCalledWith([]);
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS);
+        expect(launch).toHaveBeenCalledWith([expect.objectContaining({ amount: 10 })]);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
     });
 
     test('should hear the seats taken and the customs open, nothing while catching up', async () => {
@@ -604,8 +1006,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await until(() => phase() === ContrabandPhase.CUSTOMS);
 
         // Then
-        expect(play).toHaveBeenCalledWith(SoundEffect.SEAT_TAKEN);
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHESS_TURN_START);
+        expect(play).toHaveBeenCalledWith(SoundEffect.SEAT_TAKEN, 0);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHESS_TURN_START, 0);
     });
 
     test('should let the host free a seat of a player away, and a player leave its seat for the South', async () => {
@@ -654,7 +1056,6 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             // Then
             expect(status()).toEqual('Hurry: your time runs out!');
             expect(text('#clock')).toEqual('0:04');
-            expect(text('#seat-0')).toContain('0:04');
 
             // When
             hub.time = LATER;

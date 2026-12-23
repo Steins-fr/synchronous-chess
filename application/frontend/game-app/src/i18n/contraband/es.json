@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Registrar",
+      "hint": "{kind, select, check {Lingote de oro: lo confiscas. Lingote de hierro: pagas {indemnity, plural, one {# millón} other {# millones}}.} all {Como mucho {amount, plural, one {# millón} other {# millones}}: la confiscas. Vacía: pagas {indemnity, plural, one {# millón} other {# millones}}.} other {Como mucho {amount, plural, one {# millón} other {# millones}}: la confiscas. Vacía, o más: pagas {indemnity, plural, one {# millón} other {# millones}}.}}",
       "pass": "Dejar pasar"
     },
     "conversation": {

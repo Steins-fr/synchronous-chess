@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Досмотреть",
+      "hint": "{kind, select, check {Золотой слиток: конфискуете его. Железный слиток: платите {indemnity, plural, one {# миллион} few {# миллиона} many {# миллионов} other {# миллиона}}.} all {До {amount, plural, one {# миллиона} few {# миллионов} many {# миллионов} other {# миллиона}}: конфискуете их. Пусто: платите {indemnity, plural, one {# миллион} few {# миллиона} many {# миллионов} other {# миллиона}}.} other {До {amount, plural, one {# миллиона} few {# миллионов} many {# миллионов} other {# миллиона}}: конфискуете их. Пусто или больше: платите {indemnity, plural, one {# миллион} few {# миллиона} many {# миллионов} other {# миллиона}}.}}",
       "pass": "Пропустить"
     },
     "conversation": {

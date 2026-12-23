@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Check",
+      "hint": "{kind, select, check {Gold bar: you seize it. Iron bar: you pay {indemnity, plural, one {# million} other {# million}}.} all {Up to {amount, plural, one {# million} other {# million}}: you seize it. Empty: you pay {indemnity, plural, one {# million} other {# million}}.} other {Up to {amount, plural, one {# million} other {# million}}: you seize it. Empty, or more: you pay {indemnity, plural, one {# million} other {# million}}.}}",
       "pass": "Pass"
     },
     "conversation": {

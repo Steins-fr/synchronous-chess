@@ -1,8 +1,9 @@
-import { Component, ElementRef, inject, input, output, Signal, viewChild } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { signed } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-stack/chip-stack.component';
-import { TranslatableText } from '@app/types/translatable-text.type';
-import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoDirective } from '@jsverse/transloco';
+import { Team } from '../../classes/rules/contraband-rules';
 
 /** The part of a player in the game in progress */
 export enum CustomsRole {
@@ -11,22 +12,28 @@ export enum CustomsRole {
 }
 
 /**
- * A seat of the table: its player, its part in the game in progress, the money left in its ATM, in chips, and on its
- * account of the third country. The seat the game waits for is outlined; at the end, the balance of its player
+ * A seat of the table, in the color of its country: its player, its part in the game in progress on its border, the money
+ * left in its ATM, in chips, and on its account of the third country. The seat the game waits for is outlined, a halo
+ * beating around it; at the end, the balance of its player
  */
 @Component({
     selector: 'app-contraband-seat',
     templateUrl: './contraband-seat.component.html',
-    imports: [ChipStackComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
+    imports: [ChipStackComponent, MatButtonModule, TranslocoDirective],
     host: {
-        class: 'table-seat',
+        'class': 'table-seat border-l-4',
         '[id]': '"seat-" + seat()',
         '[class.outline-2]': 'awaited()',
         '[class.outline-app-accent-text]': 'awaited()',
+        '[class.action-pulse]': 'awaited()',
+        '[class.border-l-app-country-north]': 'team() === teams.NORTH',
+        '[class.border-l-app-country-south]': 'team() === teams.SOUTH',
     },
 })
 export class ContrabandSeatComponent {
     public readonly seat = input.required<number>();
+    /** Its country */
+    public readonly team = input.required<Team>();
     /** Its player, null for a free seat */
     public readonly name = input.required<string | null>();
     /** The game waits for its player */
@@ -39,13 +46,8 @@ export class ContrabandSeatComponent {
     public readonly atm = input<number | null>(null);
     /** The money on the account of its player in the third country */
     public readonly account = input<number | null>(null);
-    /** The time left to its player */
-    public readonly clock = input<TranslatableText | null>(null);
-    public readonly clockLow = input<boolean>(false);
-    /** What its player won or lost, once the match is over */
-    public readonly balance = input<TranslatableText | null>(null);
-    /** The country of its player won */
-    public readonly winning = input<boolean>(false);
+    /** What its player won, or lost below 0, once the match is over */
+    public readonly balance = input<number | null>(null);
     public readonly canTake = input<boolean>(false);
     public readonly canLeave = input<boolean>(false);
     public readonly canRelease = input<boolean>(false);
@@ -53,11 +55,6 @@ export class ContrabandSeatComponent {
     public readonly leave = output<void>();
     public readonly release = output<void>();
 
-    private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-    private readonly accountView: Signal<ElementRef<HTMLElement> | undefined> = viewChild('accountView');
-
-    /** Where the money of its account lies: the chips moved to it fly there, to the seat itself out of a match */
-    public accountPlace(): HTMLElement {
-        return this.accountView()?.nativeElement ?? this.host.nativeElement;
-    }
+    protected readonly teams = Team;
+    protected readonly signed = signed;
 }
