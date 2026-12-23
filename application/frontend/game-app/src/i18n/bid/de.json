@@ -58,6 +58,8 @@
     },
     "bank": "Bank: {coins, plural, one {# Münze} other {# Münzen}}",
     "bid": {
+      "all": "Alles",
+      "hint": "Du hast {count, plural, one {# Münze} other {# Münzen}}",
       "integer": "Biete ganze Münzen",
       "label": "Dein Gebot",
       "max": "Höchstens deine {max, plural, one {# Münze} other {# Münzen}}",
@@ -76,10 +78,18 @@
     },
     "game": "Spiel {number}:",
     "hand": {
+      "better": "besser als deine Hand",
+      "mine": "Deine Hand:",
+      "missing": "{count, plural, one {# Karte fehlt} other {# Karten fehlen}}",
       "none": "Du hast keine Karte: Kaufe 5 aus den abgeworfenen Karten der anderen, um eine Hand zu bilden, sonst endest du als Schwein.",
-      "short": "Dir {count, plural, one {fehlt # Karte} other {fehlen # Karten}} für eine Hand: Biete auf die abgeworfenen Karten der anderen, sonst endest du als Schwein."
+      "short": "Dir {count, plural, one {fehlt # Karte} other {fehlen # Karten}} für eine Hand: Biete auf die abgeworfenen Karten der anderen, sonst endest du als Schwein.",
+      "withLot": "Mit diesem Los:"
     },
     "history": "Züge des Spiels",
+    "last": {
+      "sold": "Los {letter}: {name} gewinnt für {price, plural, one {# Münze} other {# Münzen}}",
+      "soldTie": "Los {letter}: {name} gewinnt für {price, plural, one {# Münze} other {# Münzen}}, das erste von {count} gleichen Geboten"
+    },
     "lot": {
       "back": "Unverkauft: zurück an den Verkäufer",
       "bank": "von der Bank",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Verteilungsrunde} other {Tauschrunde {session} von {total}}}",
     "spectators": "{count, plural, one {# Zuschauer} other {# Zuschauer}}",
+    "stamp": {
+      "sold": "Verkauft",
+      "unsold": "Unverkauft"
+    },
     "standings": {
       "caption": "Wertung des Spiels",
       "coins": "Münzen",

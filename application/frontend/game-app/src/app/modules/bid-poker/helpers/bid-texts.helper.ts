@@ -2,7 +2,7 @@ import { TranslationScope } from '@app/services/language/enums/translation-scope
 import { scopedKey } from '@app/services/language/scoped-key';
 import { TranslatableText } from '@app/types/translatable-text.type';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
-import { Bid, BidEvent, BidEventKind, MissedReason } from '../classes/rules/bid-poker-game';
+import { Bid, BidEvent, BidEventKind, LotEvent, MissedReason } from '../classes/rules/bid-poker-game';
 import { lotLetter } from '../classes/rules/catalogue';
 
 const key = (text: string): string => scopedKey(TranslationScope.BID, text);
@@ -36,6 +36,17 @@ export function eventText(event: Readonly<BidEvent>, names: ReadonlyArray<string
         case BidEventKind.MISSED:
             return missedText(event.reason, event.phase, named(event.players, names));
     }
+}
+
+/** What became of the lot closed last, in short: its bids are read in their envelopes, then in the history */
+export function lastLotText(event: Readonly<LotEvent>, names: ReadonlyArray<string>): TranslatableText {
+    if (event.kind === BidEventKind.UNSOLD) {
+        return eventText(event, names);
+    }
+    const params = { letter: lotLetter(event.lot), name: names[event.winner], price: event.price };
+    return event.tied.length === 0
+        ? { key: key(marker('table.last.sold', undefined, 'bid')), params }
+        : { key: key(marker('table.last.soldTie', undefined, 'bid')), params: { ...params, count: event.tied.length + 1 } };
 }
 
 /** Players acting with no bid or no discard: late, a reveal not matching its commitment, against the rules */

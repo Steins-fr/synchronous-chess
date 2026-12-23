@@ -58,6 +58,8 @@
     },
     "bank": "Banca: {coins, plural, one {# moeda} other {# moedas}}",
     "bid": {
+      "all": "Tudo",
+      "hint": "Tem {count, plural, one {# moeda} other {# moedas}}",
       "integer": "Licite moedas inteiras",
       "label": "A sua licitação",
       "max": "No máximo {max, plural, one {a sua # moeda} other {as suas # moedas}}",
@@ -76,10 +78,18 @@
     },
     "game": "Partida {number}:",
     "hand": {
+      "better": "melhor do que a sua mão",
+      "mine": "A sua mão:",
+      "missing": "{count, plural, one {falta # carta} other {faltam # cartas}}",
       "none": "Não tem nenhuma carta: compre 5 dos descartes dos outros para formar uma mão, caso contrário termina como porco.",
-      "short": "{count, plural, one {Falta # carta} other {Faltam # cartas}} para uma mão: licite nos descartes dos outros, caso contrário termina como porco."
+      "short": "{count, plural, one {Falta # carta} other {Faltam # cartas}} para uma mão: licite nos descartes dos outros, caso contrário termina como porco.",
+      "withLot": "Com este lote:"
     },
     "history": "Jogadas da partida",
+    "last": {
+      "sold": "Lote {letter}: {name} ganha por {price, plural, one {# moeda} other {# moedas}}",
+      "soldTie": "Lote {letter}: {name} ganha por {price, plural, one {# moeda} other {# moedas}}, a primeira de {count} licitações iguais"
+    },
     "lot": {
       "back": "Não vendido: volta para o vendedor",
       "bank": "da banca",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Ronda de distribuição} other {Ronda de troca {session} de {total}}}",
     "spectators": "{count, plural, one {# espetador} other {# espetadores}}",
+    "stamp": {
+      "sold": "Adjudicado",
+      "unsold": "Não vendido"
+    },
     "standings": {
       "caption": "Classificação do jogo",
       "coins": "Moedas",

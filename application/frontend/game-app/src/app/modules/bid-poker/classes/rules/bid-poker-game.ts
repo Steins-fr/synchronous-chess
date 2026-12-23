@@ -128,6 +128,8 @@ const without = (players: ReadonlyArray<number>, others: ReadonlyArray<number>):
 export class BidPokerGame {
     private readonly _state = signal<Readonly<BidPokerState>>(this.initial());
 
+    /** The game as a table shows it */
+    public readonly view: Signal<Readonly<BidPokerView>> = this._state.asReadonly();
     public readonly phase: Signal<BidPokerPhase> = computed(() => this._state().phase);
     public readonly session: Signal<number> = computed(() => this._state().session);
     public readonly lots: Signal<ReadonlyArray<Readonly<Lot>>> = computed(() => this._state().lots);

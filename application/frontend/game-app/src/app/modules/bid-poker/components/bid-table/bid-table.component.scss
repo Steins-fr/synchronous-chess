@@ -1,0 +1,29 @@
+// The cards of the local player lie on the cloth: the outlines of a page would sink in it
+.my-hand {
+    --app-accent-text: var(--app-on-color);
+    --app-win: var(--app-pocket-hit);
+}
+
+// The cards of a lot sold slide to its winner, once the hammer was read
+.lot-won {
+    animation: lot-won var(--app-motion-slow) ease-in var(--app-motion-fast) forwards;
+}
+
+@keyframes lot-won {
+    to {
+        opacity: 0;
+        transform: translate(var(--won-x), var(--won-y)) scale(0.4);
+    }
+}
+
+// The hammer falls on the lot, then the result at the end of the game
+.stamp-shown {
+    animation: stamp-shown var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
+}
+
+@keyframes stamp-shown {
+    from {
+        opacity: 0;
+        scale: 2;
+    }
+}

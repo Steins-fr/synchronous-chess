@@ -58,6 +58,8 @@
     },
     "bank": "Banco: {coins, plural, one {# moneta} other {# monete}}",
     "bid": {
+      "all": "Tutto",
+      "hint": "Hai {count, plural, one {# moneta} other {# monete}}",
       "integer": "Offri monete intere",
       "label": "La tua offerta",
       "max": "Al massimo {max, plural, one {la tua # moneta} other {le tue # monete}}",
@@ -76,10 +78,18 @@
     },
     "game": "Partita {number}:",
     "hand": {
+      "better": "meglio della tua mano",
+      "mine": "La tua mano:",
+      "missing": "{count, plural, one {manca # carta} other {mancano # carte}}",
       "none": "Non hai nessuna carta: comprane 5 dagli scarti degli altri per formare una mano, altrimenti finirai come maiale.",
-      "short": "{count, plural, one {Ti manca # carta} other {Ti mancano # carte}} per una mano: fai offerte sugli scarti degli altri, altrimenti finirai come maiale."
+      "short": "{count, plural, one {Ti manca # carta} other {Ti mancano # carte}} per una mano: fai offerte sugli scarti degli altri, altrimenti finirai come maiale.",
+      "withLot": "Con questo lotto:"
     },
     "history": "Mosse della partita",
+    "last": {
+      "sold": "Lotto {letter}: {name} vince per {price, plural, one {# moneta} other {# monete}}",
+      "soldTie": "Lotto {letter}: {name} vince per {price, plural, one {# moneta} other {# monete}}, la prima di {count} offerte uguali"
+    },
     "lot": {
       "back": "Invenduto: torna al venditore",
       "bank": "dal banco",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Sessione di distribuzione} other {Sessione di cambio {session} di {total}}}",
     "spectators": "{count, plural, one {# spettatore} other {# spettatori}}",
+    "stamp": {
+      "sold": "Aggiudicato",
+      "unsold": "Invenduto"
+    },
     "standings": {
       "caption": "Classifica della partita",
       "coins": "Monete",

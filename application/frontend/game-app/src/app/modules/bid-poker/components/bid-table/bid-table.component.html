@@ -1,110 +1,228 @@
-<section *transloco="let t; prefix: 'bid.table'" class="flex flex-col gap-4 py-4">
+<section *transloco="let t; prefix: 'bid.table'" #tableSection class="relative flex flex-col gap-4 py-4">
     @let currentSession = session();
-    @let currentGame = game();
-    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span id="session">
-            @if (currentGame) {
-            {{ t('session', { session: currentGame.session(), total: currentSession.rules.changeSessions }) }}
+    @let seats = currentSession.tableSeats;
+    @let shown = view();
+    @let held = busy();
+    @let left = held ? null : clock.text();
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        @if (shown) {
+        <span id="session" class="badge badge-draw">{{ t('session', { session: shown.session, total: currentSession.rules.changeSessions }) }}</span>
+        <span id="bank" data-place="bank">{{ t('bank', { coins: shown.bank }) }}</span>
+        }
+        <span class="ml-auto">{{ t('spectators', { count: seats.spectatorNumber() }) }}</span>
+    </div>
+
+    <div class="flex flex-col gap-3">
+        <!-- What the table waits for, as high as its clock, shown or not, or as its two lines on a narrow table -->
+        <div appSteadyHeight class="flex min-h-16.5 items-center gap-3 rounded-xl border border-app-border bg-app-surface-raised px-3 py-2 @xl:min-h-15">
+            <output class="table-line min-w-0 flex-1 wrap-anywhere" [class.text-app-accent-text]="myTurn()">{{ status().key | transloco: status().params }}</output>
+            @if (left) {
+            <span id="bid-clock" class="clock-ring shrink-0" [class.clock-low]="clock.low()" [style.--clock-left]="timeLeft()">{{ left.key | transloco: left.params }}</span>
             }
-        </span>
-        @if (currentGame) {
-        <span id="bank">{{ t('bank', { coins: currentGame.bank() }) }}</span>
+        </div>
+
+        @if (shown) {
+        <!-- The lots of the session at a glance: the catalogue under the cloth tells them, their cards too -->
+        <ol id="lots" class="m-0 grid h-7 list-none grid-flow-col auto-cols-[minmax(0,8rem)] justify-center gap-1 p-0 text-xs" aria-hidden="true">
+            @for (each of lots(); track each.index) {
+            <li class="flex min-w-0 items-center justify-center gap-1 rounded-md border border-app-border bg-app-surface-raised px-1 outline-app-accent-text" [class.outline-2]="each.current" [class.opacity-60]="each.outcome">
+                <span class="font-bold">{{ each.letter }}</span>
+                @if (each.sale; as sale) {
+                <span class="hidden min-w-0 truncate @3xl:inline">{{ sale.buyer }}</span>
+                <span class="hidden font-bold tabular-nums @3xl:inline">{{ sale.price }}</span>
+                }
+            </li>
+            }
+        </ol>
+
+        <!-- The lot, the envelopes of its bids, the actions and the cards of the local player, then the lot closed last, each one keeping its place -->
+        <div id="cloth" appSteadyHeight class="flex flex-col items-center gap-3 rounded-3xl bg-app-felt p-3 text-app-on-color shadow-md [--app-card-width:3rem] sm:p-4 @xl:[--app-card-width:4rem]">
+            <div id="auction" class="relative flex min-h-[calc(var(--app-card-width)*7/5+3rem+1lh)] w-full flex-col items-center justify-center text-center">
+                <!-- Tracked by its lot: each one brings its own cards -->
+                @for (current of auctioned(); track current.id) {
+                <h2 class="m-0 w-full truncate mat-title-medium">{{ current.lot.name.key | transloco: current.lot.name.params }} · {{ current.lot.seller.key | transloco: current.lot.seller.params }}</h2>
+                @let won = prize();
+                <app-card-hand data-place="lot" class="max-w-md" [class.lot-won]="won" [style.--won-x.px]="won?.x" [style.--won-y.px]="won?.y" [cards]="current.lot.cards" />
+                } @empty {
+                @if (ending(); as end) {
+                <p id="result" class="m-0" animate.enter="stamp-shown">
+                    <span class="badge flex flex-col px-4 py-2 wrap-anywhere" [class.badge-win]="end.tone === 'win'" [class.badge-loss]="end.tone === 'loss'" [class.badge-draw]="end.tone === 'draw'">
+                        <span class="text-xl">{{ end.text.key | transloco: end.text.params }}</span>
+                        @if (end.balance; as balance) {
+                        <span>{{ balance.key | transloco: balance.params }}</span>
+                        }
+                    </span>
+                </p>
+                } @else {
+                <h2 class="m-0 mat-title-medium">{{ t('session', { session: shown.session, total: currentSession.rules.changeSessions }) }}</h2>
+                }
+                }
+                @if (stamp(); as stamped) {
+                <!-- Read on the line of the lot closed last -->
+                <p class="absolute top-1/2 m-0 -translate-y-1/2 -rotate-6 rounded-md border-2 border-app-stamp bg-app-stamp-paper px-4 py-1 text-xl font-bold text-app-stamp shadow-md" aria-hidden="true" animate.enter="stamp-shown">{{ stamped.key | transloco }}</p>
+                }
+            </div>
+
+            <!-- 4 envelopes on a line of a phone, 8 on a wider table -->
+            <ul id="bids" class="m-0 flex w-full min-h-[calc(var(--rows)*4.25rem+(var(--rows)-1)*0.25rem)] list-none flex-wrap content-start justify-center gap-1 p-0 @xl:min-h-17" [style.--rows]="shown.coins.length > 4 ? 2 : 1">
+                @for (envelope of envelopes(); track envelope.player) {
+                <li><app-bid-envelope [name]="envelope.name" [state]="envelope.state" [amount]="envelope.amount" [winning]="envelope.winning" /></li>
+                }
+            </ul>
+
+            <!-- A player of the game keeps their place, a spectator has none -->
+            @if (me() !== null || canRematch()) {
+            <div id="actions" appSteadyHeight class="flex min-h-34 w-full flex-col items-center justify-center gap-3 @xl:min-h-22">
+                @if (canBid()) {
+                <!-- Validated by the form: the browser would show its own message for a bid out of its bounds -->
+                <form class="flex w-full flex-col items-center gap-2" (submit)="$event.preventDefault(); bid()" novalidate>
+                    <p class="m-0 flex min-h-6 items-center text-center text-sm" aria-live="polite">
+                        @if (bidError(); as error) {
+                        <span class="form-error badge badge-loss">{{ error.key | transloco: error.params }}</span>
+                        } @else {
+                        {{ t('bid.hint', { count: myCoins() }) }}
+                        }
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <app-stake-field [field]="bidForm.amount" [label]="t('bid.label')" [step]="1" />
+                            <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('bid.label')">
+                                @let full = (bidForm.amount().value() ?? 0) >= myCoins();
+                                @for (amount of quickAmounts; track amount) {
+                                <button class="quick-amount" type="button" [disabled]="full" (click)="raise(amount)">+{{ amount }}</button>
+                                }
+                                <button class="quick-amount" type="button" [disabled]="full" (click)="raise(myCoins())">{{ t('bid.all') }}</button>
+                            </fieldset>
+                        </div>
+                        <div class="flex items-center justify-center gap-2">
+                            <button mat-flat-button type="submit">{{ t('bid.submit') }}</button>
+                            <button mat-flat-button type="button" (click)="noBid()">{{ t('bid.none') }}</button>
+                        </div>
+                    </div>
+                </form>
+                }
+                @let sealedBid = currentSession.myBid();
+                @if (sealedBid !== null && !held) {
+                <p class="m-0 text-center font-medium">{{ t('bid.sealed', { amount: sealedBid }) }}</p>
+                }
+                @if (canDiscard()) {
+                <button class="action-pulse" mat-flat-button type="button" (click)="discard()">
+                    {{ picked().length === 0 ? t('discard.keep') : t('discard.submit', { count: picked().length }) }}
+                </button>
+                }
+                @if (canRematch()) {
+                <button class="action-pulse" mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
+                }
+            </div>
+            }
+
+            @if (myHand(); as mine) {
+            <div id="my-hand" [attr.data-place]="me()" class="my-hand flex w-full flex-col items-center border-t border-app-felt-glow pt-2">
+                <div class="grid w-full grid-cols-1 gap-x-6 text-center text-sm @xl:grid-cols-2">
+                    <p class="m-0 min-h-lh @xl:text-right">{{ t('hand.mine') }} <strong>{{ mine.text.key | transloco: mine.text.params }}</strong></p>
+                    <p id="with-lot" class="m-0 min-h-lh @xl:text-left">
+                        @if (withLot(); as added) {
+                        {{ t('hand.withLot') }} <strong>{{ added.text.key | transloco: added.text.params }}</strong>
+                        @if (added.better) {
+                        <span class="text-app-pocket-hit" aria-hidden="true">▲</span><span class="sr-only">{{ t('hand.better') }}</span>
+                        }
+                        }
+                    </p>
+                </div>
+                @if (mine.cards.length === 0) {
+                <!-- The place of a hand of 5 cards -->
+                <div class="table-hand flex items-start gap-1 pt-4" aria-hidden="true">
+                    @for (slot of emptyHand; track slot) {
+                    <span class="aspect-[5/7] w-(--app-card-width) rounded-md border-2 border-dashed border-app-pocket-ink bg-app-felt-inset"></span>
+                    }
+                </div>
+                } @else {
+                <app-card-hand class="table-hand" [cards]="mine.cards" [selectable]="canDiscard()" [selected]="picked()" (selectedChange)="picked.set($event)" [highlighted]="mine.highlighted" />
+                }
+                <div class="flex min-h-[3lh] w-full items-start justify-center text-center text-sm @xl:min-h-[2lh] @3xl:min-h-lh">
+                    @if (handNote(); as note) {
+                    <p id="hand-note" class="m-0">{{ note.key | transloco: note.params }}</p>
+                    }
+                </div>
+            </div>
+            }
+
+            <!-- Read aloud as the hammer falls: the status tells the turns only -->
+            <p id="last-lot" aria-live="polite" class="m-0 min-h-[2lh] w-full text-center text-sm wrap-anywhere @xl:min-h-lh">
+                @if (lastLot(); as last) {
+                {{ last.key | transloco: last.params }}
+                }
+            </p>
+        </div>
         }
-        <span>{{ t('spectators', { count: currentSession.tableSeats.spectatorNumber() }) }}</span>
+
+        @if (currentSession.canStart()) {
+        <button class="action-pulse self-center" mat-flat-button type="button" (click)="start()">{{ t('action.start') }}</button>
+        }
     </div>
 
-    <div appSteadyHeight class="flex items-center gap-3">
-        <output class="table-status flex-1">{{ status().key | transloco: status().params }}</output>
-        @if (clock.text(); as left) {
-        <span id="bid-clock" class="text-sm font-bold tabular-nums" [class.text-app-clock-low]="clock.low()">{{ left.key | transloco: left.params }}</span>
-        }
-    </div>
-
-    <!-- The lot auctioned, the actions of the local player, then the standings: on the cloth -->
-    <div id="auction" appSteadyHeight class="flex flex-col items-center gap-3 p-4 rounded-2xl bg-app-felt text-app-on-color [--app-card-width:4rem]">
-        @if (lot(); as currentLot) {
-        @let shown = lots()[currentLot.index];
-        <h2 class="m-0 mat-title-medium">{{ shown.name.key | transloco: shown.name.params }} · {{ shown.seller.key | transloco: shown.seller.params }}</h2>
-        <app-card-hand class="max-w-md" [cards]="shown.cards" />
-        }
-        @if (standings().length > 0) {
-        <table id="standings" class="w-full max-w-xl text-left text-sm">
+    @if (standings().length > 0) {
+    <div class="overflow-x-auto rounded-xl border border-app-border bg-app-surface-raised">
+        <table id="standings" class="w-full text-left text-sm">
             <caption class="sr-only">{{ t('standings.caption') }}</caption>
             <thead>
                 <tr>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.place') }}</th>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.player') }}</th>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.hand') }}</th>
-                    <th class="py-1 text-right font-medium" scope="col">{{ t('standings.coins') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.place') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.player') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.hand') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.coins') }}</th>
                 </tr>
             </thead>
             <tbody>
                 @for (row of standings(); track $index) {
                 <tr>
-                    <td class="py-1 pr-2 font-bold">{{ row.place.key | transloco: row.place.params }}</td>
-                    <td class="py-1 pr-2">{{ row.name }}</td>
-                    <td class="py-1 pr-2">{{ row.hand.key | transloco: row.hand.params }}</td>
-                    <td class="py-1 text-right tabular-nums">{{ row.balance.key | transloco: row.balance.params }}</td>
+                    <td class="px-3 py-1 font-bold whitespace-nowrap">{{ row.place.key | transloco: row.place.params }}</td>
+                    <td class="px-3 py-1 wrap-anywhere">{{ row.name }}</td>
+                    <td class="px-3 py-1">
+                        <span class="flex flex-wrap items-center gap-x-3 gap-y-1">{{ row.hand.key | transloco: row.hand.params }}<app-card-tiles class="hidden @xl:block" [cards]="row.cards" /></span>
+                    </td>
+                    <td class="px-3 py-1 text-right tabular-nums">{{ row.balance.key | transloco: row.balance.params }}</td>
                 </tr>
                 }
             </tbody>
         </table>
-        }
     </div>
+    }
 
-    <div id="actions" appSteadyHeight class="flex flex-wrap items-start justify-center gap-3">
-        @if (currentSession.canStart()) {
-        <button mat-flat-button type="button" (click)="start()">{{ t('action.start') }}</button>
-        }
-        @if (currentSession.canBid()) {
-        <form class="flex flex-wrap items-start justify-center gap-3" (submit)="$event.preventDefault(); bid()">
-            <app-number-field class="w-40" [field]="bidForm.amount" [label]="t('bid.label')" />
-            <button class="mt-2" mat-flat-button type="submit">{{ t('bid.submit') }}</button>
-            <button class="mt-2" mat-stroked-button type="button" (click)="noBid()">{{ t('bid.none') }}</button>
-        </form>
-        }
-        @let sealedBid = currentSession.myBid();
-        @if (sealedBid !== null) {
-        <p class="m-0 font-medium">{{ t('bid.sealed', { amount: sealedBid }) }}</p>
-        }
-        @if (currentSession.canDiscard()) {
-        <button mat-flat-button type="button" (click)="discard()">
-            {{ picked().length === 0 ? t('discard.keep') : t('discard.submit', { count: picked().length }) }}
-        </button>
-        }
-        @if (canRematch()) {
-        <button mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
-        }
-    </div>
-
-    <!-- The catalogue of the session in progress, keeping its tallest height: a session without lots moves nothing -->
-    @if (currentGame) {
-    <ul id="catalogue" appSteadyHeight class="grid gap-2 m-0 p-0 list-none grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+    <!-- The catalogue of the session, keeping its tallest height: a session without lots moves nothing -->
+    @if (shown) {
+    <ul id="catalogue" appSteadyHeight class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(9.75rem,1fr))] content-start gap-2 p-0">
         @for (each of lots(); track each.index) {
         <li class="contents">
-            <app-bid-lot [name]="each.name" [cards]="each.cards" [seller]="each.seller" [outcome]="each.outcome" [current]="each.current" />
+            <app-bid-lot [name]="each.name" [cards]="each.cards" [seller]="each.seller" [outcome]="each.outcome" [sale]="each.sale" [current]="each.current" />
         </li>
         }
     </ul>
     }
 
-    @let seats = currentSession.tableSeats;
-    @let left = clock.text();
-    <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 [--app-card-width:2.75rem]">
-        @for (view of otherSeats(); track view.seat) {
-        <app-bid-seat
-            [seat]="view.seat" [name]="view.name" [coins]="view.coins" [cards]="view.cards" [noCard]="view.noCard" [awaited]="view.awaited" [sealed]="view.sealed"
-            [absent]="view.absent" [standing]="view.standing" [winning]="view.winning" [highlighted]="view.highlighted" [clock]="view.awaited ? left : null" [clockLow]="clock.low()"
-            [canTake]="seats.canTake(view.seat)" [canRelease]="seats.canRelease(view.seat)"
-            (take)="takeSeat(view.seat)" (release)="release(view.seat)" />
+    <!-- The seats left free show while they may be taken only -->
+    @let locked = held || (currentSession.started() && !currentSession.over());
+    <div class="grid grid-cols-2 gap-2 @3xl:grid-cols-4">
+        @for (each of otherSeats(); track each.seat) {
+        @if (!locked || each.name !== null) {
+        <app-bid-seat class="px-2" [attr.data-place]="each.player"
+            [seat]="each.seat" [name]="each.name" [coins]="each.coins" [cards]="each.cards" [hand]="each.hand" [highlighted]="each.highlighted" [noCard]="each.noCard"
+            [awaited]="each.awaited" [sealed]="each.sealed" [absent]="each.absent" [standing]="each.standing" [tone]="each.tone"
+            [canTake]="!held && seats.canTake(each.seat)" [canRelease]="!held && seats.canRelease(each.seat)"
+            (take)="takeSeat(each.seat)" (release)="release(each.seat)" />
+        }
         }
         <!-- The seat of the local player, else the first free seat; the first seat once every seat is taken, the host may free -->
         @let mine = bottomSeat();
-        <app-bid-seat class="md:col-span-2 xl:col-span-4 [--app-card-width:4.5rem]"
-            [seat]="mine.seat" [name]="mine.name" [coins]="mine.coins" [cards]="mine.cards" [noCard]="mine.noCard" [awaited]="mine.awaited" [sealed]="mine.sealed"
-            [absent]="mine.absent" [standing]="mine.standing" [winning]="mine.winning" [highlighted]="mine.highlighted" [clock]="mine.awaited ? left : null" [clockLow]="clock.low()"
-            [canTake]="seats.canTake(mine.seat)" [canLeave]="seats.canLeave()" [canRelease]="seats.canRelease(mine.seat)"
-            [selectable]="currentSession.canDiscard()" [selected]="picked()" (selectedChange)="picked.set($event)" [note]="handNote()"
+        @if (!locked || mine.name !== null) {
+        <app-bid-seat class="col-span-2 px-2 @3xl:col-span-4" [attr.data-place]="mine.player"
+            [seat]="mine.seat" [name]="mine.name" [coins]="mine.coins" [cards]="mine.cards" [hand]="mine.hand" [highlighted]="mine.highlighted" [noCard]="mine.noCard"
+            [awaited]="mine.awaited" [sealed]="mine.sealed" [absent]="mine.absent" [standing]="mine.standing" [tone]="mine.tone"
+            [canTake]="!held && seats.canTake(mine.seat)" [canLeave]="!held && seats.canLeave()" [canRelease]="!held && seats.canRelease(mine.seat)"
             (take)="takeSeat(mine.seat)" (leave)="leaveSeat()" (release)="release(mine.seat)" />
+        }
     </div>
+
+    <!-- The coins of a lot sold, flying over the table -->
+    <app-chip-flights><ng-template #money let-amount><app-coin-stack [amount]="amount" /></ng-template></app-chip-flights>
 </section>

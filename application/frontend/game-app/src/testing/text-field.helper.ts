@@ -20,11 +20,6 @@ export function textAreaFieldInput(root: ParentNode, label: string): HTMLTextAre
     return labelledField(root, 'app-text-area-field', label).querySelector('textarea') as HTMLTextAreaElement;
 }
 
-/** The input of the number field of this label, found by the text of its label */
-export function numberFieldInput(root: ParentNode, label: string): HTMLInputElement {
-    return labelledField(root, 'app-number-field', label).querySelector('input') as HTMLInputElement;
-}
-
 /** The input of the stake field of this label, read by a screen reader only */
 export function stakeFieldInput(root: ParentNode, label: string): HTMLInputElement {
     const input: HTMLInputElement | undefined = [...root.querySelectorAll<HTMLInputElement>('app-stake-field input')]

@@ -34,81 +34,85 @@ describe('BidSeatComponent', () => {
         expect(host().id).toEqual('seat-3');
         expect(text()).toContain('Free seat');
         expect(take).toHaveBeenCalledOnce();
-        expect(host().querySelector('app-card-hand')).toBeNull();
+        expect(host().querySelector('app-card-tiles')).toBeNull();
     });
 
-    test('should show its player, its coins, its cards and what the game tells of it', async () => {
+    test('should show its player, its coins, its cards and the best hand they make', async () => {
         // When
         await show({
-            name: 'bob', coins: 290, cards: [{ id: 'card-0', card: { rank: CardRank.TWO, suit: CardSuit.SPADES } }],
-            awaited: true, sealed: true, absent: true, clock: { key: 'rooms.table.clock', params: { minutes: 0, seconds: '04' } }, clockLow: true,
-            standing: { key: 'bid.table.result.pig' },
+            name: 'bob', coins: 290, awaited: true, highlighted: ['card-0'], hand: { key: 'cards.category', params: { category: 'highCard' } },
+            cards: [{ id: 'card-0', card: { rank: CardRank.TWO, suit: CardSuit.SPADES } }, { id: 'card-1', card: { rank: CardRank.TEN, suit: CardSuit.HEARTS } }],
         });
 
         // Then
-        expect(text()).toContain('bob');
+        expect(host().querySelector('[title="bob"]')?.textContent).toEqual('bob');
         expect(text()).toContain('290 coins');
-        expect(text()).toContain('Sealed');
-        expect(text()).toContain('Skipped');
-        const pig: Element | undefined = Array.from(host().querySelectorAll('.badge')).find((badge: Element) => badge.textContent?.trim() === 'Pig');
-        expect(pig?.classList).toContain('badge-draw');
-        expect(host().querySelector('.badge-win')).toBeNull();
-        expect(host().querySelector('.tabular-nums')?.textContent?.trim()).toEqual('0:04');
-        expect(host().querySelector('.tabular-nums')?.classList).toContain('text-app-clock-low');
+        expect(text()).toContain('High card');
         expect(host().classList).toContain('outline-2');
-        expect(host().querySelectorAll('app-playing-card')).toHaveLength(1);
-        expect(host().querySelector('app-chip-stack')).not.toBeNull();
+        expect(host().querySelectorAll('app-card-tiles [role="img"]')).toHaveLength(2);
+        expect(host().querySelectorAll('app-card-tiles .outline-2')).toHaveLength(1);
+        expect(host().querySelector('app-coin-stack')).not.toBeNull();
+        expect(host().querySelector('.badge')).toBeNull();
     });
 
-    test('should show the standing of a player winning a prize as a win', async () => {
+    test('should tell a single state of its player: the end of the game, else its value sealed, else its absence', async () => {
+        // Given
+        const badges = (): (string | undefined)[] => [...host().querySelectorAll('.badge')].map((badge: Element) => badge.textContent?.trim());
+
         // When
-        await show({ name: 'bob', coins: 340, standing: { key: 'bid.table.result.place', params: { place: 1 } }, winning: true });
+        await show({ name: 'bob', coins: 290, absent: true });
 
         // Then
-        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('Place 1');
-        expect(host().querySelector('.badge-draw')).toBeNull();
+        expect(badges()).toEqual(['Skipped']);
+
+        // When
+        await show({ sealed: true });
+
+        // Then
+        expect(badges()).toEqual(['Sealed']);
+
+        // When
+        await show({ standing: { key: 'bid.table.result.pig' } });
+
+        // Then
+        expect(badges()).toEqual(['Pig']);
     });
 
-    test('should tell a player without a card', async () => {
+    test.each([
+        { tone: 'win', badge: 'badge-win' },
+        { tone: 'loss', badge: 'badge-loss' },
+        { tone: 'draw', badge: 'badge-draw' },
+    ])('should show the end of the game of its player as a $tone', async ({ tone, badge }) => {
         // When
-        await show({ name: 'bob', coins: 300, noCard: true });
+        await show({ name: 'bob', coins: 340, standing: { key: 'bid.table.result.place', params: { place: 1 } }, tone });
+
+        // Then
+        expect([...(host().querySelector('.badge') as Element).classList].filter((name: string) => name.startsWith('badge-'))).toEqual([badge]);
+    });
+
+    test('should tell a player without a card, and one without coins', async () => {
+        // When
+        await show({ name: 'bob', coins: 0, noCard: true });
 
         // Then
         expect(text()).toContain('No card');
-        expect(host().querySelector('app-card-hand')).toBeNull();
-
-        // When the local player reads what it may still do
-        await show({ note: { key: 'bid.table.hand.none' } });
-
-        // Then
-        expect(host().querySelector('#hand-note')?.textContent?.trim()).toEqual('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
-        expect(text()).not.toContain('No card');
-    });
-
-    test('should show no chips for a player without coins', async () => {
-        // When
-        await show({ name: 'bob', coins: 0 });
-
-        // Then
         expect(text()).toContain('0 coins');
-        expect(host().querySelector('app-chip-stack')).toBeNull();
+        expect(host().querySelector('app-card-tiles')).toBeNull();
     });
 
-    test('should let the local player pick its cards, leave its seat, and free the seat of a player away', async () => {
+    test('should let the local player leave its seat, and free the seat of a player away', async () => {
         // Given
         const leave = vi.fn();
         const release = vi.fn();
         fixture.componentInstance.leave.subscribe(leave);
         fixture.componentInstance.release.subscribe(release);
-        await show({ name: 'alice', coins: 300, cards: [{ id: 'card-1', card: { rank: CardRank.TEN, suit: CardSuit.HEARTS } }], selectable: true, canLeave: true, canRelease: true });
+        await show({ name: 'alice', coins: 300, canLeave: true, canRelease: true });
 
         // When
-        host().querySelector<HTMLButtonElement>('app-card-hand button')?.click();
         button('Leave')?.click();
         button('Free the seat')?.click();
 
         // Then
-        expect(fixture.componentInstance.selected()).toEqual(['card-1']);
         expect([leave, release].map((spy) => spy.mock.calls.length)).toEqual([1, 1]);
     });
 });

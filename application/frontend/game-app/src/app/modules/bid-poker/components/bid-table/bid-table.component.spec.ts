@@ -1,19 +1,24 @@
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
+import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
+import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
 import { RoomHub } from '@testing/room-hub';
-import { numberFieldInput } from '@testing/text-field.helper';
+import { stakeFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
 import { pastLine, translated } from '@testing/translatable-text.helper';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { BidPokerPayloads, BPGameSessionType } from '../../classes/game-sessions/bid-poker-messages';
 import { BidPokerSession } from '../../classes/game-sessions/bid-poker-session';
-import { BidPokerPhase } from '../../classes/rules/bid-poker-game';
+import { BidPokerGame } from '../../classes/rules/bid-poker-game';
 import { BID_POKER_RULES, BidPokerRules } from '../../classes/rules/bid-poker-rules';
+import { AUCTION_REVEAL, AuctionRevealTimes } from '../../helpers/auction-reveal';
 import { BID_POKER_SESSION_OPTIONS, BidTableComponent } from './bid-table.component';
 
 /** Three lots of 5 cards and a single change session: the specs play a game to its end quickly */
@@ -21,6 +26,9 @@ const LIGHT: BidPokerRules = { ...BID_POKER_RULES, deck: BID_POKER_RULES.deck.sl
 const OTHERS: ReadonlyArray<string> = ['bob', 'carol', 'dave'];
 /** The time of the chain past any phase: a claim then counts */
 const LATER: number = 1_000_000;
+/** A lot closed is read at once, but for the specs of its reveal: its steps, each one of its own time */
+const AT_ONCE: AuctionRevealTimes = { lead: 0, opening: 0, stay: 0, unsold: 0 };
+const HELD: AuctionRevealTimes = { lead: 625, opening: 375, stay: 1625, unsold: 1125 };
 
 const eventually = <T>(check: () => T | Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 10_000 });
 
@@ -29,6 +37,10 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
     let fixture: ComponentFixture<BidTableComponent>;
     let others: Map<string, BidPokerSession>;
     let rooms: Map<string, Room<BidPokerPayloads>>;
+    let rules: BidPokerRules;
+    let times: AuctionRevealTimes;
+    let visible: WritableSignal<boolean>;
+    let reduced: WritableSignal<boolean>;
 
     const element = (): HTMLElement => fixture.nativeElement;
     const text = (selector: string): string => element().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -54,7 +66,12 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
     /** The table of Alice, Bob, Carol and Dave in the room, Eve watching */
     async function table(): Promise<void> {
-        TestBed.configureTestingModule({ providers: [{ provide: BID_POKER_SESSION_OPTIONS, useValue: { rules: LIGHT } }, MatchLeaveWarning] });
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: BID_POKER_SESSION_OPTIONS, useValue: { rules } }, { provide: AUCTION_REVEAL, useValue: times }, MatchLeaveWarning,
+                { provide: PageVisibilityService, useValue: { visible } }, { provide: ReducedMotionService, useValue: { reduced } },
+            ],
+        });
         fixture = TestBed.createComponent(BidTableComponent);
         const room: Room<BidPokerPayloads> = hub.room('alice');
         rooms.set('alice', room);
@@ -62,7 +79,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         [...OTHERS, 'eve'].forEach((name: string) => {
             const other: Room<BidPokerPayloads> = hub.room(name);
             rooms.set(name, other);
-            others.set(name, new BidPokerSession(other, { rules: LIGHT }));
+            others.set(name, new BidPokerSession(other, { rules }));
         });
         await fixture.whenStable();
     }
@@ -86,6 +103,12 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await Promise.all(amounts.map((amount: number, index: number) => of(OTHERS[index]).bid(amount)));
     }
 
+    /** Alice bids nothing on the next lot, once the former one was read */
+    async function noBid(): Promise<void> {
+        await until(() => button('No bid') !== undefined);
+        await click('No bid');
+    }
+
     /** The commitment of a player goes through, its reveal waiting */
     async function revealHeld(name: string, commit: () => Promise<unknown>): Promise<void> {
         hub.hold(name);
@@ -95,7 +118,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
     }
 
     async function typeBid(amount: string): Promise<void> {
-        const input: HTMLInputElement = numberFieldInput(element(), 'Your bid');
+        const input: HTMLInputElement = stakeFieldInput(element(), 'Your bid');
         input.value = amount;
         input.dispatchEvent(new Event('input'));
         input.dispatchEvent(new Event('blur'));
@@ -113,7 +136,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await until(() => status() === 'Bid on lot C, sealed: 0 for no bid.');
         await click('No bid');
         await othersBid([0, 1, 0]);
-        await until(() => session().game()?.phase() === BidPokerPhase.DISCARDING);
+        await until(() => status() === 'Pick the cards to discard, in their order, or keep yours.');
     }
 
     beforeEach(() => {
@@ -121,6 +144,10 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         hub = new RoomHub<BidPokerPayloads>();
         others = new Map();
         rooms = new Map();
+        rules = LIGHT;
+        times = AT_ONCE;
+        visible = signal(true);
+        reduced = signal(false);
         vi.spyOn(TimedLogger, 'warn').mockImplementation(() => undefined);
         vi.spyOn(TimedLogger, 'error').mockImplementation(() => undefined);
     });
@@ -226,7 +253,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         expect(text('#catalogue')).toContain('To alice for 12 coins');
         expect(history()).toEqual(['Lot A: alice wins for 12 coins, bid before dave (bids: alice 12, bob 3, carol 0, dave 12)']);
         expect(text('#seat-0')).toContain('288 coins');
-        expect(element().querySelectorAll('#seat-0 app-playing-card')).toHaveLength(5);
+        expect(element().querySelectorAll('#my-hand app-playing-card')).toHaveLength(5);
         expect(text('#bank')).toEqual('Bank: 12 coins');
     });
 
@@ -242,7 +269,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await typeBid(amount);
 
         // Then
-        expect(text('mat-error')).toEqual(error);
+        expect(text('.form-error')).toEqual(error);
         expect(hub.types()).not.toContain(BPGameSessionType.COMMIT);
     });
 
@@ -267,10 +294,10 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // Then
         expect(status()).toEqual('Pick the cards to discard, in their order, or keep yours.');
         expect(text('#session')).toEqual('Change session 1 of 1');
-        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0.35);
 
         // When Alice picks two of her cards
-        const cards: HTMLButtonElement[] = Array.from(element().querySelectorAll<HTMLButtonElement>('#seat-0 app-card-hand button'));
+        const cards: HTMLButtonElement[] = Array.from(element().querySelectorAll<HTMLButtonElement>('#my-hand app-card-hand button'));
         cards[3].click();
         cards[1].click();
         await fixture.whenStable();
@@ -286,7 +313,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // Then the lot of Alice is auctioned, she does not bid on it
         await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave.');
         expect(text('#auction h2')).toEqual('Lot A · from alice');
-        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_DEAL);
+        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_DEAL, 0);
 
         // When
         await othersBid([2, 0, 0]);
@@ -301,8 +328,8 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         expect(text('#standings')).toContain('Pig');
         expect(text('#standings')).toContain('Place 1');
         expect(text('#seat-1 .badge-win')).toMatch(/Place [12]/);
-        expect(element().querySelectorAll('#seat-1 app-playing-card .outline-3')).toHaveLength(5);
-        expect(play).toHaveBeenCalledWith(SoundEffect.GAME_LOST);
+        expect(element().querySelectorAll('#seat-1 app-card-tiles .outline-2')).toHaveLength(5);
+        expect(play).toHaveBeenCalledWith(SoundEffect.GAME_LOST, 0);
 
         // The bid of the local player on the last lot no longer shows
         expect(text('#actions')).toEqual('Play again');
@@ -321,7 +348,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
         // When nobody buys a lot
         for (let lot = 0; lot < 3; lot++) {
-            await click('No bid');
+            await noBid();
             await othersBid([0, 0, 0]);
             await until(() => session().game()?.committed().length === 0);
         }
@@ -385,14 +412,14 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // When Bob, Carol and Dave buy the lots
         for (const amounts of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
             expect(element().querySelector('#hand-note')).toBeNull();
-            await click('No bid');
+            await noBid();
             await othersBid(amounts);
             await until(() => session().game()?.committed().length === 0);
         }
 
         // Then Alice discards nothing, and buys the discards of the others to make a hand
         await until(() => status() === 'You hold no card, nothing to discard: waiting for the discards of bob, carol, dave.');
-        expect(text('#seat-0 #hand-note')).toEqual('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
+        expect(text('#my-hand #hand-note')).toEqual('You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.');
         expect(text('#seat-0')).not.toContain('No card');
         expect(text('#seat-1')).not.toContain('No card');
 
@@ -408,7 +435,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await until(() => status() === 'The game is over.');
         expect(element().querySelector('#hand-note')).toBeNull();
         expect(text('#seat-0')).not.toContain('No card');
-        expect(element().querySelectorAll('#seat-0 app-playing-card')).toHaveLength(2);
+        expect(element().querySelectorAll('#my-hand app-playing-card')).toHaveLength(2);
     });
 
     test('should not tell a player who withheld its bid it may still avoid ending as a pig', async () => {
@@ -431,13 +458,11 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
         // Then Bob and Carol buy the other lots, Alice a pig whatever she buys
         for (const amounts of [[1, 0, 0], [0, 1, 0]]) {
-            await until(() => button('No bid') !== undefined);
-            await click('No bid');
+            await noBid();
             await othersBid(amounts);
             await until(() => session().game()?.committed().length === 0);
         }
-        await until(() => session().game()?.phase() === BidPokerPhase.DISCARDING);
-        expect(status()).toEqual('You hold no card, nothing to discard: waiting for the discards of bob, carol.');
+        await until(() => status() === 'You hold no card, nothing to discard: waiting for the discards of bob, carol.');
         expect(element().querySelector('#hand-note')).toBeNull();
         expect(text('#seat-0')).toContain('No card');
     });
@@ -446,7 +471,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // Given Alice buys lot A, then sells 3 of its cards nobody buys back
         await started();
         await dealt();
-        const cards: HTMLButtonElement[] = Array.from(element().querySelectorAll<HTMLButtonElement>('#seat-0 app-card-hand button'));
+        const cards: HTMLButtonElement[] = Array.from(element().querySelectorAll<HTMLButtonElement>('#my-hand app-card-hand button'));
         cards.slice(0, 3).forEach((card: HTMLButtonElement) => card.click());
         await fixture.whenStable();
 
@@ -514,8 +539,566 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
 
         // Then
-        expect(play).toHaveBeenCalledWith(SoundEffect.SEAT_TAKEN);
-        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_SHUFFLE);
+        expect(play).toHaveBeenCalledWith(SoundEffect.SEAT_TAKEN, 0);
+        expect(play).toHaveBeenCalledWith(SoundEffect.POKER_SHUFFLE, 0);
+    });
+
+    test('should raise the bid typed by the quick amounts, up to the coins of the local player', async () => {
+        // Given
+        await started();
+        const typed = (): string => stakeFieldInput(element(), 'Your bid').value;
+        expect(text('#actions form p')).toEqual('You have 300 coins');
+
+        // When
+        await click('+5');
+        await click('+10');
+        await click('+1');
+
+        // Then
+        expect(typed()).toEqual('16');
+
+        // When
+        await click('All');
+
+        // Then no more coin to add
+        expect(typed()).toEqual('300');
+        expect(['+1', '+5', '+10', 'All'].map((label: string) => button(label)?.disabled)).toEqual([true, true, true, true]);
+        expect(element().querySelector('.form-error')).toBeNull();
+    });
+
+    test('should add to an empty field from nothing', async () => {
+        // Given
+        await started();
+        const input: HTMLInputElement = stakeFieldInput(element(), 'Your bid');
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        // When
+        await click('+5');
+
+        // Then
+        expect(stakeFieldInput(element(), 'Your bid').value).toEqual('5');
+    });
+
+    test('should tell what the cards of the local player make, and what they would make with the lot', async () => {
+        // Given
+        rules = { ...LIGHT, changeSessions: 2 };
+        await started();
+
+        // Then the place of a hand shows
+        expect(text('#my-hand p')).toEqual('Your hand: 5 cards missing');
+        expect(text('#with-lot')).toMatch(/^With this lot: .*better than your hand$/);
+        expect(element().querySelectorAll('#my-hand .border-dashed')).toHaveLength(5);
+
+        // When Alice buys the 3 lots: the cards 2 to 10, J, Q, K, A of spades, then 2 and 3 of hearts
+        for (const letter of ['A', 'B', 'C']) {
+            await until(() => status() === `Bid on lot ${ letter }, sealed: 0 for no bid.`);
+            await typeBid('1');
+            await othersBid([0, 0, 0]);
+        }
+        await until(() => status() === 'Pick the cards to discard, in their order, or keep yours.');
+
+        // Then the 5 cards of the best hand are ringed, the highest first
+        expect(text('#my-hand p')).toEqual('Your hand: Royal flush');
+        expect(text('#with-lot')).toEqual('');
+        expect(element().querySelectorAll('#my-hand .border-dashed')).toHaveLength(0);
+        const cards: string[] = Array.from(element().querySelectorAll('#my-hand app-playing-card [role="img"]'), (card: Element) => card.getAttribute('aria-label') as string);
+        expect(cards.slice(0, 3)).toEqual(['Ace of spades', 'King of spades', 'Queen of spades']);
+        expect(element().querySelectorAll('#my-hand app-playing-card .outline-3')).toHaveLength(5);
+
+        // When Alice sells her lowest card to Bob, who discards it in turn
+        const lowest: HTMLButtonElement = Array.from(element().querySelectorAll<HTMLButtonElement>('#my-hand app-card-hand button')).at(-1) as HTMLButtonElement;
+        lowest.click();
+        await fixture.whenStable();
+        await click('Discard 1 card');
+        await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave.');
+        expect(text('#with-lot')).toEqual('');
+        await othersBid([1, 0, 0]);
+        await until(() => status() === 'Pick the cards to discard, in their order, or keep yours.');
+        await click('Keep my cards');
+        await of('bob').discard(of('bob').game()?.holdings()[1] as ReadonlyArray<number>);
+        await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
+
+        // Then it makes a royal flush no better
+        expect(text('#with-lot')).toEqual('With this lot: Royal flush');
+
+        // When
+        await noBid();
+        await Promise.all(['carol', 'dave'].map((name: string) => of(name).bid(0)));
+
+        // Then
+        await until(() => status() === 'The game is over.');
+        expect(text('#result .badge-win span')).toEqual('Place 1');
+        expect(text('#result')).toContain('coins at the end');
+    });
+
+    test('should keep two lines of envelopes for 5 players, and tell a place without a prize neither won nor lost', async () => {
+        // Given a game without prizes
+        rules = { ...LIGHT, prizes: [] };
+        await table();
+        await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
+        [...OTHERS, 'eve'].forEach((name: string, index: number) => of(name).takeSeat(index + 1));
+        await until(() => session().tableSeats.taken().length === 5);
+        await click('Start the game');
+        await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
+
+        // Then
+        expect(element().querySelector<HTMLElement>('#bids')?.style.getPropertyValue('--rows')).toEqual('2');
+
+        // When Alice buys every lot
+        for (const letter of ['A', 'B', 'C']) {
+            await until(() => status() === `Bid on lot ${ letter }, sealed: 0 for no bid.`);
+            await typeBid('1');
+            await Promise.all([...OTHERS, 'eve'].map((name: string) => of(name).bid(0)));
+        }
+        await until(() => button('Keep my cards') !== undefined);
+        await click('Keep my cards');
+
+        // Then
+        await until(() => status() === 'The game is over.');
+        expect(text('#result .badge-draw span')).toEqual('Place 1');
+    });
+
+    describe('a lot revealed, holding the table', () => {
+        /** The timer of the reveal: the specs run it, whatever the time they take */
+        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+
+        /** The envelopes: their player, then what a screen reader tells of them */
+        const envelopes = (): string[] => Array.from(element().querySelectorAll('app-bid-envelope'), (envelope: Element) =>
+            `${ envelope.querySelector('[title]')?.textContent }: ${ envelope.querySelector('.sr-only')?.textContent }`);
+        const seatIds = (): string[] => Array.from(element().querySelectorAll('app-bid-seat'), (seat: Element) => seat.id);
+
+        beforeEach(() => {
+            times = HELD;
+            timer = null;
+            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
+            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
+                if (!Object.values(HELD).includes(delay)) {
+                    return setTimer(callback, delay);
+                }
+                timer = { id: Symbol('reveal'), delay: delay as number, over: callback };
+                return timer.id;
+            }) as typeof setTimeout);
+            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
+                if (timer !== null && id === timer.id) {
+                    timer = null;
+                    return;
+                }
+                clearTimer(id as number);
+            });
+        });
+
+        /** The time of each step is over, one after the other */
+        async function elapse(...delays: ReadonlyArray<number>): Promise<void> {
+            for (const delay of delays) {
+                const elapsed: typeof timer = timer;
+                expect(elapsed?.delay).toEqual(delay);
+                timer = null;
+                elapsed?.over();
+                await fixture.whenStable();
+            }
+        }
+
+        /** Alice bids, the others too: the lot closed holds the table */
+        async function closed(mine: string | null, amounts: ReadonlyArray<number>): Promise<void> {
+            await (mine === null ? noBid() : typeBid(mine));
+            await othersBid(amounts);
+            await until(() => timer !== null);
+        }
+
+        /** The dealing session: Alice buys lot A, Bob lot B, up to lot C, sold to Carol, held */
+        async function lastLotClosed(): Promise<void> {
+            await started();
+            await closed('1', [0, 0, 0]);
+            await elapse(HELD.lead, HELD.opening, HELD.stay);
+            await closed(null, [1, 0, 0]);
+            await elapse(HELD.lead, HELD.opening, HELD.stay);
+            await closed(null, [0, 1, 0]);
+        }
+
+        test('should open the envelopes from the lowest bid, then sell the lot with the hammer, the next one waiting', async () => {
+            // Given
+            await started();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When
+            await closed('12', [3, 0, 7]);
+
+            // Then nothing is told, the game on its next lot
+            expect(session().game()?.lotIndex()).toEqual(1);
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: Sealed', 'carol: Sealed', 'dave: Sealed']);
+            expect(status()).toEqual('The bids on lot A are revealed…');
+            expect([text('#auction h2'), text('#bank'), text('#actions'), text('#last-lot')]).toEqual(['Lot A · from the bank', 'Bank: 0 coins', '', '']);
+            expect(text('#seat-0')).toContain('300 coins');
+            expect(text('#with-lot')).toContain('With this lot:');
+            expect(element().querySelector('#bid-clock')).toBeNull();
+            expect(element().querySelector('app-bid-seat.outline-2')).toBeNull();
+            expect(history()).toEqual([]);
+            expect(play).not.toHaveBeenCalled();
+
+            // When
+            await elapse(HELD.lead);
+
+            // Then the envelopes without a bid first
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: Sealed', 'carol: No bid', 'dave: Sealed']);
+            await elapse(HELD.opening);
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: Bid: 3 coins', 'carol: No bid', 'dave: Sealed']);
+            await elapse(HELD.opening);
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: Bid: 3 coins', 'carol: No bid', 'dave: Bid: 7 coins']);
+            expect(play.mock.calls).toEqual(Array.from({ length: 3 }, () => [SoundEffect.POKER_CARD_TURN, 0]));
+            expect(element().querySelector('#bids .outline-3')).toBeNull();
+            expect(element().querySelector('.chip-flight')).toBeNull();
+
+            // When
+            await elapse(HELD.opening);
+
+            // Then the hammer falls: the coins and the cards move, the next lot waits
+            expect(envelopes()[0]).toEqual('alice: Bid: 12 coins');
+            expect(element().querySelectorAll('#bids .outline-3')).toHaveLength(1);
+            expect(text('#auction')).toContain('Sold');
+            expect(element().querySelector('app-card-hand.lot-won')).not.toBeNull();
+            expect(element().querySelectorAll('.chip-flight app-coin-stack')).toHaveLength(1);
+            expect([text('#bank'), text('#last-lot'), text('#with-lot')]).toEqual(['Bank: 12 coins', 'Lot A: alice wins for 12 coins', '']);
+            expect(text('#seat-0')).toContain('288 coins');
+            expect(element().querySelectorAll('#my-hand app-playing-card')).toHaveLength(5);
+            expect(text('#catalogue')).toContain('To alice for 12 coins');
+            expect(text('#lots')).toEqual('Aalice12BC');
+            expect(history()).toHaveLength(1);
+            expect(play).toHaveBeenCalledWith(SoundEffect.AUCTION_HAMMER, 0);
+            expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0.35);
+            expect(status()).toEqual('The bids on lot A are revealed…');
+            expect(button('No bid')).toBeUndefined();
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(timer).toBeNull();
+            expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
+            expect(envelopes()).toEqual(['alice: Not sealed yet', 'bob: Not sealed yet', 'carol: Not sealed yet', 'dave: Not sealed yet']);
+            expect(text('#auction h2')).toEqual('Lot B · from the bank');
+            expect(text('#auction')).not.toContain('Sold');
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
+            expect(element().querySelector('.lot-won')).toBeNull();
+        });
+
+        test('should open last the first bid made of the equal highest ones', async () => {
+            // Given
+            await started();
+            await typeBid('9');
+            await until(() => session().game()?.committed().length === 1);
+            await of('bob').bid(9);
+            await until(() => session().game()?.committed().length === 2);
+            await of('carol').bid(9);
+            await until(() => session().game()?.committed().length === 3);
+
+            // When
+            await of('dave').bid(2);
+            await until(() => timer !== null);
+            await elapse(HELD.lead, HELD.opening, HELD.opening);
+
+            // Then
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: Bid: 9 coins', 'carol: Bid: 9 coins', 'dave: Bid: 2 coins']);
+            await elapse(HELD.opening);
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 9 coins, the first of 3 equal bids');
+        });
+
+        test('should tell a bid never revealed is not counted, and a player who sealed none', async () => {
+            // Given Dave seals a bid, its reveal lost, Carol never bids
+            await started();
+            await typeBid('4');
+            await of('bob').bid(0);
+            await revealHeld('dave', () => of('dave').bid(12));
+            hub.time = LATER;
+            await until(() => session().game()?.committed().length === 3);
+            of('bob').claimTimeout();
+            await until(() => status() === 'The bids on lot A are revealed…');
+            hub.time = 2 * LATER;
+
+            // When
+            of('bob').claimTimeout();
+            await until(() => timer !== null);
+            await elapse(HELD.lead);
+
+            // Then
+            expect(envelopes()).toEqual(['alice: Sealed', 'bob: No bid', 'carol: Not sealed yet', 'dave: Bid not counted']);
+        });
+
+        test('should open every envelope at once for a lot unsold, a shorter while', async () => {
+            // Given
+            await started();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When
+            await closed(null, [0, 0, 0]);
+
+            // Then
+            expect(envelopes()).toEqual(['alice: No bid', 'bob: No bid', 'carol: No bid', 'dave: No bid']);
+            expect(text('#auction')).toContain('Unsold');
+            expect(text('#last-lot')).toEqual('Lot A: no bid, out of the game');
+            expect(element().querySelector('.chip-flight')).toBeNull();
+            expect(play.mock.calls).toEqual([[SoundEffect.POKER_CARD_TURN, 0]]);
+
+            // When
+            await elapse(HELD.unsold);
+
+            // Then
+            expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
+        });
+
+        test('should keep the lots of the session until its last one was read', async () => {
+            // Given
+            await lastLotClosed();
+
+            // Then the game waits for the discards, which the table does not tell yet
+            expect(session().game()?.session()).toEqual(1);
+            expect(text('#session')).toEqual('Dealing session');
+            expect(text('#auction h2')).toEqual('Lot C · from the bank');
+            expect(element().querySelectorAll('#catalogue app-bid-lot')).toHaveLength(3);
+            expect(text('#seat-3')).not.toContain('No card');
+            await elapse(HELD.lead, HELD.opening);
+            expect(text('#catalogue')).toContain('To carol for 1 coin');
+            expect(element().querySelector('#my-hand app-card-hand button')).toBeNull();
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(text('#session')).toEqual('Change session 1 of 1');
+            expect(text('#auction h2')).toEqual('Change session 1 of 1');
+            expect(envelopes()).toEqual(['alice: Not sealed yet', 'bob: Not sealed yet', 'carol: Not sealed yet']);
+            expect(element().querySelectorAll('#my-hand app-card-hand button')).toHaveLength(5);
+            expect(text('#seat-3')).toContain('No card');
+        });
+
+        test('should tell the end of the game once its last lot was read, its coins going to the seller, a seat left meanwhile', async () => {
+            // Given Bob discards a card, and each place of the table lies apart
+            const launch = vi.spyOn(ChipFlightsComponent.prototype, 'launch');
+            const places: Readonly<Record<string, number>> = { bank: 100, lot: 200, 0: 300, 1: 400, 2: 500 };
+            vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element): DOMRect {
+                return new DOMRect(places[this.getAttribute('data-place') ?? ''] ?? 0, 0, 0, 0);
+            });
+            await lastLotClosed();
+            await elapse(HELD.lead, HELD.opening);
+            const flight = (): { amount: number; from: number; to: number } => {
+                const [{ amount, from, to }] = launch.mock.lastCall?.[0] as ReadonlyArray<Readonly<ChipFlight>>;
+                return { amount, from: from.x, to: to.x };
+            };
+            expect(flight()).toEqual({ amount: 1, from: 500, to: 100 });
+            expect(element().querySelector<HTMLElement>('.lot-won')?.style.getPropertyValue('--won-x')).toEqual('300px');
+            await elapse(HELD.stay);
+            await click('Keep my cards');
+            await of('bob').discard([of('bob').game()?.holdings()[1][0] as number]);
+            await of('carol').discard([]);
+            await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
+            expect(envelopes()).toHaveLength(3);
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When Carol buys it, then leaves her seat, the game over
+            await noBid();
+            await of('carol').bid(2);
+            await of('dave').bid(0);
+            await until(() => timer !== null);
+            expect(session().over()).toBe(true);
+            of('carol').leaveSeat();
+            await until(() => session().tableSeats.taken().length === 3);
+            await fixture.whenStable();
+
+            // Then nothing tells it
+            const waiting = (): void => {
+                expect([text('#result'), text('#standings'), text('#actions'), button('Leave'), button('Sit here'), status()])
+                    .toEqual(['', '', '', undefined, undefined, 'The bids on lot A are revealed…']);
+                expect(seatIds()).toHaveLength(3);
+                expect(play).not.toHaveBeenCalledWith(SoundEffect.GAME_WON, expect.anything());
+            };
+            waiting();
+            await elapse(HELD.lead, HELD.opening);
+            waiting();
+            expect(flight()).toEqual({ amount: 2, from: 0, to: 400 });
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(status()).toEqual('The game is over.');
+            expect(text('#result .badge-win')).toContain('Place');
+            expect(element().querySelectorAll('#standings tbody tr')).toHaveLength(4);
+            expect([button('Play again'), button('Leave')]).not.toContain(undefined);
+            expect(seatIds()).toHaveLength(8);
+            expect(play).toHaveBeenCalledWith(SoundEffect.GAME_WON, 0);
+        });
+
+        test('should tell the lots at once on a page hidden, and reveal none of them once shown again', async () => {
+            // Given
+            await started();
+            visible.set(false);
+
+            // When
+            await typeBid('12');
+            await othersBid([0, 0, 0]);
+
+            // Then
+            await until(() => status() === 'Bid on lot B, sealed: 0 for no bid.');
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
+
+            // When
+            visible.set(true);
+            await fixture.whenStable();
+
+            // Then
+            expect(timer).toBeNull();
+            expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
+        });
+
+        test('should let go of the lot for good, the page hidden meanwhile, the time of a step over late', async () => {
+            // Given
+            await started();
+            await closed('12', [3, 0, 7]);
+            const late: typeof timer = timer;
+
+            // When the timer runs before the page told it of the change
+            visible.set(false);
+            late?.over();
+            await fixture.whenStable();
+            visible.set(true);
+            await fixture.whenStable();
+
+            // Then
+            expect(timer).toBeNull();
+            expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
+        });
+
+        test('should show the bids and the lot sold at once on a page asking for no motion, the time to read them kept', async () => {
+            // Given
+            reduced.set(true);
+            await started();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When
+            await closed('12', [3, 0, 7]);
+
+            // Then
+            expect(envelopes()).toEqual(['alice: Bid: 12 coins', 'bob: Bid: 3 coins', 'carol: No bid', 'dave: Bid: 7 coins']);
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
+            expect(element().querySelector('.lot-won')).toBeNull();
+            expect(element().querySelector('.chip-flight')).toBeNull();
+            expect(play.mock.calls).toEqual([[SoundEffect.POKER_CARD_TURN, 0], [SoundEffect.AUCTION_HAMMER, 0], [SoundEffect.CHIPS, 0.35]]);
+
+            // When
+            await elapse(HELD.stay);
+
+            // Then
+            expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
+        });
+
+        test('should reveal the last lot only, several ones closed in one render', async () => {
+            // Given a page frozen while two lots were closed
+            await started();
+            const game: BidPokerGame = session().game() as BidPokerGame;
+
+            // When
+            for (const price of [5, 8]) {
+                [0, 1, 2, 3].forEach((player: number) => game.commitBid(player));
+                [0, 1, 2, 3].forEach((player: number) => game.revealBid(player, player === 1 ? price : 0));
+            }
+            await fixture.whenStable();
+
+            // Then
+            expect(status()).toEqual('The bids on lot B are revealed…');
+            expect(text('#last-lot')).toEqual('Lot A: bob wins for 5 coins');
+            expect(text('#seat-1')).toContain('295 coins');
+
+            // When
+            await elapse(HELD.lead, HELD.opening, HELD.stay);
+
+            // Then
+            expect(timer).toBeNull();
+            expect(text('#last-lot')).toEqual('Lot B: bob wins for 8 coins');
+            expect(text('#auction h2')).toEqual('Lot C · from the bank');
+        });
+
+        test('should reveal nothing of the history of the room to a page joining it, then the lots it sees', async () => {
+            // Given
+            await started();
+            await closed('12', [3, 0, 7]);
+            fixture.destroy();
+            expect(timer).toBeNull();
+
+            // When Fay joins
+            fixture = TestBed.createComponent(BidTableComponent);
+            const room: Room<BidPokerPayloads> = hub.room('fay');
+            fixture.componentRef.setInput('room', room);
+            await fixture.whenStable();
+            hub.replay(room);
+
+            // Then
+            await until(() => status() === 'Lot B on auction: waiting for alice, bob, carol, dave.');
+            expect(timer).toBeNull();
+            expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
+            expect([element().querySelector('#my-hand'), element().querySelector('#actions')]).toEqual([null, null]);
+
+            // When Alice, gone, is out of time
+            await othersBid([1, 0, 0]);
+            await eventually(() => expect(of('bob').game()?.committed()).toHaveLength(3));
+            hub.time = LATER;
+            of('bob').claimTimeout();
+            await until(() => timer !== null);
+
+            // Then
+            expect(status()).toEqual('The bids on lot B are revealed…');
+        });
+
+        test('should let go of the lot once a new game starts, the seats of a spectator in their order until the last one was read', async () => {
+            // Given Alice watches 4 players
+            await table();
+            const room: Room<BidPokerPayloads> = hub.room('frank');
+            others.set('frank', new BidPokerSession(room, { rules }));
+            const players: ReadonlyArray<string> = [...OTHERS, 'frank'];
+            players.forEach((name: string, seat: number) => of(name).takeSeat(seat));
+            await until(() => session().tableSeats.taken().length === 4);
+            const unsold = async (): Promise<void> => {
+                await Promise.all(players.map((name: string) => of(name).bid(0)));
+                await until(() => timer !== null);
+            };
+            const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-3', 'seat-0'];
+            const play = async (): Promise<void> => {
+                of('bob').start();
+                await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave, frank.');
+                await unsold();
+                await elapse(HELD.unsold);
+                await unsold();
+                await elapse(HELD.unsold);
+                expect(seatIds()).toEqual(playing);
+                await unsold();
+            };
+
+            // When nobody buys a lot
+            await play();
+
+            // Then
+            expect(session().over()).toBe(true);
+            expect(seatIds()).toEqual(playing);
+            expect(text('#result')).toEqual('');
+
+            // When
+            await elapse(HELD.unsold);
+
+            // Then the first free seat comes at the bottom, the one it may take
+            expect(seatIds()).toEqual([5, 6, 7, 0, 1, 2, 3, 4].map((index: number) => `seat-${ index }`));
+            expect(text('#result .badge-draw')).toEqual('No winner, 4 pigs: bob, carol, dave, frank');
+
+            // When Bob plays again before the last lot of the next game was read
+            of('bob').rematch();
+            await until(() => session().tableSeats.taken().length === 4 && !session().over());
+            await play();
+            of('bob').rematch();
+
+            // Then
+            await until(() => status() === '4 players seated: waiting for one of them to start.');
+            expect(timer).toBeNull();
+        });
     });
 
     describe('the clock', () => {
@@ -560,7 +1143,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await started();
             const clock: PhaseClock = TestHelper.cast<{ clock: PhaseClock }>(fixture.componentInstance).clock;
             const clockOfLotA: string = clock.roundKey();
-            await click('No bid');
+            await noBid();
             await othersBid([0, 0, 0]);
             await until(() => status() === 'Bid on lot B, sealed: 0 for no bid.');
 
@@ -619,7 +1202,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             expect(status()).toEqual('Bid on lot A, sealed: 0 for no bid.');
             await click('No bid');
             await until(() => status() === 'Waiting for dave to come back…');
-            expect(text('#seat-3')).toMatch(/\d:\d\d/);
+            expect(text('#bid-clock')).toMatch(/\d:\d\d/);
         });
     });
 });

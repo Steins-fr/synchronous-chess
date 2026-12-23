@@ -58,6 +58,8 @@
     },
     "bank": "Bank: {coins, plural, other {# koin}}",
     "bid": {
+      "all": "Semua",
+      "hint": "Anda memiliki {count, plural, other {# koin}}",
       "integer": "Tawar dalam koin utuh",
       "label": "Tawaran Anda",
       "max": "Paling banyak {max, plural, other {# koin}} Anda",
@@ -76,10 +78,18 @@
     },
     "game": "Permainan {number}:",
     "hand": {
+      "better": "lebih baik dari kombinasi Anda",
+      "mine": "Kombinasi Anda:",
+      "missing": "{count, plural, other {kurang # kartu}}",
       "none": "Anda tidak memegang kartu: beli 5 kartu dari buangan pemain lain untuk membentuk kombinasi, jika tidak Anda berakhir sebagai babi.",
-      "short": "Kombinasi Anda kurang {count, plural, other {# kartu}}: tawar buangan pemain lain, jika tidak Anda berakhir sebagai babi."
+      "short": "Kombinasi Anda kurang {count, plural, other {# kartu}}: tawar buangan pemain lain, jika tidak Anda berakhir sebagai babi.",
+      "withLot": "Dengan lot ini:"
     },
     "history": "Langkah permainan",
+    "last": {
+      "sold": "Lot {letter}: {name} menang dengan {price, plural, other {# koin}}",
+      "soldTie": "Lot {letter}: {name} menang dengan {price, plural, other {# koin}}, yang pertama dari {count} tawaran yang sama"
+    },
     "lot": {
       "back": "Tak terjual: kembali ke penjualnya",
       "bank": "dari bank",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Sesi pembagian} other {Sesi tukar {session} dari {total}}}",
     "spectators": "{count, plural, other {# penonton}}",
+    "stamp": {
+      "sold": "Terjual",
+      "unsold": "Tak terjual"
+    },
     "standings": {
       "caption": "Peringkat permainan",
       "coins": "Koin",

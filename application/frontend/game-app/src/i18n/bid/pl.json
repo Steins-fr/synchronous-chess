@@ -58,6 +58,8 @@
     },
     "bank": "Bank: {coins, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}",
     "bid": {
+      "all": "Wszystko",
+      "hint": "Masz {count, plural, one {# monetę} few {# monety} many {# monet} other {# monety}}",
       "integer": "Licytuj w całych monetach",
       "label": "Twoja oferta",
       "max": "Masz tylko {max, plural, one {# monetę} few {# monety} many {# monet} other {# monety}}",
@@ -76,10 +78,18 @@
     },
     "game": "Partia {number}:",
     "hand": {
+      "better": "lepszy niż twój układ",
+      "mine": "Twój układ:",
+      "missing": "{count, plural, one {brakuje # karty} few {brakuje # kart} many {brakuje # kart} other {brakuje # karty}}",
       "none": "Nie masz żadnej karty: kup 5 spośród kart odrzuconych przez innych, aby ułożyć układ, inaczej skończysz jako świnia.",
-      "short": "Do układu {count, plural, one {brakuje ci # karty} few {brakuje ci # kart} many {brakuje ci # kart} other {brakuje ci # karty}}: licytuj karty odrzucone przez innych, inaczej skończysz jako świnia."
+      "short": "Do układu {count, plural, one {brakuje ci # karty} few {brakuje ci # kart} many {brakuje ci # kart} other {brakuje ci # karty}}: licytuj karty odrzucone przez innych, inaczej skończysz jako świnia.",
+      "withLot": "Z tym pakietem:"
     },
     "history": "Ruchy partii",
+    "last": {
+      "sold": "Pakiet {letter}: {name} wygrywa za {price, plural, one {# monetę} few {# monety} many {# monet} other {# monety}}",
+      "soldTie": "Pakiet {letter}: {name} wygrywa za {price, plural, one {# monetę} few {# monety} many {# monet} other {# monety}}, pierwsza z {count} równych ofert"
+    },
     "lot": {
       "back": "Niesprzedany: wraca do sprzedawcy",
       "bank": "z banku",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Runda rozdania} other {Runda wymiany {session} z {total}}}",
     "spectators": "{count, plural, one {# widz} few {# widzów} many {# widzów} other {# widza}}",
+    "stamp": {
+      "sold": "Sprzedano",
+      "unsold": "Niesprzedane"
+    },
     "standings": {
       "caption": "Klasyfikacja gry",
       "coins": "Monety",

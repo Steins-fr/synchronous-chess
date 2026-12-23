@@ -58,6 +58,8 @@
     },
     "bank": "Bank: {coins, plural, one {# coin} other {# coins}}",
     "bid": {
+      "all": "All",
+      "hint": "You have {count, plural, one {# coin} other {# coins}}",
       "integer": "Bid whole coins",
       "label": "Your bid",
       "max": "At most your {max, plural, one {# coin} other {# coins}}",
@@ -76,10 +78,18 @@
     },
     "game": "Game {number}:",
     "hand": {
+      "better": "better than your hand",
+      "mine": "Your hand:",
+      "missing": "{count, plural, one {# card missing} other {# cards missing}}",
       "none": "You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.",
-      "short": "{count, plural, one {# card is missing} other {# cards are missing}} for a hand: bid on the discards of the others, else you end as a pig."
+      "short": "{count, plural, one {# card is missing} other {# cards are missing}} for a hand: bid on the discards of the others, else you end as a pig.",
+      "withLot": "With this lot:"
     },
     "history": "Moves of the game",
+    "last": {
+      "sold": "Lot {letter}: {name} wins for {price, plural, one {# coin} other {# coins}}",
+      "soldTie": "Lot {letter}: {name} wins for {price, plural, one {# coin} other {# coins}}, the first of {count} equal bids"
+    },
     "lot": {
       "back": "Unsold: back to its seller",
       "bank": "from the bank",
@@ -120,6 +130,10 @@
     },
     "session": "{session, select, 0 {Dealing session} other {Change session {session} of {total}}}",
     "spectators": "{count, plural, one {# spectator} other {# spectators}}",
+    "stamp": {
+      "sold": "Sold",
+      "unsold": "Unsold"
+    },
     "standings": {
       "caption": "Standings of the game",
       "coins": "Coins",
