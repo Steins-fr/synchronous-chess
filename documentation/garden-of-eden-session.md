@@ -19,6 +19,7 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 - [Life cycle](#life-cycle)
 - [Seats](#seats)
 - [The count](#the-count)
+- [The apples revealed](#the-apples-revealed)
 - [The loss of paradise](#the-loss-of-paradise)
 - [End of the game](#end-of-the-game)
 - [A new game](#a-new-game)
@@ -44,9 +45,15 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 | `FairDraw` | `modules/commit-reveal/classes` | The seed no player chose alone, drawn as in the other games, unused by this one |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the apple of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
-| `EdenTableComponent` | `components/eden-table` | Shows the session, turns the clicks into seats, a setup and apples, runs the clock of each phase |
-| `EdenSeatComponent` | `components/eden-seat` | A seat: its player, its apple sealed, its last apple and its gain, its balance, late, out of paradise, its place at the end |
-| `EdenAppleComponent` | `components/eden-apple` | An apple in its color, decorative: the text beside it names it |
+| `EdenTableComponent` | `components/eden-table` | Shows the session, turns the clicks into seats, a setup and apples, runs the clock of each phase, holds the table while the apples are revealed |
+| `EdenSeatComponent` | `components/eden-seat` | A seat: its player, its state (sealed, late, out of paradise, its place at the end), its balance, its last gain, the gauge of what parts it from the loss of paradise |
+| `EdenTreeComponent` | `components/eden-tree` | The tree and the apples sealed, all alike: none tells its color, the one of the local player included. Decorative |
+| `EdenBasketComponent` | `components/eden-basket` | The basket of a color: the apples fallen, their players named, then what each one won or lost |
+| `EdenRoundsComponent` | `components/eden-rounds` | The apples of each color for each of the 13 rounds, the round played marked |
+| `EdenGainsComponent` | `components/eden-gains` | The table of gains, shared by the rules and the table, which marks the line of the last round |
+| `EdenAppleComponent` | `components/eden-apple` | An apple in its color, or sealed, decorative: the text beside it names it |
+| `appleReveal`, `APPLE_REVEAL` | `helpers/apple-reveal.ts` | The game as the table shows it while the apples are revealed: the apples fallen, the events told; its times |
+| `paradiseMargin` | `helpers/paradise-margin.ts` | What parts a balance from the loss of paradise, and what may lose it in a round |
 | `ChoiceFieldComponent` | `modules/form/choice-field` | The time of a vote and the starting money, picked as toggle buttons |
 
 ## Rules
@@ -54,10 +61,10 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 - 3 to 8 players take the seats; one of them starts the game, picking the **time of a vote**, 30 seconds, 1, 2 or 5
   minutes (1 by default), and the **starting money** of every player, 0, 500 or 1,000 million (0 by default).
 - **A round.** The game lasts 13 rounds. In each round, every player still in paradise picks an apple at the same time,
-  sealed: gold, silver or red, the apple of truth. Nobody has to keep its word: the chat is there to agree, or to
+  sealed: gold, silver or red, the apple of truth. An apple picked may be changed until it is sealed. Nobody has to keep its word: the chat is there to agree, or to
   betray. Once revealed, the apples are counted by the table of gains (see [The count](#the-count)).
-- **The apples missed.** A player still in who has not picked an apple when the time of the vote is over loses 100
-  million, and its apple does not count. A player who picked an apple and withholds it, not revealed within 15 seconds,
+- **The apples missed.** A player still in who has not sealed an apple when the time of the vote is over loses 100
+  million, one picked but not sealed included. A player who sealed an apple and withholds it, not revealed within 15 seconds,
   revealed otherwise than sealed, or revealed as something else than an apple, loses 1,000 million, and its apple does
   not count: as much as a lone red apple, so the last player to reveal never saves its loss reading the apples of the
   others.
@@ -117,15 +124,15 @@ flowchart LR
 ```
 
 A round is a vote (`VOTING`), then a reveal phase (`REVEALING`); a vote nobody committed to is counted at once. A phase
-closes as soon as every player it waits for acted. No pause parts two rounds: the vote of the next round opens with the
-count, the count staying shown while it is voted.
+closes as soon as every player it waits for acted. No phase parts two rounds: the vote of the next round opens with the
+count in the session, while each page holds its table to reveal the apples (see [The apples revealed](#the-apples-revealed)).
 
 ## Seats
 
 The table has 8 seats (`TableSeats`). A participant takes a free seat with `Sit here`, leaves it with `Leave`, while the
 seats are open: before the game starts, and once it is over. Another seated player, or the host, frees the seat of a
-player away (`Free the seat`, `GE_unseat`). The table shows every seat, the one of the local player at the bottom, a
-spectator seeing it from the first free seat.
+player away (`Free the seat`, `GE_unseat`). The table shows every seat while they are open, the ones taken only during a
+game, the one of the local player at the bottom, a spectator seeing it from the first free seat.
 
 ## The count
 
@@ -148,8 +155,34 @@ A single red apple against a single gold one is a lone red: its row comes first.
 added to the gains of the round, apart from the count: −100 million for a vote missed, −1,000 million for an apple
 withheld. The history of the room tells the apples missed (`dave: no apple in time, −100 million`, `bob: apple not
 revealed in time, −1,000 million`) and the count (`Round 1: 3 gold, 0 silver, 1 red. alice alone picked red and loses
-1,000 million, the other apples win 100 million`). The seats show the apple each player revealed, its gain and its
-balance until the next count.
+1,000 million, the other apples win 100 million`). The baskets show the apples counted, the seats the gain and the
+balance of each player, until the next count.
+
+## The apples revealed
+
+The session counts a round at once, and is on the next one, or over, with it; each page then **holds its table** while it
+reveals the apples, a matter of display only (`appleReveal`):
+
+| Time | What shows |
+|---|---|
+| 0 to 0.6 s | The tree shivers, the baskets are empty |
+| then 0.3 s each | The apples fall: the gold ones together, the silver ones together, then the red ones one by one; a color nobody picked takes no time |
+| 0.3 s after the last ones | The verdict: `#last-round`, the gains, the balances and their gauges, the rounds, the players out of paradise, the history |
+| 1.5 s more | The verdict is read, then the next vote or the end of the game shows |
+
+It holds the table 2.4 seconds at least, 3.3 for 4 red apples, 4.5 for 8.
+
+- Until the verdict, nothing tells the outcome: neither the seats, the players still in, the history, the sounds, nor the
+  note of a player losing paradise. The table before the count is read from its event: the balances without its gains,
+  the players it puts out still in.
+- The status, the form, the clock, the round, the seats to take and the end of the game wait for the verdict to be read.
+  A player out of paradise before reads `You lost paradise…` until then: seeing it go would tell the game is over. The
+  clocks are not paused: the reveal takes 4.5 seconds at most of the 30 of the shortest vote.
+- An apple withheld or refused is not counted: it leaves the tree without falling, the history telling why. A round
+  without any apple counted reveals nothing.
+- A page asking for no motion shows the apples and the verdict at once, the time to read them kept. A hidden page holds
+  nothing, one hidden meanwhile lets go; a page catching up with the history of the room reveals nothing of it. Several
+  rounds counted at once, the last one is revealed.
 
 ## The loss of paradise
 
@@ -213,19 +246,31 @@ storage, an apple sealed is lost: its player withholds it.
 
 ## Interface
 
-- What the game is at (`#round`, `Round 3 of 13 · 4 players in`; `#terms`, `Votes of 1 min · starting money 0 million`),
-  the status line (`<output>`, the `status` role) and the clock of the phase (`#vote-clock`); the apples (`#apples`: the
-  count of the round before `#last-round`, kept while the next round is voted, then `#winners` and `#standings` once the
-  game is over); the setup of the next game (`#setup`: the time to vote and the starting money as radio buttons, then
-  `Start the game`); the actions of the local player (`#actions`: `Gold apple`, `Silver apple` and `Red apple`, its apple
-  sealed, `You lost paradise: follow the rest of the game and the chat.`, `Play again`); the seats (`#seat-0` to
-  `#seat-7`: `Out`, `Sealed`, `Late`, the last apple and its gain, `Balance: −900 million`).
-- The status, the apples and the actions keep their tallest height (`SteadyHeightDirective`), the line of the count
-  keeping its place empty: the page does not jump while the game is played.
+- From top to bottom: what the game is at (`#round`, `Round 3 of 13 · 4 players in`; `#terms`, `Votes of 1 min · starting
+  money 0 million`), the status line (`<output>`, the `status` role) with the clock of the phase in a ring
+  (`#vote-clock`), the apples of the 13 rounds (`#rounds`, a row for each color), the garden, the seats (`#seat-0` to
+  `#seat-7`) and the table of gains, folded (`#gains`, the line of the last round marked).
+- The garden (`#garden`) holds the tree and the count of its apples (`#tree-count`, `Sealed apples: 3/4`), the actions of
+  the local player, the three baskets (`#basket-gold`, `#basket-silver`, `#basket-red`) and the verdict (`#last-round`).
+  The baskets and the verdict of a round stay, faded, while the next one is voted.
+- The actions (`#actions`): `Gold apple`, `Silver apple` and `Red apple`, pressed once picked, then `Seal`; its apple
+  sealed, `You lost paradise: follow the rest of the game and the chat.`, `Play again`. They lie under the tree, over the
+  baskets, in reach without scrolling; the winners (`#winners`) join them once the game is over, the standings
+  (`#standings`) in a card of their own under the garden.
+- Before the game, the setup (`#setup`: the time to vote and the starting money as radio buttons, then `Start the game`),
+  without garden nor rounds.
+- A seat shows a single state (its place at the end, `Out`, `Sealed` or `Late`), its balance (`Balance: −900 million`),
+  its last gain on its border, and its gauge from −500 to 1,000 million, full over them: red when losing 100 million is
+  enough to lose paradise, orange when a lone red apple is, green else. Its text tells the exact margin (`400 million
+  before the loss of paradise`).
+- The table lays itself out by its own width (a container query), the chat narrowing it. On a phone, the rounds go under
+  the garden, and the three baskets stay side by side, their names cut short.
+- Every part of the garden keeps its tallest height, each basket the place of the apple of every player: the page does
+  not jump while the game is played.
 - The amounts go through the plurals of ICU, and the sign of a balance or a gain through a select, never a `+` added to
   the text.
-- The sounds, the ones of the other games: a seat taken (`SEAT_TAKEN`), the apples counted (`POKER_CARD_TURN`), the local
-  player losing paradise (`GAME_LOST`), and the end of the game (`GAME_WON` or `GAME_LOST`, won for a spectator,
+- The sounds, the ones of the other games: a seat taken (`SEAT_TAKEN`), the apples falling (`APPLE_FALL`, once for
+  each group, a single one when they show at once), the local player losing paradise (`GAME_LOST`), and the end of the game (`GAME_WON` or `GAME_LOST`, won for a spectator,
   `GAME_DRAW` when nobody won). A page reloaded hears the changes from its first live message only.
 
 ## Limits
@@ -257,11 +302,13 @@ storage, an apple sealed is lost: its player withholds it.
   votes sealed then revealed by themselves, the cheats, the loss of paradise, the timeouts (a vote missed, an apple sealed
   as the vote times out, an early claim void, a reveal withheld), a reload keeping a sealed apple, a seat freed, a new
   game.
-- The table: `eden-table.component.spec.ts`, 2 rounds, the clock on fake timers: the setup, the statuses, the count kept
-  during the next vote, the standings, the loss of paradise, the seats freed, the sounds; the seat, the apple, the
-  presentation, the rules, the texts of the history (`eden-texts.helper.spec.ts`), the sounds
+- The table: `eden-table.component.spec.ts`, 2 rounds, the clock on fake timers: the setup, the statuses, the apple picked
+  then sealed, the count kept during the next vote, the standings, the loss of paradise, the seats freed, the sounds; the
+  apples revealed, their timer run by the specs (`HELD`), the other ones revealing at once (`APPLE_REVEAL` at 0): each
+  step, what waits for the verdict or for its reading, a hidden page, no motion, a page joining; the tree, the baskets,
+  the rounds, the gains, the gauge (`paradise-margin.spec.ts`), the seat, the apple, the presentation, the rules, the texts of the history (`eden-texts.helper.spec.ts`), the sounds
   (`table-sound.helper.spec.ts`) and the page have their own specs.
 - End to end: `e2e/garden-of-eden.e2e.ts`: the rounds of red apples only, a tie and a mix, the page keeping its place;
-  the lone traitor out of paradise, reloading without being asked to confirm, the game ending once a single player is
+  the apples falling in their baskets before the verdict; the lone traitor out of paradise, reloading without being asked to confirm, the game ending once a single player is
   still in; a reload keeping a sealed apple. `SLOW`: the 13 rounds to the end watched by a spectator with the chat, then
   a new game; a player not voting in a vote of 30 seconds, losing 100 million and awaited still by the next vote.
