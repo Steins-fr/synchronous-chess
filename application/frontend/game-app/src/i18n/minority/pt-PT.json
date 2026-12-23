@@ -39,9 +39,9 @@
       "title": "A variante pontuação"
     },
     "setup": {
-      "players": "De 3 a 8 jogadores ocupam os lugares, e um deles começa a partida: os lugares ficam ocupados até ela terminar.",
-      "title": "A mesa",
-      "variants": "O jogador que começa a partida escolhe a variante, eliminação ou pontuação, e a duração de um voto, de 30 segundos a 5 minutos."
+      "picks": "O primeiro jogador sentado escolhe a variante, eliminação ou pontuação, e a duração de um voto, de 30 segundos a 5 minutos.",
+      "ready": "3 a 8 jogadores ocupam os lugares. A partida começa quando todos estão prontos, e os lugares ficam ocupados até ao fim.",
+      "title": "A mesa"
     },
     "summary": "Regras do jogo da minoria",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jogar outra vez",
-      "start": "Iniciar a partida"
+      "rematch": "Jogar outra vez"
     },
     "camp": {
       "majority": "Maioria",
@@ -147,10 +146,8 @@
       "revealing": "Os votos estão a ser revelados…",
       "sealed": "Fechado: a aguardar {names}.",
       "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com pelo menos {min}.",
-      "start": "Escolha a variante e o tempo para votar, e comece a partida.",
       "vote": "Vote sim ou não, em segredo.",
-      "voting": "A aguardar os votos de {names}.",
-      "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a aguardar que um deles inicie a partida."
+      "voting": "A aguardar os votos de {names}."
     },
     "urn": {
       "sealed": "Votos fechados: {count}/{voters}"

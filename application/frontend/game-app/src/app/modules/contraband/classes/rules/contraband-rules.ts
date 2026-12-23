@@ -27,7 +27,7 @@ export type Call =
     | { readonly kind: CallKind.DOUBT; readonly amount: number }
     | { readonly kind: CallKind.CHECK };
 
-/** What the player starting a game picks: the variant, the seconds of the customs and the number of games */
+/** What the first player seated picks: the variant, the seconds of the customs and the number of games */
 export interface ContrabandSetup {
     readonly variant: ContrabandVariant;
     readonly customsTime: number;
@@ -50,10 +50,10 @@ export interface ContrabandRules {
     readonly drawTime: number;
     readonly packingTime: number;
     readonly revealTime: number;
-    /** The seconds of the customs the player starting a game may pick, the default among them */
+    /** The seconds of the customs the first player seated may pick, the default among them */
     readonly customsTimes: ReadonlyArray<number>;
     readonly defaultCustomsTime: number;
-    /** The numbers of games the player starting a game may pick, even: each country smuggles half of them */
+    /** The numbers of games the first player seated may pick, even: each country smuggles half of them */
     readonly gameCounts: ReadonlyArray<number>;
     readonly defaultGames: number;
     /** The seconds more a phase waits for a player away, once */

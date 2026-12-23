@@ -39,9 +39,9 @@
       "title": "Skor varyantı"
     },
     "setup": {
-      "players": "3 ila 8 oyuncu yerlerini alır, sonra içlerinden biri oyunu başlatır: yerler oyun bitene kadar dolu kalır.",
-      "title": "Masa",
-      "variants": "Oyunu başlatan oyuncu varyantını, eleme ya da skor, ve bir oylamanın süresini, 30 saniyeden 5 dakikaya kadar seçer."
+      "picks": "İlk oturan oyuncu varyantı, eleme ya da skor, ve bir oylamanın süresini, 30 saniyeden 5 dakikaya kadar seçer.",
+      "ready": "3 ila 8 oyuncu yerlere oturur. Oyun herkes hazır olunca başlar ve yerler oyun bitene kadar dolu kalır.",
+      "title": "Masa"
     },
     "summary": "Azınlık oyununun kuralları",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Tekrar oyna",
-      "start": "Oyunu başlat"
+      "rematch": "Tekrar oyna"
     },
     "camp": {
       "majority": "Çoğunluk",
@@ -147,10 +146,8 @@
       "revealing": "Oylar açıklanıyor…",
       "sealed": "Kapalı olarak verildi, beklenenler: {names}.",
       "seats": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: oyun en az {min} oyuncuyla başlar.",
-      "start": "Varyantı ve oylama süresini seçin, ardından oyunu başlatın.",
       "vote": "Gizlice evet ya da hayır oyu verin.",
-      "voting": "{names} oylarını bekliyoruz.",
-      "waitingStart": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: içlerinden birinin başlatması bekleniyor."
+      "voting": "{names} oylarını bekliyoruz."
     },
     "urn": {
       "sealed": "Mühürlü oylar: {count}/{voters}"

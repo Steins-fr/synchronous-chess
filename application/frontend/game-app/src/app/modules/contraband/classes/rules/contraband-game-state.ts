@@ -109,7 +109,7 @@ export class ContrabandGameState {
 
     /**
      * @param north the players of each country: the North ones first in the order of the seats
-     * @param setup the variant, the seconds of the customs and the games, picked by the player who started the match
+     * @param setup the variant, the seconds of the customs and the games, picked by the first player seated
      * @param schedule the games of the match, drawn from its seed: one per game of the setup
      */
     public constructor(

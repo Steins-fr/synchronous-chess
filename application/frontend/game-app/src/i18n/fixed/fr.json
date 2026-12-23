@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Chaque joueur commence avec 500 jetons. La partie dure 10 manches, les joueurs échangeant leurs rôles à chaque manche : le premier croupier est tiré au sort, puis chaque joueur est le croupier 5 fois.",
-      "players": "2 joueurs prennent les places, les autres participants regardent. L'un des joueurs lance la partie et choisit le temps des mises, de 30 secondes à 5 minutes : les places restent prises jusqu'à la fin.",
+      "ready": "2 joueurs prennent les places, les autres participants regardent. Le premier assis choisit le temps des mises, de 30 secondes à 5 minutes, et la partie commence quand les deux sont prêts : les places restent prises jusqu'à la fin.",
       "title": "La table"
     },
     "summary": "Règles de la roulette fixe",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Rejouer",
-      "start": "Lancer la partie"
+      "rematch": "Rejouer"
     },
     "bank": "Banque : {chips, plural, one {# jeton} other {# jetons}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} place la bille et mise…",
       "revealing": "La bille est révélée…",
       "sealed": "Votre bille est scellée : {name} mise ensuite…",
-      "seats": "{count, plural, one {# joueur assis} other {# joueurs assis}} : la partie commence quand les deux places sont prises.",
-      "start": "Choisissez le temps des mises, puis lancez la partie.",
-      "waitingStart": "Les deux joueurs sont assis : en attente que l'un d'eux lance la partie."
+      "seated": "{count, plural, one {# joueur assis} other {# joueurs assis}} : il en faut deux pour la partie."
     }
   },
   "wheel": {

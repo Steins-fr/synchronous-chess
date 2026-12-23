@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { form, submit, validate } from '@angular/forms/signals';
+import { disabled, form, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
@@ -9,6 +9,8 @@ import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-fie
 import { noLink } from '@app/modules/form/rules/no-link.rule';
 import { requiredText } from '@app/modules/form/rules/required-text.rule';
 import { TextFieldComponent } from '@app/modules/form/text-field/text-field.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { ChatPreferencesService } from '@app/services/chat-preferences/chat-preferences.service';
@@ -28,7 +30,7 @@ import { map, switchMap } from 'rxjs';
 import { MinorityPayloads } from '../../classes/game-sessions/minority-messages';
 import { MinoritySession, MinoritySessionOptions } from '../../classes/game-sessions/minority-session';
 import { CastVote, MinorityEvent, MinorityGameState, MinorityPhase, RoundPoints, VoteOutcome } from '../../classes/rules/minority-game-state';
-import { MinorityVariant, Vote } from '../../classes/rules/minority-rules';
+import { MinoritySetup, MinorityVariant, Vote } from '../../classes/rules/minority-rules';
 import { QUESTION_MAX_LENGTH } from '../../classes/rules/question';
 import { MinorityResult, MinorityStanding } from '../../classes/rules/standings';
 import { countText, CountedEvent, eventText, lastCounted, Mask } from '../../helpers/minority-texts.helper';
@@ -105,17 +107,17 @@ const AT_ONCE: VoteReveal = { lead: 0, ballot: 0, stay: 0 };
 
 /**
  * The table of the Minority Game: on the cloth, the question, the urn between the camps of the yes and of the no, the
- * actions of the local player and the count of the last vote, over the seats; the standings at the end. The votes counted
- * hold the table: their ballots join their camps one by one, then the verdict is read. The game is on its next question
- * meanwhile: the table tells the one of the count, from its event. Before the game, the player starting it picks its
- * variant and the time of a vote
+ * actions of the local player and the count of the last vote, over the seats; the standings at the end. The votes
+ * counted hold the table: their ballots join their camps one by one, then the verdict is read. The game is on its next
+ * question meanwhile: the table tells the one of the count, from its event. Before the game, the first player seated
+ * picks its variant and the time of a vote
  */
 @Component({
     selector: 'app-minority-table',
     templateUrl: './minority-table.component.html',
     styleUrl: './minority-table.component.scss',
     imports: [
-        ChoiceFieldComponent, MatButtonModule, MinoritySeatComponent, MinorityUrnComponent, SteadyHeightDirective, TextFieldComponent, TranslocoDirective, TranslocoPipe,
+        ChoiceFieldComponent, MatButtonModule, MatchSetupComponent, MinoritySeatComponent, MinorityUrnComponent, SteadyHeightDirective, TextFieldComponent, TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
     host: { class: '@container block max-w-[1100px] mx-auto px-4' },
@@ -163,12 +165,14 @@ export class MinorityTableComponent implements OnDestroy {
         return words !== undefined && this.preferences.hideOffensiveWords.on() ? (text: string) => maskOffensiveWords(text, words) : (text: string) => text;
     });
 
-    /** The variant and the time of a vote the local player picks before starting the game */
-    private readonly setupModel: WritableSignal<Readonly<{ variant: string; voteTime: string }>> = linkedSignal({
-        source: this.session,
-        computation: (session: MinoritySession) => ({ variant: MinorityVariant.ELIMINATION, voteTime: String(session.rules.defaultVoteTime) }),
+    /** The settings of the game, as the choice fields hold them: the first player seated picks them, the others read them */
+    private readonly setupModel: WritableSignal<Readonly<{ variant: string; voteTime: string }>> = linkedSignal(() => {
+        const setup: Readonly<MinoritySetup> = this.session().matchStart.shownSetup();
+        return { variant: setup.variant, voteTime: String(setup.voteTime) };
     });
-    protected readonly setupForm = form(this.setupModel, { name: 'minority-setup' });
+    protected readonly setupForm = form(this.setupModel, (path) => {
+        disabled(path, { when: () => !this.session().matchStart.canPick() });
+    }, { name: 'minority-setup' });
     protected readonly variantOptions: ReadonlyArray<Readonly<ChoiceOption>> = [
         { value: MinorityVariant.ELIMINATION, label: { key: this.key(marker('table.start.elimination', undefined, 'minority')) } },
         { value: MinorityVariant.SCORE, label: { key: this.key(marker('table.start.score', undefined, 'minority')) } },
@@ -434,13 +438,10 @@ export class MinorityTableComponent implements OnDestroy {
         this.session().destroy();
     }
 
-    protected start(): void {
-        void submit(this.setupForm, {
-            action: () => {
-                const { variant, voteTime } = this.setupModel();
-                return Promise.resolve(this.session().start({ variant: variant as MinorityVariant, voteTime: Number(voteTime) }));
-            },
-        });
+    /** The first player seated picked a setting: every page shows it */
+    protected configure(): void {
+        const { variant, voteTime } = this.setupModel();
+        this.session().configure({ variant: variant as MinorityVariant, voteTime: Number(voteTime) });
     }
 
     protected ask(): void {
@@ -529,9 +530,7 @@ export class MinorityTableComponent implements OnDestroy {
         if (seated < session.rules.minPlayers) {
             return { key: this.key(marker('table.status.seats', undefined, 'minority')), params: { count: seated, min: session.rules.minPlayers } };
         }
-        return session.canStart()
-            ? { key: this.key(marker('table.status.start', undefined, 'minority')) }
-            : { key: this.key(marker('table.status.waitingStart', undefined, 'minority')), params: { count: seated } };
+        return startText(session.matchStart);
     }
 
     private phaseStatus(game: MinorityGameState, names: string): TranslatableText {

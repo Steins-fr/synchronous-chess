@@ -192,6 +192,15 @@
       "show": "Mostra le stanze aperte",
       "title": "Stanze aperte"
     },
+    "start": {
+      "agree": "{name} sceglie le impostazioni: clicca su Pronto se ti vanno bene.",
+      "away": "In attesa del ritorno di {names}, o che il posto venga liberato.",
+      "count": "Pronti: {ready}/{count}",
+      "pick": "Scegli le impostazioni, poi clicca su Pronto.",
+      "prompt": "Clicca su Pronto quando vuoi iniziare.",
+      "ready": "Pronto",
+      "waiting": "In attesa che siano tutti pronti: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

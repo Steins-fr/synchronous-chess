@@ -13,6 +13,8 @@ import { CardHandComponent, HandCard } from '@app/modules/playing-cards/componen
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
 import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
@@ -56,7 +58,7 @@ const BANK_INSET: number = 16;
     selector: 'app-poker-table',
     templateUrl: './poker-table.component.html',
     styleUrl: './poker-table.component.scss',
-    imports: [CardDeckComponent, CardHandComponent, ChipFlightsComponent, ChipStackComponent, MatButtonModule, PokerSeatComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
+    imports: [CardDeckComponent, CardHandComponent, ChipFlightsComponent, ChipStackComponent, MatButtonModule, MatchSetupComponent, PokerSeatComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
     host: { class: 'block max-w-[720px] mx-auto px-4' },
 })
 export class PokerTableComponent implements OnDestroy {
@@ -137,12 +139,12 @@ export class PokerTableComponent implements OnDestroy {
     });
     protected readonly actions: Signal<ReadonlyArray<BetAction>> = computed((): ReadonlyArray<BetAction> => this.betting() ? (this.hand() as PokerHand).round.legalActions() : []);
 
-    /** The dealer deals the next hand while the match goes on */
+    /** The dealer deals the next hand while the match goes on: the first one is dealt as both players are ready */
     protected readonly canDeal: Signal<boolean> = computed((): boolean => {
         const session: SeventeenPokerSession = this.session();
         const hand: PokerHand | null = this.hand();
         return session.mySeat() === session.match().dealer() && !session.seats().includes(null) && !this.waiting() && !session.sending()
-            && !session.broken() && session.match().result() === null && (hand === null || hand.phase === HandPhase.OVER);
+            && !session.broken() && session.match().result() === null && hand?.phase === HandPhase.OVER;
     });
 
     /** A seated player starts a new match once the former one is over, or stopped by a broken deck, both seats taken */
@@ -162,10 +164,7 @@ export class PokerTableComponent implements OnDestroy {
         return this.session().match().toAct();
     });
 
-    /**
-     * The dealer the next hand waits for, from the second hand of the match: the first one, the seats open until then,
-     * waits for the Deal button only
-     */
+    /** The dealer the next hand waits for, from the second hand of the match */
     private readonly toDeal: Signal<PokerSeat | null> = computed((): PokerSeat | null => {
         const session: SeventeenPokerSession = this.session();
         return this.hand()?.phase === HandPhase.OVER && !session.over() ? session.match().dealer() : null;
@@ -267,12 +266,17 @@ export class PokerTableComponent implements OnDestroy {
             return { key: this.key(marker('table.status.broken', undefined, 'poker')) };
         }
 
+        // The first hand is dealt as both players are ready
+        if (hand === null) {
+            return startText(session.matchStart);
+        }
+
         // The local player to act plays while the other one is away
         if (this.waiting() && session.match().result() === null && !session.myTurn()) {
             return { key: this.key(marker('table.status.away', undefined, 'poker')), params: { name: session.awayPlayers().join(', ') } };
         }
 
-        if (hand === null || hand.phase === HandPhase.OVER) {
+        if (hand.phase === HandPhase.OVER) {
             return session.match().result() === null ? this.dealStatus() : null;
         }
 

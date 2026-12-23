@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { MatError } from '@angular/material/form-field';
@@ -31,6 +31,8 @@ export class ChoiceFieldComponent {
     public readonly label = input.required<string>();
     public readonly field = input.required<FieldTree<string>>();
     public readonly options = input.required<ReadonlyArray<Readonly<ChoiceOption>>>();
+    /** The user picked an option, its field set already: a value set by the page tells nothing */
+    public readonly picked = output<void>();
 
     protected readonly legendId: string = `choice-field-${ ++nextId }`;
     protected readonly errorId: string = `${ this.legendId }-error`;

@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Każdy gracz w tajemnicy ładuje 3 kule do wybranych komór: komora może mieścić kulę każdego gracza.",
+      "ready": "Partia zaczyna się, gdy obaj gracze są gotowi: wtedy ładują bęben.",
       "spin": "Potem gracze po kolei kręcą bębnem: nikt nie wie, która komora będzie następna, ale kule każdego gracza zachowują swoje odstępy. Losowanie decyduje, kto zaczyna.",
       "title": "Bęben"
     },

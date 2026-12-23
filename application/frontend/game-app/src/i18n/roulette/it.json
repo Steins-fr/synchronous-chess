@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Ogni giocatore carica in segreto 3 proiettili nelle camere che sceglie: una camera può contenere un proiettile di ciascun giocatore.",
+      "ready": "La partita inizia quando entrambi i giocatori sono pronti: allora caricano il tamburo.",
       "spin": "Poi ogni giocatore, a turno, fa girare il tamburo: nessuno sa quale camera viene dopo, ma i proiettili di ogni giocatore mantengono la loro distanza. Un sorteggio decide chi gioca per primo.",
       "title": "Il tamburo"
     },

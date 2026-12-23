@@ -4,7 +4,6 @@ import { DrawMessage } from '@app/modules/commit-reveal/classes/commit-reveal-me
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
 import { PlayedCommitRevealGame } from '@app/modules/commit-reveal/classes/played-commit-reveal-game';
-import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
@@ -35,19 +34,19 @@ const isSafeIntegers = (values: unknown): values is ReadonlyArray<number> =>
     Array.isArray(values) && values.every((value: unknown) => Number.isSafeInteger(value));
 
 /**
- * The Bid Poker in a room. The participants take the seats themselves; a seated player starts the game once 4 players
- * or more are seated: the seats are final until it is over. The players draw the deck at once, each one committing to a
+ * The Bid Poker in a room. The participants take the seats themselves; the game starts once every seated player is
+ * ready, 4 at least: the seats are final until it is over. The players draw the deck at once, each one committing to a
  * random part then revealing it: the seed shuffles the deck and cuts it into the lots of the catalogue, alike on every
  * page. Then the lots are auctioned one after the other, the players bidding at the same time: each one commits to its
- * bid, 0 for none, and reveals it once every bidder committed. No participant, the sequencer included, reads a bid before
- * the bidding of its lot is closed; the first commitment in the chain wins a tie.
+ * bid, 0 for none, and reveals it once every bidder committed. No participant, the sequencer included, reads a bid
+ * before the bidding of its lot is closed; the first commitment in the chain wins a tie.
  *
  * A phase closes as soon as every player it waits for acted, else once its time is over: a player claims it, the first
  * claim in the chain counting, and the players it waited for act with no bid or no discard. A claim coming before the
  * time of the phase, on the time of the chain, is void.
  */
 export class BidPokerSession extends CommitRevealSession<
-    typeof BID_POKER_TYPES, BidPokerPayloads, DrawMessage, BidPokerRules, BidPokerGame, null, PlayedBidGame, string, Seal
+    typeof BID_POKER_TYPES, BidPokerPayloads, BidPokerRules, BidPokerGame, null, PlayedBidGame, string, Seal
 > {
     /** The local player plays the game in progress: leaving it asks to confirm */
     public readonly inMatch: Signal<boolean> = computed((): boolean => this.myIndex() !== null && this.started() && !this.over());
@@ -99,19 +98,12 @@ export class BidPokerSession extends CommitRevealSession<
     public constructor(room: Room<BidPokerPayloads>, options: BidPokerSessionOptions = {}) {
         super(room, {
             rules: options.rules ?? BID_POKER_RULES,
+            defaultSetup: null,
             types: BID_POKER_TYPES,
             messages: Object.values(BPGameSessionType),
             sealKind: 'bids',
             played: (index: number, attempt: number): PlayedBidGame => new PlayedCommitRevealGame(index, attempt),
         });
-    }
-
-    /** The local player starts the game with the seated players: then each one commits to its part of the draw of the deck */
-    public start(): void {
-        if (this.canStart()) {
-            this._sending.set(true);
-            this.room.transmitMessage(BPGameSessionType.DRAW, { ...this.round(), players: this.players() });
-        }
     }
 
     /** The local player bids on the lot, 0 for no bid: sealed until the bidding closes */
@@ -140,6 +132,9 @@ export class BidPokerSession extends CommitRevealSession<
             case BPGameSessionType.UNSEAT:
                 this.tableSeats.onUnseat(message);
                 break;
+            case BPGameSessionType.READY:
+                this.onReady(message);
+                break;
             case BPGameSessionType.DRAW:
                 await this.onDraw(message);
                 break;
@@ -164,15 +159,6 @@ export class BidPokerSession extends CommitRevealSession<
     /** 4 players or more are seated */
     protected override enough(): boolean {
         return this.tableSeats.taken().length >= this.rules.minPlayers;
-    }
-
-    /** The Bid Poker has no setup: every start offers it */
-    protected override setupOf(): null {
-        return null;
-    }
-
-    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: null): void {
-        this.played().open(seated, setup);
     }
 
     /** The game: its seed shuffles the deck and cuts it into the lots of the catalogue. A catalogue drawn live is heard */

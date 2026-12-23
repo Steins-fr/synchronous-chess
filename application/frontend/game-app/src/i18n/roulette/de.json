@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Jeder Spieler lädt geheim 3 Kugeln in Kammern seiner Wahl: Eine Kammer kann eine Kugel jedes Spielers enthalten.",
+      "ready": "Die Partie beginnt, sobald beide Spieler bereit sind: Dann laden sie die Trommel.",
       "spin": "Dann dreht jeder Spieler nacheinander die Trommel: Niemand weiß, welche Kammer als Nächstes kommt, aber die Kugeln jedes Spielers behalten ihren Abstand. Eine Auslosung bestimmt, wer anfängt.",
       "title": "Die Trommel"
     },

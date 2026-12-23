@@ -73,8 +73,8 @@
       "title": "Uma ronda"
     },
     "setup": {
-      "choices": "O jogador que inicia a partida escolhe a duração de uma votação, de 30 segundos a 5 minutos, e o dinheiro inicial de cada jogador: 0, 500 ou 1000 milhões.",
-      "players": "De 3 a 8 jogadores ocupam os lugares, depois um deles inicia a partida: os lugares ficam ocupados até ao fim.",
+      "picks": "O primeiro jogador sentado escolhe a duração de uma votação, de 30 segundos a 5 minutos, e o dinheiro inicial de cada jogador: 0, 500 ou 1000 milhões.",
+      "ready": "3 a 8 jogadores ocupam os lugares. A partida começa quando todos estão prontos, e os lugares ficam ocupados até ao fim.",
       "title": "A mesa"
     },
     "summary": "Regras do jardim do Éden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jogar outra vez",
-      "start": "Iniciar a partida"
+      "rematch": "Jogar outra vez"
     },
     "apple": "{apple, select, gold {Ouro} silver {Prata} other {Vermelha}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "As maçãs são reveladas…",
       "sealed": "A sua maçã está selada: a aguardar {names}.",
       "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com pelo menos {min}.",
-      "start": "Escolha a duração da votação e o dinheiro inicial, depois inicie a partida.",
-      "voting": "A aguardar as maçãs de {names}.",
-      "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a aguardar que um deles inicie a partida."
+      "voting": "A aguardar as maçãs de {names}."
     },
     "tree": {
       "sealed": "Maçãs seladas: {count}/{voters}"

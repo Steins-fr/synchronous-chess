@@ -1,6 +1,7 @@
 <section *transloco="let t; prefix: 'roulette.table'" #tableSection class="relative flex flex-col gap-3 py-4"
     [class.table-shake]="shaking()">
     @let seats = session().tableSeats;
+    @let ready = session().matchStart.ready();
     @let top = topSeat();
     @let bottom = bottomSeat();
     @let shown = view();
@@ -9,6 +10,7 @@
         appSteadyHeight
         id="seat-top"
         [name]="session().seats()[top]"
+        [ready]="ready.includes(session().seats()[top] ?? '')"
         [chips]="shown.chips[top]"
         [deaths]="shown.deaths[top]"
         [passed]="stampOf(top)"
@@ -65,6 +67,7 @@
         appSteadyHeight
         id="seat-bottom"
         [name]="session().seats()[bottom]"
+        [ready]="ready.includes(session().seats()[bottom] ?? '')"
         [chips]="shown.chips[bottom]"
         [deaths]="shown.deaths[bottom]"
         [passed]="stampOf(bottom)"
@@ -86,6 +89,10 @@
         <output class="table-status">{{ currentStatus ? (currentStatus.key | transloco: currentStatus.params) : '' }}</output>
 
         <div class="flex flex-wrap items-center justify-center gap-2 min-h-10">
+            @if (!session().started()) {
+            <!-- The players ready for the game, before they load the cylinder -->
+            <app-match-setup [start]="session().matchStart" />
+            }
             @if (placing()) {
             <button mat-flat-button type="button" [disabled]="selected().length !== game().rules.bullets" (click)="load()">
                 {{ t('action.load', { count: selected().length, bullets: game().rules.bullets }) }}

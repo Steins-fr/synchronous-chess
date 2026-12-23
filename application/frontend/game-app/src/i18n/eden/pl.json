@@ -73,8 +73,8 @@
       "title": "Runda"
     },
     "setup": {
-      "choices": "Gracz rozpoczynający grę wybiera czas głosowania, od 30 sekund do 5 minut, oraz kapitał początkowy każdego gracza: 0, 500 lub 1000 milionów.",
-      "players": "Od 3 do 8 graczy zajmuje miejsca, potem jeden z nich rozpoczyna grę: miejsca pozostają zajęte do jej końca.",
+      "picks": "Pierwszy gracz przy stole wybiera czas głosowania, od 30 sekund do 5 minut, oraz kapitał początkowy każdego gracza: 0, 500 lub 1000 milionów.",
+      "ready": "Od 3 do 8 graczy zajmuje miejsca. Partia zaczyna się, gdy wszyscy są gotowi, a miejsca pozostają zajęte do jej końca.",
       "title": "Stół"
     },
     "summary": "Zasady Ogrodu Eden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Zagraj ponownie",
-      "start": "Rozpocznij partię"
+      "rematch": "Zagraj ponownie"
     },
     "apple": "{apple, select, gold {Złote} silver {Srebrne} other {Czerwone}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Jabłka są odkrywane…",
       "sealed": "Twoje jabłko jest zapieczętowane: czekamy na {names}.",
       "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia wymaga co najmniej {min} graczy.",
-      "start": "Wybierz czas głosowania i kapitał początkowy, a potem rozpocznij grę.",
-      "voting": "Czekamy na jabłka: {names}.",
-      "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
+      "voting": "Czekamy na jabłka: {names}."
     },
     "tree": {
       "sealed": "Zapieczętowane jabłka: {count}/{voters}"

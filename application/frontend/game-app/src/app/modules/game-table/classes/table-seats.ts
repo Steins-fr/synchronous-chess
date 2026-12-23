@@ -33,6 +33,8 @@ export interface TableSeatsOptions<Seat extends string, Unseat extends string> {
     readonly types: { readonly seat: Seat; readonly unseat: Unseat };
     /** Whether the game lets the participants change the seats */
     readonly open: () => boolean;
+    /** Whether the seat of a player away may still be freed: while the seats are open, unless the game lets it longer */
+    readonly releasable?: () => boolean;
     /** An action of the local player waits for the chain: it frees no seat meanwhile */
     readonly sending: Signal<boolean>;
 }
@@ -109,7 +111,7 @@ export class TableSeats<Seat extends string, Unseat extends string> {
     public canRelease(seat: number): boolean {
         const name: string | null = this.seats()[seat];
         const mySeat: number | null = this.mySeat();
-        return this.options.open() && name !== null && this.awayPlayers().includes(name) && !this.options.sending()
+        return this.releasable() && name !== null && this.awayPlayers().includes(name) && !this.options.sending()
             && ((mySeat !== null && mySeat !== seat) || this.room.sequencer() === this.room.localPlayer.name);
     }
 
@@ -129,14 +131,12 @@ export class TableSeats<Seat extends string, Unseat extends string> {
     /**
      * A participant has a single seat: taking a seat leaves its former one. The first request for a free seat gets it,
      * with the salt of its player
-     *
-     * @returns whether the request applied to open seats, though a seat taken already or a wrong salt changes none
      */
-    public onSeat(message: AppMessage<Seat, SeatMessage>): boolean {
+    public onSeat(message: AppMessage<Seat, SeatMessage>): void {
         const { seat, salt } = message.payload;
 
         if (!this.options.open() || (seat !== null && !this.isSeat(seat))) {
-            return false;
+            return;
         }
 
         const previous: ReadonlyArray<Readonly<SeatedPlayer> | null> = this._seated();
@@ -151,7 +151,6 @@ export class TableSeats<Seat extends string, Unseat extends string> {
                 this._seatsTaken.update((taken: number) => taken + 1);
             }
         }
-        return true;
     }
 
     /**
@@ -166,7 +165,7 @@ export class TableSeats<Seat extends string, Unseat extends string> {
         // The host decides as the sequencer of its block: a page replaying the chain, or joining late, applies it alike
         const allowed: boolean = (seat !== null && freed !== seat) || this.room.sequencedBy(message) === message.from;
 
-        if (!this.options.open() || !this.isSeat(freed) || !allowed || this.seats()[freed] !== name) {
+        if (!this.releasable() || !this.isSeat(freed) || !allowed || this.seats()[freed] !== name) {
             return false;
         }
 
@@ -177,6 +176,10 @@ export class TableSeats<Seat extends string, Unseat extends string> {
     /** The player of the seat loses it, late or away */
     public free(seat: number): void {
         this._seated.update((seats: ReadonlyArray<Readonly<SeatedPlayer> | null>) => withSeatAt(seats, seat, null));
+    }
+
+    private releasable(): boolean {
+        return (this.options.releasable ?? this.options.open)();
     }
 
     /** The index of a seat of the table, as a payload may carry anything */

@@ -192,6 +192,15 @@
       "show": "Açık odaları göster",
       "title": "Açık odalar"
     },
+    "start": {
+      "agree": "Ayarları {name} seçiyor: size uygunsa Hazır'a tıklayın.",
+      "away": "{names} geri dönsün ya da yer boşaltılsın diye bekleniyor.",
+      "count": "Hazır: {ready}/{count}",
+      "pick": "Ayarları seçin, ardından Hazır'a tıklayın.",
+      "prompt": "Başlamak istediğinizde Hazır'a tıklayın.",
+      "ready": "Hazır",
+      "waiting": "Hazır olmaları bekleniyor: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} dk",

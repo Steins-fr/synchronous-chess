@@ -39,9 +39,9 @@
       "title": "Die Variante Punktestand"
     },
     "setup": {
-      "players": "3 bis 8 Spieler nehmen die Plätze ein, dann startet einer von ihnen die Partie: Die Plätze bleiben besetzt, bis sie vorbei ist.",
-      "title": "Der Tisch",
-      "variants": "Wer die Partie startet, wählt ihre Variante, Ausscheidung oder Punktestand, und die Dauer einer Abstimmung, von 30 Sekunden bis 5 Minuten."
+      "picks": "Der erste Spieler am Tisch wählt die Variante, Ausscheidung oder Punktestand, und die Dauer einer Abstimmung, von 30 Sekunden bis 5 Minuten.",
+      "ready": "3 bis 8 Spieler nehmen die Plätze ein. Die Partie beginnt, sobald alle bereit sind, und die Plätze bleiben besetzt, bis sie vorbei ist.",
+      "title": "Der Tisch"
     },
     "summary": "Regeln des Minderheitsspiels",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Nochmal spielen",
-      "start": "Spiel starten"
+      "rematch": "Nochmal spielen"
     },
     "camp": {
       "majority": "Mehrheit",
@@ -147,10 +146,8 @@
       "revealing": "Die Stimmen werden aufgedeckt…",
       "sealed": "Verdeckt: Warte auf {names}.",
       "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Das Spiel startet mit mindestens {min}.",
-      "start": "Wähle die Variante und die Zeit zum Abstimmen, dann starte die Partie.",
       "vote": "Stimm mit Ja oder Nein ab, geheim.",
-      "voting": "Warten auf die Stimmen von {names}.",
-      "waitingStart": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Warte, bis einer von ihnen startet."
+      "voting": "Warten auf die Stimmen von {names}."
     },
     "urn": {
       "sealed": "Versiegelte Stimmen: {count}/{voters}"

@@ -7,6 +7,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ContrabandEvent, ContrabandEventKind, ContrabandGameState, ContrabandPhase, WithheldReason } from '../rules/contraband-game-state';
@@ -77,14 +78,30 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
         await settled((session: ContrabandSession) => session.players().length === north.length + south.length);
     }
 
-    /** The players seated, the first one starts the match: every page draws the same pairings */
+    /** The first player seated picks the settings, then every player gets ready: every page draws the same pairings */
+    async function played(setup: ContrabandSetup = CLASSIC): Promise<void> {
+        await configureMatch(sessions.values(), setup);
+        getReady(sessions.values());
+        await settled((session: ContrabandSession) => session.game() !== null);
+    }
+
+    /** Every player ready, the messages of Dave waiting from then on: the match starts, the draw waiting for his commitment */
+    async function startedWithoutDave(): Promise<void> {
+        await configureMatch(sessions.values(), CLASSIC);
+        of('dave').matchStart.toggle();
+        await settled((session: ContrabandSession) => session.matchStart.ready().join() === 'dave');
+        hub.hold('dave');
+        getReady(sessions.values());
+        await settled((session: ContrabandSession) => session.awaited().length === 1);
+    }
+
+    /** The players seated, then ready */
     async function started(
         setup: ContrabandSetup = CLASSIC, north: ReadonlyArray<string> = NORTH, south: ReadonlyArray<string> = SOUTH,
         tampers: Readonly<Record<string, Tamper>> = {},
     ): Promise<void> {
         await seated(north, south, tampers);
-        of(north[0]).start(setup);
-        await settled((session: ContrabandSession) => session.game() !== null);
+        await played(setup);
     }
 
     /** The smuggler packs its trunk: the customs open on every page */
@@ -162,48 +179,55 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
     });
 
     describe('the start', () => {
-        test('should let a seated player start once both countries hold as many players, every page drawing the same pairings', async () => {
+        test('should start the match once every player of both countries is ready, as many in each, every page drawing the same pairings', async () => {
             // Given
             ['alice', 'bob', 'carol', 'dave', 'eve'].forEach((name: string) => page(name));
             of('alice').takeSeat(0);
             await settled((session: ContrabandSession) => session.players().length === 1);
+            await configureMatch(sessions.values(), CLASSIC);
 
-            // Then nobody starts, packs nor calls
-            expect([of('alice').canStart(), of('alice').north(), of('alice').myTeam(), of('eve').myTeam()]).toEqual([false, 1, Team.NORTH, null]);
+            // Then nobody packs nor calls
+            expect([of('alice').matchStart.canPick(), of('alice').north(), of('alice').myTeam(), of('eve').myTeam()]).toEqual([true, 1, Team.NORTH, null]);
             expect([of('alice').canPack(), of('alice').canCall(), of('alice').myAtm(), of('alice').myTrunk(), of('eve').myAtm()]).toEqual([false, false, null, null, null]);
             expect([of('eve').smuggler(), of('eve').inspector(), of('eve').awaited(), of('eve').setup(), of('eve').conversations()]).toEqual([null, null, [], null, []]);
-            of('alice').start(CLASSIC);
             await of('alice').pack(10);
             of('alice').call(PASS);
-            expect(hub.delivered).toHaveLength(1);
+            expect(hub.types()).toEqual([CBGameSessionType.SEAT, CBGameSessionType.SETUP]);
 
-            // When
-            of('carol').takeSeat(4);
-            await settled((session: ContrabandSession) => session.players().length === 2);
+            // When Alice is ready, alone at the table
+            getReady(sessions.values());
 
             // Then
-            expect([of('alice').canStart(), of('carol').canStart(), of('eve').canStart(), of('carol').myTeam()]).toEqual([true, true, false, Team.SOUTH]);
+            await settled((session: ContrabandSession) => session.matchStart.ready().join() === 'alice');
+            expect(of('eve').started()).toBe(false);
 
-            // When Bob sits in the North, then starts with the countries unequal
+            // When Bob sits in the North, Carol in the South, both ready: the countries are unequal
+            of('carol').takeSeat(4);
             of('bob').takeSeat(1);
             await settled((session: ContrabandSession) => session.players().length === 3);
-            hub.send({ from: 'bob', type: CBGameSessionType.DRAW, payload: { ...ROUND, players: ['alice', 'bob', 'carol'], north: 2, ...CLASSIC } });
+            expect(of('carol').myTeam()).toEqual(Team.SOUTH);
+            getReady(sessions.values());
 
             // Then
-            expect([of('alice').canStart(), of('alice').north(), of('alice').players()]).toEqual([false, 2, ['alice', 'bob', 'carol']]);
-            of('dave').takeSeat(5);
-            await settled((session: ContrabandSession) => session.players().length === 4);
-            expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch(), of('alice').canStart()]).toEqual([false, true, false, true]);
+            await settled((session: ContrabandSession) => session.matchStart.waitingFor().length === 0);
+            expect([of('alice').started(), of('alice').north(), of('alice').players()]).toEqual([false, 2, ['alice', 'bob', 'carol']]);
 
             // When
-            of('alice').start(CLASSIC);
+            of('dave').takeSeat(5);
+
+            // Then the others stay ready
+            await settled((session: ContrabandSession) => session.players().length === 4);
+            expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch(), of('alice').matchStart.waitingFor()]).toEqual([false, true, false, ['dave']]);
+
+            // When
+            of('dave').matchStart.toggle();
 
             // Then the seats close at once, the players draw the seed
             await settled((session: ContrabandSession) => session.started());
             expect([of('bob').seatsOpen(), of('bob').inMatch(), of('eve').inMatch(), of('eve').setup()]).toEqual([false, true, false, CLASSIC]);
             await settled((session: ContrabandSession) => session.game() !== null);
-            // The start, then the commitment and the part of each player
-            expect(messagesOf(CBGameSessionType.DRAW)).toHaveLength(10);
+            // The commitment and the part of each player
+            expect(messagesOf(CBGameSessionType.DRAW)).toHaveLength(8);
             const game: ContrabandGameState = gameOf('eve');
             const seed: string = await (of('eve').played().draw as FairDraw).seed() as string;
             expect(game.schedule).toEqual(await drawSchedule(seed, 2, CLASSIC.games));
@@ -219,54 +243,125 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
         });
 
-        test('should send no start with a setup the rules do not offer, and report one', async () => {
+        test('should play with the settings of the first player seated, the ones of another player ignored', async () => {
             // Given
             await seated();
+            const former: ContrabandSetup = of('eve').matchStart.setup();
+            expect(former).toEqual({ variant: ContrabandVariant.CLASSIC, customsTime: LIGHT.defaultCustomsTime, games: LIGHT.defaultGames });
 
             // When
-            of('alice').start({ ...CLASSIC, customsTime: 45 });
-            of('alice').start({ ...CLASSIC, games: 10 });
-            hub.send({
-                from: 'bob', type: CBGameSessionType.DRAW,
-                payload: { ...ROUND, players: [...NORTH, ...SOUTH], north: 2, ...CLASSIC, variant: 'smuggling' as ContrabandVariant },
-            });
+            of('bob').configure(CLASSIC);
+            of('eve').configure(CLASSIC);
+            of('bob').matchStart.toggle();
 
             // Then
-            await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } bob`));
-            expect(messagesOf(CBGameSessionType.DRAW)).toHaveLength(1);
-            expect(of('eve').started()).toBe(false);
-        });
-
-        test('should ignore a start naming other players or countries than the seated ones, of a spectator, of another match, or once started', async () => {
-            // Given
-            await seated();
-            const start = { ...ROUND, players: [...NORTH, ...SOUTH], north: 2, ...CLASSIC };
+            await settled((session: ContrabandSession) => session.matchStart.ready().join() === 'bob');
+            sessions.forEach((session: ContrabandSession) => expect(session.matchStart.shownSetup()).toEqual(former));
 
             // When
-            hub.send({ from: 'alice', type: CBGameSessionType.DRAW, payload: { ...start, players: ['alice', 'bob', 'carol'] } });
-            hub.send({ from: 'alice', type: CBGameSessionType.DRAW, payload: { ...start, north: 1 } });
+            of('alice').configure(GOLD_RUSH);
+
+            // Then Bob was ready for other settings
+            await settled((session: ContrabandSession) => session.matchStart.setup().variant === ContrabandVariant.GOLD_RUSH);
+            sessions.forEach((session: ContrabandSession) => expect([session.matchStart.setup(), session.matchStart.ready()]).toEqual([GOLD_RUSH, []]));
+
+            // When the match starts, then Alice picks other settings
+            getReady(sessions.values());
+            await settled((session: ContrabandSession) => session.game() !== null);
+            of('alice').configure(CLASSIC);
+            await crossed(0, PASS);
+
+            // Then
+            sessions.forEach((session: ContrabandSession) =>
+                expect([session.setup(), session.game()?.setup, session.matchStart.setup()]).toEqual([GOLD_RUSH, GOLD_RUSH, GOLD_RUSH]));
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should report the settings the rules do not offer, whoever sends them, and keep the former ones', async () => {
+            // Given
+            await seated();
+            await configureMatch(sessions.values(), CLASSIC);
+
+            // When
+            hub.send({ from: 'alice', type: CBGameSessionType.SETUP, payload: { ...CLASSIC, customsTime: 45 } });
+            hub.send({ from: 'alice', type: CBGameSessionType.SETUP, payload: { ...CLASSIC, games: 10 } });
+            hub.send({ from: 'bob', type: CBGameSessionType.SETUP, payload: { ...CLASSIC, variant: 'smuggling' as ContrabandVariant } });
+
+            // Then
+            await eventually(() => expect(hub.reported().filter((report: string) => report.startsWith('eve '))).toEqual([
+                `eve ${ CheatReason.INVALID_MESSAGE } alice`, `eve ${ CheatReason.INVALID_MESSAGE } alice`, `eve ${ CheatReason.INVALID_MESSAGE } bob`,
+            ]));
+            sessions.forEach((session: ContrabandSession) => expect(session.matchStart.setup()).toEqual(CLASSIC));
+        });
+
+        test('should withdraw every ready once a player changes of country, the match starting with the countries as they are then', async () => {
+            // Given every player ready but Bob
+            await seated();
+            await configureMatch(sessions.values(), CLASSIC);
+            ['alice', 'carol', 'dave'].forEach((name: string) => of(name).matchStart.toggle());
+            await settled((session: ContrabandSession) => session.matchStart.waitingFor().join() === 'bob');
+
+            // When Carol moves to the North
+            of('carol').takeSeat(2);
+
+            // Then
+            await settled((session: ContrabandSession) => session.north() === 3);
+            sessions.forEach((session: ContrabandSession) => expect(session.matchStart.ready()).toEqual([]));
+
+            // When every player is ready, 3 against 1
+            getReady(sessions.values());
+
+            // Then
+            await settled((session: ContrabandSession) => session.matchStart.waitingFor().length === 0);
+            expect(of('eve').started()).toBe(false);
+
+            // When Bob moves to the South
+            of('bob').takeSeat(6);
+
+            // Then the countries are equal again, nobody ready
+            await settled((session: ContrabandSession) => session.north() === 2);
+            sessions.forEach((session: ContrabandSession) => expect([session.matchStart.ready(), session.started()]).toEqual([[], false]));
+
+            // When
+            await played();
+
+            // Then
+            sessions.forEach((session: ContrabandSession) =>
+                expect([session.players(), session.played().north(), session.game()?.north]).toEqual([['alice', 'carol', 'dave', 'bob'], 2, 2]));
+            expect([of('bob').myTeam(), of('carol').myTeam()]).toEqual([Team.SOUTH, Team.NORTH]);
+        });
+
+        test('should ignore the ready of a spectator, and a commitment of the draw before the start, of another match, or once the pairs are drawn', async () => {
+            // Given
+            await seated();
+
+            // When
             hub.send({ from: 'alice', type: CBGameSessionType.DRAW, payload: { ...ROUND, commitment: COMMITMENT } });
-            hub.send({ from: 'eve', type: CBGameSessionType.DRAW, payload: start });
-            hub.send({ from: 'alice', type: CBGameSessionType.DRAW, payload: { ...start, game: 1 } });
-            of('alice').start(CLASSIC);
-            hub.send({ from: 'bob', type: CBGameSessionType.DRAW, payload: { ...start, customsTime: 300 } });
+            of('eve').matchStart.toggle();
+            of('bob').matchStart.toggle();
+
+            // Then
+            await settled((session: ContrabandSession) => session.matchStart.ready().join() === 'bob');
+
+            // When
+            await configureMatch(sessions.values(), CLASSIC);
+            getReady(sessions.values());
+            hub.send({ from: 'bob', type: CBGameSessionType.DRAW, payload: { ...ROUND, game: 1, commitment: COMMITMENT } });
             await settled((session: ContrabandSession) => session.game() !== null);
             hub.send({ from: 'bob', type: CBGameSessionType.DRAW, payload: { ...ROUND, commitment: COMMITMENT } });
+            await crossed(0, PASS);
 
             // Then
             expect(of('eve').players()).toEqual([...NORTH, ...SOUTH]);
-            expect(of('eve').setup()).toEqual(CLASSIC);
             expect(hub.reports).toEqual([]);
         });
 
         test('should wait for the random parts of the players while drawing the seed', async () => {
             // Given
             await seated();
-            hub.hold('dave');
 
             // When
-            of('alice').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.awaited().length === 1);
+            await startedWithoutDave();
 
             // Then
             expect([of('eve').awaited(), of('eve').extendingAway(), of('eve').step(), of('eve').phaseTime(), of('eve').smuggler()])
@@ -285,9 +380,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
         test('should wait for a random part its page lost, its storage blocked', async () => {
             // Given
             await seated();
-            hub.hold('dave');
-            of('alice').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.awaited().length === 1);
+            await startedWithoutDave();
             const getItem = Storage.prototype.getItem;
             vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string): string | null {
                 if (key.endsWith(':dave')) {
@@ -311,8 +404,10 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
                 bob: tampering(CBGameSessionType.DRAW, (payload: { part?: string }) => payload.part === undefined ? payload : { ...payload, part: 'not mine' }),
             });
 
+            await configureMatch(sessions.values(), CLASSIC);
+
             // When
-            of('alice').start(CLASSIC);
+            getReady(sessions.values());
             hub.send({ from: 'carol', type: CBGameSessionType.DRAW, payload: { ...ROUND, commitment: 'malformed' } });
             await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_REVEAL } bob`));
 
@@ -637,9 +732,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // Given
             await seated();
             rooms.forEach((room: Room<ContrabandPayloads>) => vi.spyOn(room, 'sequencedAt').mockReturnValue(undefined));
-            hub.hold('dave');
-            of('alice').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.awaited().length === 1);
+            await startedWithoutDave();
 
             // When
             claim('alice', 0);
@@ -652,7 +745,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // Given
             await seated();
             claim('alice');
-            await started();
+            await played();
             const step: number = of('eve').step();
             await packed(10);
 
@@ -684,9 +777,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // Given
             hub.time = 0;
             await seated();
-            hub.hold('dave');
-            of('alice').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.awaited().length === 1);
+            await startedWithoutDave();
 
             // When
             claim('alice', LIGHT.drawTime * 1000);
@@ -694,19 +785,22 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // Then the countries are unequal
             await settled((session: ContrabandSession) => !session.started());
             expect(of('eve').tableSeats.seats()).toEqual(['alice', 'bob', null, null, 'carol', null, null, null]);
-            expect([of('eve').played().attempt, of('eve').setup(), of('alice').canStart(), of('eve').conversations()]).toEqual([1, null, false, []]);
+            expect([of('eve').played().attempt, of('eve').setup(), of('eve').conversations()]).toEqual([1, null, []]);
+            // Nobody is ready, for the settings picked before
+            sessions.forEach((session: ContrabandSession) => expect([session.matchStart.ready(), session.matchStart.setup()]).toEqual([[], CLASSIC]));
             // The draw over, the part of Alice leaves her tab
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
 
-            // When the late part comes, Dave sits again, then the match starts again
+            // When the late part comes, Dave sits again, then every player is ready again
             hub.release();
             of('dave').takeSeat(7);
             await settled((session: ContrabandSession) => session.players().length === 4);
-            of('bob').start(GOLD_RUSH);
+            expect(of('eve').started()).toBe(false);
+            getReady(sessions.values());
 
             // Then
             await settled((session: ContrabandSession) => session.game() !== null);
-            expect([of('alice').players(), of('alice').setup(), ids(of('dave'))]).toEqual([[...NORTH, ...SOUTH], GOLD_RUSH, ['cb-0-1-north', 'cb-0-1-south']]);
+            expect([of('alice').players(), of('alice').setup(), ids(of('dave'))]).toEqual([[...NORTH, ...SOUTH], CLASSIC, ['cb-0-1-north', 'cb-0-1-south']]);
         });
     });
 
@@ -807,9 +901,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
         test('should commit again to the random part of the draw it stored, its page reloaded before its commitment came back', async () => {
             // Given
             await seated();
-            hub.hold('dave');
-            of('alice').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.awaited().length === 1);
+            await startedWithoutDave();
 
             // When Dave reloads the page, his commitment still waiting for the chain
             const again: ContrabandSession = reloaded('dave');
@@ -839,7 +931,9 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // Then
             await settled((session: ContrabandSession) => session.pastGames().length === 1);
             expect([of('eve').started(), of('eve').played().index, of('eve').pastGames()[0].result()?.winner]).toEqual([false, 1, null]);
-            expect([of('alice').canStart(), of('alice').myTrunk(), of('eve').setup(), of('eve').conversations()]).toEqual([true, null, null, []]);
+            expect([of('alice').myTrunk(), of('eve').setup(), of('eve').conversations()]).toEqual([null, null, []]);
+            // Nobody is ready, for the settings of the former match
+            sessions.forEach((session: ContrabandSession) => expect([session.matchStart.ready(), session.matchStart.setup()]).toEqual([[], CLASSIC]));
 
             // When Alice moves to the South, Carol to the North
             of('alice').leaveSeat();
@@ -848,8 +942,9 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             of('alice').takeSeat(6);
             of('carol').takeSeat(2);
             await settled((session: ContrabandSession) => session.players().length === 4);
-            of('dave').start(GOLD_RUSH);
-            await settled((session: ContrabandSession) => session.game() !== null);
+            // Bob is the first one seated since Alice left
+            expect([of('alice').matchStart.canPick(), of('bob').matchStart.canPick()]).toEqual([false, true]);
+            await played(GOLD_RUSH);
 
             // Then
             expect([of('eve').players(), of('alice').myTeam(), gameOf('eve').variant]).toEqual([['bob', 'carol', 'dave', 'alice'], Team.SOUTH, ContrabandVariant.GOLD_RUSH]);
@@ -858,6 +953,37 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             ]);
             await crossed(LIGHT.goldBar, PASS);
             expect(lastEvent()).toMatchObject({ smuggler: 0, movement: { outcome: CustomsOutcome.PASSED, smuggled: LIGHT.goldBar } });
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should keep a match over as it is until a new one, whoever tells it is ready or picks settings', async () => {
+            // Given
+            await started();
+            await playedThrough();
+            const over: ContrabandGameState = gameOf('eve');
+            const result: unknown = of('eve').played().result();
+            const messages: number = hub.delivered.length;
+
+            // When
+            of('alice').configure(GOLD_RUSH);
+            getReady(sessions.values());
+            await new Promise((resolve) => setTimeout(resolve));
+
+            // Then
+            expect(hub.types().slice(messages)).toEqual([CBGameSessionType.SETUP, ...Array.from({ length: 4 }, () => CBGameSessionType.READY)]);
+            sessions.forEach((session: ContrabandSession) =>
+                expect([session.over(), session.played().index, session.matchStart.setup(), session.matchStart.ready()]).toEqual([true, 0, CLASSIC, []]));
+            expect(of('eve').game()).toBe(over);
+            expect(of('eve').played().result()).toEqual(result);
+
+            // When
+            of('bob').rematch();
+
+            // Then
+            await settled((session: ContrabandSession) => session.pastGames().length === 1);
+            expect(of('eve').pastGames()[0].result()).toEqual(result);
+            sessions.forEach((session: ContrabandSession) =>
+                expect([session.started(), session.matchStart.setup(), session.matchStart.ready()]).toEqual([false, CLASSIC, []]));
             expect(hub.reports).toEqual([]);
         });
 
@@ -876,8 +1002,7 @@ describe('ContrabandSession', { timeout: 30_000 }, () => {
             // When Alice packs in the next match, then reloads the page, its history caught up in two parts: the first match over
             ['eve', 'bob', 'carol'].forEach((name: string) => of(name).rematch());
             await settled((session: ContrabandSession) => session.pastGames().length === 1);
-            of('dave').start(CLASSIC);
-            await settled((session: ContrabandSession) => session.game() !== null);
+            await played();
             await packed(30);
             of('alice').destroy();
             hub.close(rooms.get('alice') as Room<ContrabandPayloads>);

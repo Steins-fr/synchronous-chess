@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -41,10 +42,10 @@ async function seated(room: TestRoom): Promise<RoomParticipant[]> {
     return participants;
 }
 
-/** Alice starts the game: the players draw the deck, the catalogue shows */
+/** The players get ready: they draw the deck, the catalogue shows */
 async function started(room: TestRoom): Promise<RoomParticipant[]> {
     const participants: RoomParticipant[] = await seated(room);
-    await table(participants[0]).getByRole('button', { name: 'Start the game' }).click();
+    await startMatch(participants.slice(0, 4));
     await expect(status(participants[4])).toHaveText('Lot A on auction: waiting for alice, bob, carol, dave.');
     await participants[4].openHistory();
     return participants;
@@ -110,7 +111,7 @@ test.describe('Bid poker', () => {
 
         // A new game, its seats open
         await table(alice).getByRole('button', { name: 'Play again' }).click();
-        await expect(status(alice)).toHaveText('Start the game once every player is seated.');
+        await expect(status(alice)).toHaveText('Click Ready when you want to start.');
         await expect(eve.pastLines()).toHaveCount(1);
         await expect(eve.pastLines().first()).toContainText(/Game 1: .* first, \d pigs?: /);
     });

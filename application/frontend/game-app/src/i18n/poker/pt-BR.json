@@ -27,6 +27,7 @@
       "deal": "A partir da segunda mão de uma partida, o crupiê tem 45 segundos para distribuir: esgotado o tempo, a mão é distribuída no lugar dele. A ausência de um jogador dá 30 segundos a mais, uma única vez: ainda ausente ao fim do tempo, o jogador perde a partida.",
       "exchange": "Troca: cada jogador, na sua vez, descarta cartas e compra a mesma quantidade; o segundo compra entre as cartas que sobram.",
       "firstRound": "Primeira rodada: mesa, apostar, aumentar, pagar ou desistir. Se os dois jogadores pedem mesa, os antes vão para a banca.",
+      "ready": "A primeira mão de uma partida é distribuída quando os dois jogadores estão prontos: depois, os jogadores distribuem em turnos.",
       "secondRound": "Segunda rodada: uma aposta é no mínimo a da primeira rodada, e no máximo 30 fichas.",
       "showdown": "Showdown: a melhor mão leva o pote. Um jogador que desiste o deixa para o outro.",
       "title": "Uma mão"

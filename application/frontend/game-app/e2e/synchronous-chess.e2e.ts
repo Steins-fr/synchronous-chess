@@ -1,4 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { getReady, readyButton, startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -17,6 +18,15 @@ const game = (participant: RoomParticipant): Locator => participant.page.locator
 
 /** What stays in place on the page of the chess while the game is played: the seats, the board, the page below it */
 const STEADY: ReadonlyArray<string> = ['#seat-top', '#board-grid', '#seat-bottom', '#game-status', 'app-sync-chess-game .spectators'];
+
+/** Alice plays white and Bob black, Carol watching: the game starts once both are ready */
+async function started([alice, bob, carol]: ReadonlyArray<RoomParticipant>): Promise<void> {
+    await game(alice).locator('#seat-bottom').getByRole('button', { name: 'Play white' }).click();
+    await expect(game(bob).locator('#seat-top')).toHaveText('White player: alice');
+    await game(bob).locator('#seat-bottom').getByRole('button', { name: 'Play black' }).click();
+    await expect(game(carol).locator('#seat-top')).toHaveText('Black player: bob');
+    await startMatch([alice, bob]);
+}
 
 /**
  * A player drags a piece from a cell to another one, by their index in the board as it shows it: rank 8 first, rank 1
@@ -53,6 +63,15 @@ test.describe('Synchronous chess', () => {
         await expect(game(carol).locator('#seat-top')).toHaveText('Black player: bob');
         await expect(game(carol).locator('#seat-bottom')).toHaveText('White player: alice');
 
+        // No piece moves before both players are ready
+        await drag(alice.page, 53, 45);
+        await expect(game(alice).locator('#game-status')).toHaveText('Click Ready when you want to start.');
+        await getReady(alice);
+        await expect(game(carol).locator('#seat-bottom')).toHaveText(/^White player: alice\s*Ready$/);
+        await expect(game(alice).locator('#game-status')).toHaveText('Waiting for bob to be ready.');
+        await readyButton(bob).click();
+        await expect(game(carol).locator('#setup')).toHaveCount(0);
+
         // The fool's mate, black seeing its board from its side: f3 and e5, then g4 and Qh4
         await drag(alice.page, 53, 45);
         await drag(bob.page, 51, 35);
@@ -79,10 +98,7 @@ test.describe('Synchronous chess', () => {
         const participants: RoomParticipant[] = await chess.connect('alice', 'bob', 'carol');
         const [alice, bob, carol] = participants;
         await Promise.all(participants.map((participant: RoomParticipant) => participant.narrow(700, 1100)));
-        await game(alice).locator('#seat-bottom').getByRole('button', { name: 'Play white' }).click();
-        await expect(game(bob).locator('#seat-top')).toHaveText('White player: alice');
-        await game(bob).locator('#seat-bottom').getByRole('button', { name: 'Play black' }).click();
-        await expect(game(alice).locator('#seat-top')).toHaveText('Black player: bob');
+        await started(participants);
 
         // White plays f3 and Black reloads its page, the game started: the browser asks to confirm
         await drag(alice.page, 53, 45);
@@ -141,7 +157,7 @@ test.describe('Synchronous chess', () => {
         await expect(game(alice).locator('#seat-top')).toHaveText('Black player: carol');
         await watchSteadiness(alice.page, STEADY);
 
-        // White leaves before the first move: the host, a spectator, frees his seat
+        // White leaves before the start: the host, a spectator, frees his seat
         await bob.close();
         await game(alice).locator('#seat-bottom').getByRole('button', { name: 'Free the seat' }).click();
 
@@ -152,14 +168,50 @@ test.describe('Synchronous chess', () => {
         expect(await movedElements(alice.page)).toEqual([]);
     });
 
+    test('plays a new game once the first one is over, the players swapping their colors, a page reloaded during it', async ({ chess }) => {
+        const participants: RoomParticipant[] = await chess.connect('alice', 'bob', 'carol');
+        const [alice, bob, carol] = participants;
+        await Promise.all(participants.map((participant: RoomParticipant) => participant.narrow(700, 1100)));
+        await started(participants);
+        await drag(alice.page, 53, 45);
+        await drag(bob.page, 51, 35);
+        await expect(game(carol).locator('.player-information.top-player')).toContainText('E7 -> E5');
+        await drag(alice.page, 54, 38);
+        await drag(bob.page, 60, 24);
+        await expect(game(carol).locator('.game-result')).toHaveText('Checkmate: Black wins');
+
+        // The seats open again: the players swap them, then clear the board
+        await game(alice).getByRole('button', { name: 'Leave the seat' }).click();
+        await game(bob).getByRole('button', { name: 'Leave the seat' }).click();
+        await expect(game(carol).locator('#seat-top')).toHaveText(/^Black player: Waiting/);
+        await expect(game(bob).locator('#seat-bottom')).toHaveText(/^White player: Waiting/);
+        await game(bob).locator('#seat-bottom').getByRole('button', { name: 'Play white' }).click();
+        await expect(game(alice).locator('#seat-top')).toHaveText('White player: bob');
+        await game(alice).locator('#seat-bottom').getByRole('button', { name: 'Play black' }).click();
+        await game(bob).getByRole('button', { name: 'Play again' }).click();
+        await expect(game(carol).locator('.game-result')).toHaveCount(0);
+        await startMatch([bob, alice]);
+
+        // White, now Bob, plays e4 and reloads its page, which plays it again without committing twice
+        await drag(bob.page, 52, 36);
+        await expect(game(bob).locator('.player-information.bottom-player')).toContainText('played');
+        await bob.reload();
+        bob.expectUnloadPrompts(1);
+        await bob.expectConnected(['alice', 'bob', 'carol']);
+        await expect(game(bob).locator('.player-information.bottom-player')).toContainText('played');
+        await drag(alice.page, 51, 35);
+        for (const participant of participants) {
+            await participant.openHistory();
+            await expect(participant.historyLines()).toHaveText(['Turn 1 · White: E2 → E4', 'Turn 1 · Black: E7 → E5']);
+            await expect(participant.pastLines()).toHaveText(['Game 1, alice (White) and bob (Black): Checkmate: Black wins']);
+        }
+    });
+
     test('ends the game of a player away 30 seconds after the other one played', SLOW, async ({ chess }) => {
         const participants: RoomParticipant[] = await chess.connect('alice', 'bob', 'carol');
         const [alice, bob, carol] = participants;
         await Promise.all(participants.map((participant: RoomParticipant) => participant.narrow(700, 1100)));
-        await game(alice).locator('#seat-bottom').getByRole('button', { name: 'Play white' }).click();
-        await expect(game(bob).locator('#seat-top')).toHaveText('White player: alice');
-        await game(bob).locator('#seat-bottom').getByRole('button', { name: 'Play black' }).click();
-        await expect(game(carol).locator('#seat-top')).toHaveText('Black player: bob');
+        await started(participants);
         await Promise.all([alice, carol].map(({ page }) => watchSteadiness(page, STEADY)));
 
         // White plays f3, Black leaves: every page waits for him, White's clock runs

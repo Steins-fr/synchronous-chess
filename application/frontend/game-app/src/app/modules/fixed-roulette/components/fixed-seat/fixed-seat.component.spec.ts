@@ -61,6 +61,20 @@ describe('FixedSeatComponent', () => {
         expect(host().querySelector('.badge')?.classList).toContain('badge-draw');
     });
 
+    test('should tell its player ready for the next match', async () => {
+        // When
+        await show({ name: 'bob', ready: true });
+
+        // Then
+        expect(host().querySelector('.ready')?.textContent).toEqual('Ready');
+
+        // When
+        await show({ ready: false });
+
+        // Then
+        expect(host().querySelector('.ready')).toBeNull();
+    });
+
     test('should empty the ring of its clock with the time left', async () => {
         // When
         await show({ name: 'bob', awaited: true, chips: 435, clock: { key: 'rooms.table.clock', params: { minutes: 0, seconds: '30' } }, timeLeft: 0.5 });

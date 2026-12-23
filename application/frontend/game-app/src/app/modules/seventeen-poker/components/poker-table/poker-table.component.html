@@ -1,5 +1,6 @@
 <section *transloco="let t; prefix: 'poker.table'" class="relative flex flex-col gap-3 py-4" #tableSection>
     @let seats = session().tableSeats;
+    @let ready = session().matchStart.ready();
     @let top = topSeat();
     @let bottom = bottomSeat();
     <app-poker-seat
@@ -8,6 +9,7 @@
         [class.after-ending]="handEnding()"
         id="seat-top"
         [name]="session().seats()[top]"
+        [ready]="ready.includes(session().seats()[top] ?? '')"
         [chips]="chips()[top]"
         [gain]="gain(top)"
         [acting]="timedSeat() === top"
@@ -69,6 +71,7 @@
         appSteadyHeight
         id="seat-bottom"
         [name]="session().seats()[bottom]"
+        [ready]="ready.includes(session().seats()[bottom] ?? '')"
         [chips]="chips()[bottom]"
         [gain]="gain(bottom)"
         [acting]="timedSeat() === bottom"
@@ -88,6 +91,10 @@
 
         <!-- On a phone, the amount of a bet below the actions: two rows, kept -->
         <div class="flex flex-wrap items-center justify-center gap-2 min-h-10 max-sm:min-h-[5.5rem]">
+            @if (session().match().hand() === null) {
+            <!-- The players ready for the first hand of the match -->
+            <app-match-setup [start]="session().matchStart" />
+            }
             @if (canDeal()) {
             <button mat-flat-button type="button" (click)="deal()">{{ t('action.deal') }}</button>
             }

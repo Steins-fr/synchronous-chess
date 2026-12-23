@@ -2,7 +2,12 @@
     @let top = topColor();
     @let bottom = bottomColor();
     <div appSteadyHeight class="player chess-seat" id="seat-top" [class.white-seat]="top === whiteColor" [class.black-seat]="top === blackColor">
-        <span class="chess-seat-label">{{ t(top === whiteColor ? 'seat.white' : 'seat.black') }} {{ seatedPlayer(top) || t('seat.free') }}</span>
+        <div class="relative flex min-w-0">
+            <span class="chess-seat-label">{{ t(top === whiteColor ? 'seat.white' : 'seat.black') }} {{ seatedPlayer(top) || t('seat.free') }}</span>
+            @if (isReady(top)) {
+            <span class="ready ready-badge -top-5 left-0">{{ 'rooms.start.ready' | transloco }}</span>
+            }
+        </div>
         @if (canRelease(top)) {
         <button (click)="release(top)" class="seat-button" mat-stroked-button>{{ t('seat.release') }}</button>
         }
@@ -87,7 +92,12 @@
         </div>
     </div>
     <div appSteadyHeight class="player chess-seat" id="seat-bottom" [class.white-seat]="bottom === whiteColor" [class.black-seat]="bottom === blackColor">
-        <span class="chess-seat-label">{{ t(bottom === whiteColor ? 'seat.white' : 'seat.black') }} {{ seatedPlayer(bottom) || t('seat.free') }}</span>
+        <div class="relative flex min-w-0">
+            <span class="chess-seat-label">{{ t(bottom === whiteColor ? 'seat.white' : 'seat.black') }} {{ seatedPlayer(bottom) || t('seat.free') }}</span>
+            @if (isReady(bottom)) {
+            <span class="ready ready-badge -top-5 left-0">{{ 'rooms.start.ready' | transloco }}</span>
+            }
+        </div>
         @if (canTakeSeat()) {
         <button (click)="takeSeat(bottom)" class="seat-button" mat-stroked-button>{{ t(bottom === whiteColor ? 'seat.playWhite' : 'seat.playBlack') }}</button>
         }
@@ -98,13 +108,24 @@
         <button (click)="release(bottom)" class="seat-button" mat-stroked-button>{{ t('seat.release') }}</button>
         }
     </div>
-    <!-- A seated player away, and the clock of the player waiting for it beside: the line keeps its place, two lines on a phone -->
+    <!-- What the board waits for, a player away, and the clock of the player waiting for it beside: the line keeps its place, two lines on a phone -->
     <div class="flex items-start justify-center gap-2">
-        @let away = awayStatus();
-        <output id="game-status" class="table-status">{{ away ? (away.key | transloco: away.params) : '' }}</output>
+        @let currentStatus = status();
+        <output id="game-status" class="table-status">{{ currentStatus ? (currentStatus.key | transloco: currentStatus.params) : '' }}</output>
         @let awayLeft = awayTimeLeft();
         @if (awayLeft !== null) {
         <span id="away-clock" class="shrink-0 font-bold whitespace-nowrap tabular-nums" [class.text-app-clock-low]="awayLeft <= clockLow">{{ t('clock', { seconds: awayLeft }) }}</span>
+        }
+    </div>
+    <!-- The start of the game, then of the next one: their place kept while it is played -->
+    <div class="flex min-h-10 items-center justify-center my-2">
+        @if (gameSession().matchStart; as start) {
+        @if (!gameSession().started()) {
+        <app-match-setup [start]="start" />
+        }
+        }
+        @if (gameSession().canRematch()) {
+        <button id="rematch" mat-flat-button type="button" (click)="gameSession().rematch()">{{ t('rematch') }}</button>
         }
     </div>
     <div class="spectators">{{ t('spectators', { count: gameSession().spectatorNumber() }) }}</div>

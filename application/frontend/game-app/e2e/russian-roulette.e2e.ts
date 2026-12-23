@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -39,8 +40,9 @@ async function load(participant: RoomParticipant, numbers: ReadonlyArray<number>
     await table(participant).getByRole('button', { name: 'Load (3/3)' }).click();
 }
 
-/** Both players load their bullets: once the cylinder is spun, the player drawn plays first */
+/** Both players get ready, then load their bullets: once the cylinder is spun, the player drawn plays first */
 async function loaded(alice: RoomParticipant, bob: RoomParticipant, carol: RoomParticipant): Promise<void> {
+    await startMatch([alice, bob]);
     await expect(table(alice).getByRole('status')).toHaveText('Pick the chambers of your 3 bullets, then load them.');
     await load(alice, [1, 2, 4]);
     await load(bob, [11, 13, 21]);
@@ -252,6 +254,29 @@ test.describe('Russian roulette', () => {
         await expect(table(bob).locator('#seat-bottom')).toContainText('bob');
         await play('Shoot', alice, bob, carol);
         await expect(table(carol).locator('#last-move')).toHaveText(/fires chamber 2:/);
+    });
+
+    test('the host frees the seat of a player away before anyone loaded the cylinder, cancelling the start', async ({ roulette }) => {
+        const [alice, bob, carol] = await roulette.connect('alice', 'bob', 'carol');
+        await table(bob).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
+        await expect(table(carol).locator('#seat-top')).toContainText('bob');
+        await table(carol).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
+        await expect(table(bob).locator('#seat-top')).toContainText('carol');
+        await startMatch([bob, carol]);
+        await expect(table(alice).getByRole('status')).toHaveText('The players pick the chambers of their bullets.');
+
+        // Bob, on the first seat, leaves: the host, a spectator, frees his seat and takes it
+        await bob.close();
+        await table(alice).locator('#seat-bottom').getByRole('button', { name: 'Free the seat' }).click();
+        await expect(table(carol).getByRole('status')).toHaveText('Waiting for two players to sit.');
+        await table(alice).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
+        await expect(table(carol).locator('#seat-top')).toContainText('alice');
+
+        // The game starts again with both of them
+        await startMatch([alice, carol]);
+        await load(alice, [1, 2, 4]);
+        await load(carol, [11, 13, 21]);
+        await expect(table(alice).getByRole('status')).toHaveText(/^(Your turn: shoot, or pass\.|carol shoots or passes…)$/);
     });
 
     test('plays the move of a player once its time is over: a pass', SLOW, async ({ roulette }) => {

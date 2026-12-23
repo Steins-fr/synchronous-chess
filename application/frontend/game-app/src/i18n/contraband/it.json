@@ -63,8 +63,8 @@
       "turns": "I paesi contrabbandano a turno, lo stesso numero di volte ciascuno, fino al numero di manche scelto: a 3 contro 3, alcuni giocatori contrabbandano una volta più degli altri."
     },
     "setup": {
-      "players": "Il tavolo ha 8 posti, 4 per il paese del Nord e 4 per il paese del Sud. La partita inizia quando i due paesi hanno lo stesso numero di giocatori, da 1 contro 1 a 4 contro 4: gli altri partecipanti sono spettatori.",
-      "settings": "Il giocatore che avvia la partita ne sceglie la variante, classica o Corsa all'oro, la durata della dogana, 1, 2 o 5 minuti, e il numero di manche, 10, 20 o 30: i posti restano occupati fino alla fine.",
+      "countries": "Il tavolo ha 8 posti, 4 per il paese del Nord e 4 per il paese del Sud. La partita inizia quando i due paesi hanno lo stesso numero di giocatori, da 1 contro 1 a 4 contro 4, e tutti sono pronti: gli altri partecipanti sono spettatori.",
+      "picks": "Il primo giocatore seduto sceglie la variante, classica o Corsa all'oro, la durata della dogana, 1, 2 o 5 minuti, e il numero di manche, 10, 20 o 30: i posti restano occupati fino alla fine.",
       "title": "Il tavolo"
     },
     "summary": "Regole del contrabbando",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Gioca ancora",
-      "start": "Avvia la partita"
+      "rematch": "Gioca ancora"
     },
     "call": {
       "check": "Controlla",
@@ -182,9 +181,7 @@
       "packing": "{name} prepara una valigia…",
       "revealing": "La valigia viene rivelata…",
       "sealing": "La tua valigia è sigillata: la dogana si apre…",
-      "seats": "Paese del Nord: {north}, paese del Sud: {south}. La partita richiede tanti giocatori in ciascuno, almeno {min}.",
-      "start": "Scegli la variante, la dogana e le manche, poi avvia.",
-      "waitingStart": "{count, plural, one {# giocatore seduto: in attesa che avvii la partita.} other {# giocatori seduti: in attesa che uno di loro avvii la partita.}}"
+      "seats": "Paese del Nord: {north}, paese del Sud: {south}. La partita richiede tanti giocatori in ciascuno, almeno {min}."
     },
     "team": {
       "atms": "Bancomat: {amount, plural, one {# milione} other {# milioni}}",

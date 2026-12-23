@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Cada jugador empieza con 500 fichas. La partida dura 10 rondas, y los jugadores intercambian sus papeles en cada ronda: el primer crupier se sortea, luego cada jugador es el crupier 5 veces.",
-      "players": "2 jugadores ocupan los puestos, los demás participantes miran. Uno de los jugadores inicia la partida y elige el tiempo de las apuestas, de 30 segundos a 5 minutos: los puestos siguen ocupados hasta el final.",
+      "ready": "2 jugadores ocupan los puestos, los demás participantes miran. El primero en sentarse elige el tiempo de las apuestas, de 30 segundos a 5 minutos, y la partida empieza cuando ambos están listos: los puestos siguen ocupados hasta el final.",
       "title": "La mesa"
     },
     "summary": "Reglas de la ruleta fija",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jugar otra vez",
-      "start": "Empezar la partida"
+      "rematch": "Jugar otra vez"
     },
     "bank": "Banca: {chips, plural, one {# ficha} other {# fichas}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} coloca la bola y apuesta…",
       "revealing": "Se revela la bola…",
       "sealed": "Tu bola está sellada: {name} apuesta a continuación…",
-      "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza cuando los dos puestos están ocupados.",
-      "start": "Elige el tiempo de las apuestas y empieza la partida.",
-      "waitingStart": "Los dos jugadores están sentados: esperando a que uno de ellos empiece la partida."
+      "seated": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida necesita dos jugadores."
     }
   },
   "wheel": {

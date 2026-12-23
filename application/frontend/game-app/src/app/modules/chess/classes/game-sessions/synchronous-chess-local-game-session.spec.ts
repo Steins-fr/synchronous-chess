@@ -37,9 +37,13 @@ describe('SynchronousChessLocalGameSession', () => {
         expect(session.inMatch()).toEqual(false);
         expect(session.awayPlayers()).toEqual([]);
         expect(session.canRelease()).toEqual(false);
+        expect(session.canRematch()).toEqual(false);
         expect(session.forfeitClaimable()).toEqual(false);
         expect(session.liveTurns()).toEqual({ count: 0, history: 0, board: ChessBoardHelper.createFenBoard() });
         expect(session.seatsTaken()).toEqual(0);
+        expect(session.matchStart).toBeNull();
+        expect(session.started()).toEqual(false);
+        expect(session.pastGames()).toEqual([]);
         expect(board).toBe(session.game.fenBoard());
     });
 
@@ -53,6 +57,7 @@ describe('SynchronousChessLocalGameSession', () => {
         session.leaveSeat();
         session.release();
         session.claimForfeit();
+        session.rematch();
         session.move();
         session.skip();
         session.promote();
@@ -61,5 +66,6 @@ describe('SynchronousChessLocalGameSession', () => {
         // Then
         expect(session.board()).toBe(board);
         expect(session.movePreview()).toBeUndefined();
+        expect(session.pastGames()).toEqual([]);
     });
 });

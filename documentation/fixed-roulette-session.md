@@ -47,11 +47,12 @@ The code lives in `application/frontend/game-app/src/app/modules/fixed-roulette`
 | `FixedRouletteGameState` | `classes/rules/fixed-roulette-game-state.ts` | The match in signals: the phases, the croupier and the punter, the bets, the chips of each player, the bank, the events, the result |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A match of the room (`PlayedFixedRouletteGame` of `fixed-roulette-session.ts`): its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `FixedRouletteSession` | `classes/game-sessions/fixed-roulette-session.ts` | The matches of the room, built on `CommitRevealSession`: the setup, the first croupier, the balls committed with the bets then revealed, the bets of the punter, the conversation of the players |
-| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
+| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the settings and the players ready, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed no player chose alone, and the first croupier every page draws alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the croupiers, and the ball of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 2 seats of the table: the requests of the participants, the salts, a seat freed |
+| `MatchStart`, `MatchSetupComponent`, `startText` | `modules/game-table` | The start shared by every game (see [Settings and start](minority-game-session.md#settings-and-start)): the settings of the first player seated, and the players ready |
 | `PrivateConversations` | `modules/private-conversations/classes` | The private conversations of the room, for its life: the table declares the watched conversation of the match into it |
 | `FixedTableComponent` | `components/fixed-table` | Shows the session, turns the clicks into seats, a setup, balls and bets, runs the clock of each phase, flies the chips, declares the conversation |
 | `FixedSeatComponent` | `components/fixed-seat` | A seat: its player, its side in the game, the clock of the phase it is awaited in, its chips off the table |
@@ -65,8 +66,8 @@ The code lives in `application/frontend/game-app/src/app/modules/fixed-roulette`
 ## Rules
 
 - 2 seats: the other participants are spectators. A room holds 6 participants.
-- The player starting the match picks the **time of the bets**, 30 seconds, 1, 2 or 5 minutes (1 by default): the time
-  of the croupier to place the ball and bet, and the one of the punter to bet.
+- The first player seated picks the **time of the bets**, 30 seconds, 1, 2 or 5 minutes (1 by default): the time of the
+  croupier to place the ball and bet, and the one of the punter to bet. The match starts once both players are ready.
 - **The match.** Each player starts with **500 chips**. The match lasts **10 games**, the players swapping their roles each
   game: the croupier of the first game is drawn (see [The setup and the first croupier](#the-setup-and-the-first-croupier)),
   then each player is the croupier 5 times.
@@ -89,12 +90,13 @@ The code lives in `application/frontend/game-app/src/app/modules/fixed-roulette`
 
 ## The setup and the first croupier
 
-1. A seated player starts the match with `FR_draw` naming the seated players, once both seats are taken, with the time
-   of the bets (`betTime`, in seconds). A setup the rules do not offer is reported (`invalidMessage`); a start naming
-   others, a seat changed meanwhile, is void. The players and the setup are then final, in the order of the seats.
-2. The players draw a seed (`FairDraw`), as every game built on `CommitRevealSession`: each one commits to a random part,
-   then reveals it once both committed; the seed is the SHA-256 of the parts in the order of the seats. The context of
-   the draw is the id of the match, made of the salts of the players, the index of the match in the room and its attempt.
+1. The first player seated picks the time of the bets (`betTime`, in seconds) with `FR_setup`, and the match starts once
+   both players are ready (`FR_ready`): see [Settings and start](minority-game-session.md#settings-and-start), shared by
+   every game. The players and the setup are then final, in the order of the seats.
+2. The players draw a seed (`FairDraw`), as every game built on `CommitRevealSession`: each one commits to a random
+   part, then reveals it once both committed (`FR_draw`); the seed is the SHA-256 of the parts in the order of the
+   seats. The context of the draw is the id of the match, made of the salts of the players, the index of the match in
+   the room and its attempt.
 3. The croupier of the first game is drawn from the seed (`drawCroupier`, `SeededRandom` labelled `seed:croupier`),
    before the next message applies, alike on every page, a page catching up included; then the croupier of the game `r`
    is the player `(first + r) % 2`. Every player starts with 500 chips, and the croupier of the first game places the ball.
@@ -203,7 +205,7 @@ the game.
 
 ```mermaid
 flowchart LR
-    Seats -->|setup| Draw["Draw of the seed, the first croupier"] --> Placing["Placing: the croupier seals the ball and bets"]
+    Seats -->|both players ready| Draw["Draw of the seed, the first croupier"] --> Placing["Placing: the croupier seals the ball and bets"]
     Placing --> Betting["Betting: the punter bets"] --> Revealing["Reveal: the chips settle"]
     Revealing --> Next{"Next game?"}
     Next -->|yes| Placing
@@ -235,8 +237,8 @@ not bet in time and loses the match`).
 ## A new match
 
 Once the match is over, a seated player clicks `Play again`: the match joins the former ones of the room (in the history,
-`Match 1: alice wins, 550 chips to 450 chips`), the seats stay open, and a seated player starts the next one with a setup
-of its own. The new match has its own commitments, its own seals, its own first croupier and its own conversation.
+`Match 1: alice wins, 550 chips to 450 chips`), the seats stay open, and the settings and `Ready` come back, the
+settings kept. The new match has its own commitments, its own seals, its own first croupier and its own conversation.
 
 ## The clock of a phase
 
@@ -251,8 +253,8 @@ and the player the phase waited for loses the match.
 - A claim coming before the time of the phase, on the time of the chain (2 seconds of slack), is void: a page can not
   close a phase early. Its page waits again for 5 seconds, then claims again.
 - The player to act reads `Hurry: your time runs out!` in the last 5 seconds.
-- The draw timing out frees the seats of its late players and opens the seats again, for a new attempt: no match was
-  played, nobody loses.
+- The draw timing out frees the seats of its late players and opens the seats again, for a new attempt once both players
+  are ready again: no match was played, nobody loses.
 
 ## Reloading the page
 
@@ -269,7 +271,8 @@ leaving the page while it is in progress is asked to confirm.
 |---|---|---|---|
 | `FR_seat` | `{ seat, salt }` / `{ seat: null }` | a participant | the seats open |
 | `FR_unseat` | `{ seat, name }` | another seated player, the host | a player away, the seats open |
-| `FR_draw` | `{ game, attempt, players, betTime }` | a seated player | the start, both seats taken |
+| `FR_setup` | `{ betTime }` | the first player seated | the time picked, before the match |
+| `FR_ready` | `{ ready, revision }` | a seated player | ready, or withdrawing, before the match |
 | `FR_draw` | `{ game, attempt, commitment }`, then `{ game, attempt, part }` | each player, by its page | the draw |
 | `FR_commit` | `{ game, attempt, round, commitment, bets }` | the croupier | its ball placed and its bets |
 | `FR_bet` | `{ game, attempt, round, bets }` | the punter | the croupier placed |
@@ -282,8 +285,9 @@ The bets are 4 whole numbers of chips, 0 or more, the first pocket first. The co
 
 | Message | Ignored | `invalidMessage` | `illegalMove` | `invalidReveal` |
 |---|---|---|---|---|
-| The start | another match, a match started, other players than the seated ones | a setup out of the options | | |
-| The draw | | a commitment malformed | | a part not matching its commitment |
+| `FR_setup` | another participant than the first player seated, a match started | a setup out of the options | | |
+| `FR_ready` | a spectator, a match started, another revision of the seats and the settings | | | |
+| `FR_draw` | another match, before the start, a spectator, the croupier drawn | a commitment malformed | | a part not matching its commitment |
 | `FR_commit` | a spectator, another game or match, out of the placing (a second commitment, once the croupier placed) | a commitment or bets malformed | the punter, bets the rules refuse (the croupier still awaited) | |
 | `FR_bet` | a spectator, another game or match, out of the betting (before the croupier placed, once the punter bet) | bets malformed | the croupier, bets the rules refuse (the punter still awaited) | |
 | `FR_reveal` | not awaited: the punter, a spectator, another game, out of the reveal | | a ball off the wheel matching its commitment (the match lost) | a ball not matching its commitment (the match lost) |
@@ -292,14 +296,14 @@ The bets are 4 whole numbers of chips, 0 or more, the first pocket first. The co
 ## Interface
 
 - What the match is at (`#game`, `Game 3 of 10`; `#terms`, `Bets of 1 min`), and the spectators; the seats (`#seat-top`,
-  `#seat-bottom`: the player, `Croupier` or `Punter`, the clock of the phase, `500 chips`, `Sit here`, `Leave`, `Free the
-  seat`); the cloth (`#cloth`): the chips the bank took (`#bank`, `Bank: 130 chips`), the wheel (`app-fixed-wheel`) and
-  the game over last (`#last-game`, 3 lines kept); the status line (`<output>`, the `status` role) and the clock of the
-  phase (`#clock`); the actions of the local player, on the cloth under the wheel (`#actions`, their place kept): the form of
-  the croupier (`#place-form`: its hint and `Place the ball and bet`), the form of the punter (`#bet-form`: its hint, `Bet`),
-  `Play again`; the result (`#result`);
-  the setup of the next match (`#setup`: the time of the bets as radio buttons, then `Start the match`). The fields of both
-  forms lie in the pockets of the wheel, tied to their form by its id.
+  `#seat-bottom`: the player, `Croupier` or `Punter`, the clock of the phase, `500 chips`, `Sit here`, `Leave`, `Free
+  the seat`); the cloth (`#cloth`): the chips the bank took (`#bank`, `Bank: 130 chips`), the wheel (`app-fixed-wheel`)
+  and the game over last (`#last-game`, 3 lines kept); the status line (`<output>`, the `status` role) and the clock of
+  the phase (`#clock`); the actions of the local player, on the cloth under the wheel (`#actions`, their place kept):
+  the form of the croupier (`#place-form`: its hint and `Place the ball and bet`), the form of the punter (`#bet-form`:
+  its hint, `Bet`), `Play again`; the result (`#result`); the setup of the next match (`#setup`: the time of the bets as
+  radio buttons, then `Ready` and the count of the players ready). The fields of both forms lie in the pockets of the
+  wheel, tied to their form by its id.
 - **The wheel** is a disk that never turns, in its square: its 4 pockets in reading order (1 and 2 above 3 and 4) around
   a hub, red and black by turns around it (`#pocket-1` to `#pocket-4`). Each pocket holds its number, printed
   in its middle, under the stake of the player of the top seat above the one of the player of the bottom seat, against the hub; it is
@@ -334,7 +338,7 @@ The bets are 4 whole numbers of chips, 0 or more, the first pocket first. The co
 - **The seats** show the part of their player (`Croupier`, `Punter`), its chips in a stack and counted, and what the game
   settled last gave or took (`+26`, `−26`), until the next ball is placed. The seat the game waits for is outlined, a halo
   beating around it, the time left to its player in a ring emptying with it, red in its last 5 seconds. The button of what
-  the table waits for from the local player beats too (`Sit here`, `Start the match`, `Place the ball and bet`, `Bet`,
+  the table waits for from the local player beats too (`Sit here`, `Ready`, `Place the ball and bet`, `Bet`,
   `Play again`), and the result of the match pops up over the wheel for a moment, beside its line (`#result`).
 - **The chips fly** (`ChipFlightsComponent`): a bet from the stack of its player to its pockets, a settlement once the ball
   reached its pocket, a game void its bets back to their owners. A page reloaded flies the chips of the live moves only, a hidden page
@@ -354,6 +358,7 @@ The bets are 4 whole numbers of chips, 0 or more, the first pocket first. The co
 - **A ball withheld loses the match**, the game void: a croupier sure to lose the match anyway loses nothing more by
   withholding a ball the punter caught, but never gains by it.
 - **A player away** loses the match once its phase and the 15 seconds of a player away are over: no player is replaced.
+- **A player never ready** blocks the start (see the [limits of the start](minority-game-session.md#limits)).
 - **The conversation is in clear text**, as authentic as the chat (see the
   [limits](blockchain-and-anti-cheat.md#trust-model-and-limits)): the host moderating it is often one of the two players,
   who can mute its opponent. A conversation closed is closed in the composer only: a modified client may still write in
@@ -371,10 +376,10 @@ The bets are 4 whole numbers of chips, 0 or more, the first pocket first. The co
   (`fixed-roulette-game-state.spec.ts`: the phases and the roles, the moves ignored or illegal, the bets refused, the end
   after the games, a draw, a player out of chips, a punter all in, each forfeit, the reveals off the wheel).
 - The session: `fixed-roulette-session.spec.ts`, a `RoomHub` of alice and bob and a spectator, with matches of 2 games:
-  the start and its refusals, the same croupier on a page joining late, a full match, no other page reading the ball
-  before the punter bet (the punter ordering the chain included), the order of the moves (each move ignored changing
-  nothing on any page), every cheat, each player late, an early claim void, the draw timing out, a reload in each phase, a
-  new match, the conversation declared, a seat freed.
+  the settings, the players ready and their refusals, the same croupier on a page joining late, a full match, no other
+  page reading the ball before the punter bet (the punter ordering the chain included), the order of the moves (each
+  move ignored changing nothing on any page), every cheat, each player late, an early claim void, the draw timing out, a
+  reload in each phase, a new match, the conversation declared, a seat freed.
 - The table: `fixed-table.component.spec.ts`, the clock on fake timers: the statuses, both forms and every error, the
   ball on the page of its croupier only, the stakes, the chips flown or not, the sounds, each forfeit, the seats freed; the
   seat, the wheel, the presentation, the rules, the texts of the history (`fixed-texts.helper.spec.ts`), the chips moved

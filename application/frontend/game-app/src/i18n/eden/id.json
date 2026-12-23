@@ -73,8 +73,8 @@
       "title": "Satu ronde"
     },
     "setup": {
-      "choices": "Pemain yang memulai permainan memilih waktu pemungutan suara, dari 30 detik hingga 5 menit, dan modal awal setiap pemain: 0, 500, atau 1.000 juta.",
-      "players": "3 hingga 8 pemain menempati kursi, lalu salah satu dari mereka memulai permainan: kursi tetap terisi hingga selesai.",
+      "picks": "Pemain pertama yang duduk memilih waktu pemungutan suara, dari 30 detik hingga 5 menit, dan modal awal setiap pemain: 0, 500, atau 1.000 juta.",
+      "ready": "3 hingga 8 pemain menempati kursi. Permainan dimulai setelah semuanya siap, dan kursi tetap terisi hingga permainan selesai.",
       "title": "Meja"
     },
     "summary": "Aturan Taman Eden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Main lagi",
-      "start": "Mulai permainan"
+      "rematch": "Main lagi"
     },
     "apple": "{apple, select, gold {Emas} silver {Perak} other {Merah}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Apel sedang dibuka…",
       "sealed": "Apel Anda disegel: menunggu {names}.",
       "seats": "{count, plural, other {# pemain duduk}}: permainan dimulai dengan paling sedikit {min} pemain.",
-      "start": "Pilih waktu pemungutan suara dan modal awal, lalu mulai permainan.",
-      "voting": "Menunggu apel dari {names}.",
-      "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
+      "voting": "Menunggu apel dari {names}."
     },
     "tree": {
       "sealed": "Apel tersegel: {count}/{voters}"

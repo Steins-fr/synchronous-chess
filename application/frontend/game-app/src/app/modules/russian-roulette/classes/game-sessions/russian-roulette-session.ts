@@ -1,7 +1,8 @@
 import { computed, Signal, signal } from '@angular/core';
 import { logHandlingFailure } from '@app/helpers/received-message-failure.helper';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
-import { SeatMessage, TableSeats, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
+import { MatchStart, ReadyMessage } from '@app/modules/game-table/classes/match-start';
+import { SeatedPlayer, SeatMessage, TableSeats, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
@@ -18,6 +19,8 @@ import { otherSeat, RouletteSeat, SeatPair, toSeatPair } from '../rules/roulette
 export enum RRGameSessionType {
     /** A participant takes a seat, or leaves its seat */
     SEAT = 'RR_seat',
+    /** A player is ready to play, or withdraws: the game starts once both players are */
+    READY = 'RR_ready',
     /** The player to act puts chips on the table */
     PASS = 'RR_pass',
     /** The player to act fires the next chamber */
@@ -44,6 +47,7 @@ export interface RouletteRematchMessage {
 
 export interface RouletteGamePayloads {
     [RRGameSessionType.SEAT]: SeatMessage;
+    [RRGameSessionType.READY]: ReadyMessage;
     [RRGameSessionType.PASS]: RouletteMoveMessage;
     [RRGameSessionType.SHOOT]: RouletteMoveMessage;
     [RRGameSessionType.TIMEOUT]: RouletteMoveMessage;
@@ -62,6 +66,7 @@ type RouletteMessage = RouletteGameMessage | CylinderMessage;
 // The game and its cylinder share their chain: a shot is ordered with the shares it asks for
 export const rouletteBlockChains: BlockChainRouting<RoulettePayloads> = {
     [RRGameSessionType.SEAT]: BlockChainName.ROULETTE,
+    [RRGameSessionType.READY]: BlockChainName.ROULETTE,
     [RRGameSessionType.PASS]: BlockChainName.ROULETTE,
     [RRGameSessionType.SHOOT]: BlockChainName.ROULETTE,
     [RRGameSessionType.TIMEOUT]: BlockChainName.ROULETTE,
@@ -95,8 +100,8 @@ export interface AwaitedMove {
 const GAME_MOVES: ReadonlySet<string> = new Set<string>([RRGameSessionType.PASS, RRGameSessionType.SHOOT]);
 
 /**
- * The 24-shot Russian roulette in a room. The participants take the seats themselves, final once a player loaded its
- * bullets until the game is over. Then a player starts a new game, or leaves its seat.
+ * The 24-shot Russian roulette in a room. The participants take the seats themselves, final once both players are ready
+ * until the game is over. Then a player clears the table for a new game, or leaves its seat.
  *
  * Every participant applies the messages of the game and of its cylinder in the order of the chain, one after the other:
  * the players load their bullets and turn the cylinder, then shoot or pass in turn, each shot firing the next chamber
@@ -120,21 +125,31 @@ export class RussianRouletteSession {
     /** A move of the local player waits for the chain: it acts once only, a second click sending nothing */
     public readonly sending: Signal<boolean> = this._sending.asReadonly();
 
-    /** The seats of the table, open until a player loads its bullets, and once the game is settled */
+    /** The seats of the table, open until both players are ready, and once the game is settled */
     public readonly tableSeats = new TableSeats(this.room, {
         count: 2,
         types: { seat: RRGameSessionType.SEAT, unseat: RRGameSessionType.UNSEAT },
         open: (): boolean => this.seatsOpen(),
+        releasable: (): boolean => this.seatsOpen() || this._played().unloaded(),
         sending: this.sending,
+    });
+    /** The players ready: the last one starts the game */
+    public readonly matchStart = new MatchStart({
+        localName: this.room.localPlayer.name,
+        defaultSetup: null,
+        open: (): boolean => !this.started(),
+        enough: (): boolean => this.tableSeats.taken().length === 2,
+        awayPlayers: (): ReadonlyArray<string> => this.awayPlayers(),
+        transmitReady: (message: ReadyMessage): void => this.room.transmitMessage(RRGameSessionType.READY, message),
     });
     /** The players of each seat */
     public readonly seats: Signal<SeatPair<string | null>> = computed((): SeatPair<string | null> => toSeatPair(this.tableSeats.seats()));
     /** The seats taken live, out of the history of the room: each one is heard */
     public readonly seatsTaken: Signal<number> = this.tableSeats.seatsTaken;
 
-    /** The cylinder of the game in progress, once both seats are taken */
+    /** The cylinder of the game in progress, once both players are ready */
     public readonly cylinder: Signal<Cylinder | null> = computed((): Cylinder | null => this._played().cylinder());
-    /** A player gave its key: the seats are final until the game is over */
+    /** Both players were ready: the seats are final until the game is over */
     public readonly started: Signal<boolean> = computed((): boolean => this._played().started());
     /** The players of the game, the ones of the seats until it started: the seats may change once it is over */
     public readonly players: Signal<SeatPair<string | null>> = computed((): SeatPair<string | null> =>
@@ -149,7 +164,7 @@ export class RussianRouletteSession {
      */
     public readonly settled: Signal<boolean> = computed((): boolean => this.over() && this.awaited().length === 0);
     /**
-     * The seats are open until a player loads its bullets, and once the game is settled: until then, the player of each
+     * The seats are open until both players are ready, and once the game is settled: until then, the player of each
      * seat is the one the game waits for, or the one claiming its time is over
      */
     public readonly seatsOpen: Signal<boolean> = computed((): boolean => !this.started() || this.settled());
@@ -182,7 +197,7 @@ export class RussianRouletteSession {
     public readonly caughtUp: Observable<void> = this._caughtUp.asObservable();
 
     /**
-     * The moves the game waits for, of one player or both: none before a player loads its bullets, nor once it is checked.
+     * The moves the game waits for, of one player or both: none before both players are ready, nor once it is checked.
      * A game over before its cylinder was spun has no key to disclose
      */
     public readonly awaited: Signal<ReadonlyArray<Readonly<AwaitedMove>>> = computed((): ReadonlyArray<Readonly<AwaitedMove>> => {
@@ -190,7 +205,7 @@ export class RussianRouletteSession {
         const game: RouletteGame = this.game();
         const toAct: RouletteSeat | null = game.toAct();
 
-        if (cylinder === null || !this.started() || this._played().withheld() !== null) {
+        if (cylinder === null || this._played().withheld() !== null) {
             return [];
         }
         if (toAct !== null) {
@@ -209,7 +224,7 @@ export class RussianRouletteSession {
     public readonly myTurn: Signal<boolean> = computed((): boolean =>
         !this._sending() && this.mySeat() !== null && this.game().toAct() === this.mySeat());
 
-    /** Whether the local player may load its bullets: both seats taken, its key not given, the game not lost on time */
+    /** Whether the local player may load its bullets: both players ready, its key not given, the game not lost on time */
     public readonly canLoad: Signal<boolean> = computed((): boolean => {
         const cylinder: Cylinder | null = this.cylinder();
         return !this._sending() && !this.over() && cylinder?.phase() === CylinderPhase.KEYS && cylinder.waitingFor().includes(this.room.localPlayer.name);
@@ -238,6 +253,7 @@ export class RussianRouletteSession {
                     this._caughtUp.next();
                 }
                 await logHandlingFailure(message, this.apply(message));
+                this.matchStart.follow(this.tableSeats.seats());
                 // Once the messages received are applied, as a reloaded page catching up: its cylinders act on the chain
                 if (--this.pending === 0) {
                     this.cylinders.forEach((cylinder: Cylinder) => void cylinder.act());
@@ -309,7 +325,7 @@ export class RussianRouletteSession {
 
     private async apply(message: RouletteMessage): Promise<void> {
         // The move of the local player is in the chain: it may act again
-        if (message.from === this.room.localPlayer.name && message.type !== RRGameSessionType.SEAT) {
+        if (message.from === this.room.localPlayer.name && message.type !== RRGameSessionType.SEAT && message.type !== RRGameSessionType.READY) {
             this._sending.set(false);
         }
 
@@ -320,8 +336,12 @@ export class RussianRouletteSession {
 
         switch (message.type) {
             case RRGameSessionType.SEAT:
-                if (this.tableSeats.onSeat(message)) {
-                    this.prepareCylinder();
+                this.tableSeats.onSeat(message);
+                break;
+            case RRGameSessionType.READY:
+                // The last ready of the players starts the game
+                if (this.matchStart.onReady(message.from, message.payload)) {
+                    this.start();
                 }
                 break;
             case RRGameSessionType.PASS:
@@ -335,43 +355,34 @@ export class RussianRouletteSession {
                 this.onRematch(message);
                 break;
             case RRGameSessionType.UNSEAT:
-                if (this.tableSeats.onUnseat(message)) {
-                    this.prepareCylinder();
-                }
+                this.onUnseat(message);
                 break;
             default:
                 await this.onCylinder(message);
         }
     }
 
+    /** Both players are ready: the game starts with the cylinder of the players of the seats, who load it */
+    private start(): void {
+        const [one, two] = this.tableSeats.seated() as SeatPair<Readonly<SeatedPlayer>>;
+        const { chambers, bullets }: RouletteRules = this.game().rules;
+        const cylinder: Cylinder = new Cylinder(this.room, {
+            id: `${ one.salt }:${ two.salt }:${ this._pastGames().length }`, players: [one.name, two.name], cipher: this.cipher, chambers, bullets,
+        });
+
+        this.cylinders.set(cylinder.id, cylinder);
+        this._played().start(cylinder);
+    }
+
     /**
-     * Before the game started, the cylinder of the players of the seats, a new one when they change: the first key given
-     * makes them final. Once the game is over, the next one gets its cylinder at its start
+     * The seat of a player away is freed, the seats open. Once both players were ready, neither having loaded its bullets
+     * yet, it cancels the start: the players could both leave the table, which would wait for them forever
      */
-    private prepareCylinder(): void {
-        const [one, two] = this.tableSeats.seated();
-
-        if (this.started() || this.over()) {
-            return;
+    private onUnseat(message: AppMessage<RRGameSessionType.UNSEAT, UnseatMessage>): void {
+        if (this.tableSeats.onUnseat(message) && this._played().unloaded()) {
+            this.cylinders.delete((this.cylinder() as Cylinder).id);
+            this._played().cancel();
         }
-
-        const id: string | null = one === null || two === null ? null : `${ one.salt }:${ two.salt }:${ this._pastGames().length }`;
-        const former: Cylinder | null = this.cylinder();
-        if (id === (former?.id ?? null)) {
-            return;
-        }
-
-        if (former !== null) {
-            this.cylinders.delete(former.id);
-        }
-        const rules: RouletteRules = this.game().rules;
-        const cylinder: Cylinder | null = one === null || two === null || id === null
-            ? null
-            : new Cylinder(this.room, { id, players: [one.name, two.name], cipher: this.cipher, chambers: rules.chambers, bullets: rules.bullets });
-        if (cylinder !== null) {
-            this.cylinders.set(cylinder.id, cylinder);
-        }
-        this._played().prepare(cylinder);
     }
 
     private onMove(message: AppMessage<RRGameSessionType.PASS | RRGameSessionType.SHOOT, RouletteMoveMessage>): void {
@@ -429,7 +440,7 @@ export class RussianRouletteSession {
 
     /**
      * A player starts a new game once the former one is settled, over or stopped by a broken cylinder, both seats taken:
-     * the first request starts it, the others name a game started already
+     * the first request clears the table, the others name a game cleared already. It starts once both are ready
      */
     private onRematch(message: AppMessage<RRGameSessionType.REMATCH, RouletteRematchMessage>): void {
         if (this.seatOf(message.from) === null || this.seats().includes(null) || !this.settled() || message.payload.game !== this._pastGames().length + 1) {
@@ -439,7 +450,6 @@ export class RussianRouletteSession {
         this._pastGames.update((games: ReadonlyArray<Readonly<PlayedGame>>) => [...games, this._played()]);
         this._played.set(new PlayedGame(this.options.rules));
         this._step.set(0);
-        this.prepareCylinder();
     }
 
     /** A message of a cylinder, of the game in progress or of a former one still checked */

@@ -17,6 +17,10 @@
     <!-- On the border of the seat: it moves nothing as the asker changes -->
     <span class="badge badge-draw absolute -top-2.5 right-3">{{ t('asks') }}</span>
     }
+    @if (ready()) {
+    <!-- On the border of the seat: it moves nothing as the player gets ready or withdraws -->
+    <span class="ready ready-badge">{{ 'rooms.start.ready' | transloco }}</span>
+    }
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }

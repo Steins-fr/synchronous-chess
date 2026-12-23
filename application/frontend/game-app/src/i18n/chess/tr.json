@@ -6,8 +6,10 @@
     "clock": "{seconds} sn",
     "history": {
       "away": "{color, select, w {Beyaz yokken süre doldu} other {Siyah yokken süre doldu}}",
+      "game": "Oyun {number}, {white} (Beyaz) ve {black} (Siyah):",
       "move": "Tur {turn}{kind, select, intermediate { (ara tur)} other {}} · {color, select, w {Beyaz} other {Siyah}}: {from} → {to}",
       "pass": "Tur {turn}{kind, select, intermediate { (ara tur)} other {}} · {color, select, w {Beyaz pas geçti} other {Siyah pas geçti}}",
+      "past": "Oynanan oyunlar",
       "promotion": "Tur {turn}{kind, select, intermediate { (ara tur)} other {}} · {color, select, w {Beyaz} other {Siyah}}: {square} karesinde {piece, select, q {vezire} r {kaleye} b {file} other {ata}} terfi",
       "title": "Oyunun hamleleri"
     },
@@ -20,6 +22,7 @@
     "pass": "Pas geç",
     "played": "oynadı",
     "promotion": "Terfi",
+    "rematch": "Tekrar oyna",
     "result": {
       "away": "{winner, select, w {Siyah yokken süre doldu: Beyaz kazandı} other {Beyaz yokken süre doldu: Siyah kazandı}}",
       "checkmate": "Şah mat: {winner, select, w {Beyaz kazandı} other {Siyah kazandı}}",
@@ -112,7 +115,7 @@
       "trigger": "<strong>Başlangıç.</strong> Eşzamanlı bir turdan sonra, hareket eden bir taş turdan önce rakibin zaten saldırdığı (ya da koruduğu) bir kareye geldiyse ve bir rakip taş onu kurallara uygun şekilde alabiliyorsa ara tur oynanır."
     },
     "players": {
-      "seatsFreed": "İki oyuncu. Odadaki her katılımcı, ev sahibi de dahil, boş yerler arasından rengini seçer. Yerler ilk hamleyle sabitlenir; diğer katılımcılar izleyicidir. O zamana kadar diğer oyuncu ya da ev sahibi, burada olmayan bir oyuncunun yerini boşaltabilir.",
+      "seatsReady": "İki oyuncu. Odadaki her katılımcı, ev sahibi de dahil, boş yerler arasından rengini seçer, sonra “Hazır” düğmesine tıklar. İki oyuncu da hazır olunca oyun başlar ve yerler sabitlenir; diğer katılımcılar izleyicidir. O zamana kadar diğer oyuncu ya da ev sahibi, burada olmayan bir oyuncunun yerini boşaltabilir. Oyun bitince oyuncular tekrar oynayabilir ya da yerlerinden kalkabilir.",
       "shortTitle": "Oyuncular",
       "simultaneousMoves": "İki oyuncu hamlesini aynı anda, diğerinin hamlesini bilmeden yapar. İkisi de seçimini yaptığında iki hamle açıklanır ve aşağıdaki kurallara göre uygulanır.",
       "title": "Oyuncular ve ilke"

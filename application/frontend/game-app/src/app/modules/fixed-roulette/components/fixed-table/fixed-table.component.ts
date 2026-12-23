@@ -2,7 +2,7 @@ import {
     afterRenderEffect, Component, computed, effect, ElementRef, inject, InjectionToken, input, linkedSignal, OnDestroy, signal, Signal, untracked, viewChild, WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { applyEach, FieldTree, form, min, required, schema, Schema, submit, validate, ValidationError } from '@angular/forms/signals';
+import { applyEach, disabled, FieldTree, form, min, required, schema, Schema, submit, validate, ValidationError } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { otherSeat, SeatPair } from '@app/helpers/seat-pair.helper';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
@@ -10,6 +10,8 @@ import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase
 import { setupTimeOf, setupTimeOptions } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { touchedError } from '@app/modules/form/field-error';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
 import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-stack/chip-stack.component';
@@ -34,7 +36,7 @@ import { FixedRouletteSession, FixedRouletteSessionOptions } from '../../classes
 import {
     FixedRouletteEvent, FixedRouletteEventKind, FixedRouletteGameState, FixedRoulettePhase, FixedRouletteResult, SettledEvent,
 } from '../../classes/rules/fixed-roulette-game-state';
-import { Bets, BetError, betError, FixedRouletteRules, punterMinimum, Side, sideOf, totalOf } from '../../classes/rules/fixed-roulette-rules';
+import { betError, BetError, Bets, FixedRouletteRules, FixedRouletteSetup, punterMinimum, Side, sideOf, totalOf } from '../../classes/rules/fixed-roulette-rules';
 import { netOf, PlacedBets, pocketStakes } from '../../classes/rules/settlement';
 import { betTransfers, ChipPlace, ChipPlaceKind, ChipTransfer, settlementTransfers, voidTransfers } from '../../helpers/chip-transfers.helper';
 import { eventText, GameOverEvent, isGameOver, resultText } from '../../helpers/fixed-texts.helper';
@@ -158,16 +160,16 @@ const isSettled = (event: Readonly<FixedRouletteEvent>): event is Readonly<Settl
 
 /**
  * The table of the Fixed Roulette: the seat of the other player above, the cloth with the bank, the fixed wheel and the
- * bets on each pocket, and the game over last, the seat of the local player below, then what the table waits for and the
- * forms of the croupier and of the punter. Before the match, the player starting it picks the time of the bets. The
- * table holds the private conversations of the room, the match declaring the one of its players
+ * bets on each pocket, and the game over last, the seat of the local player below, then what the table waits for and
+ * the forms of the croupier and of the punter. Before the match, the first player seated picks the time of the bets.
+ * The table holds the private conversations of the room, the match declaring the one of its players
  */
 @Component({
     selector: 'app-fixed-table',
     templateUrl: './fixed-table.component.html',
     styleUrl: './fixed-table.component.scss',
     imports: [
-        ChipFlightsComponent, ChipStackComponent, ChoiceFieldComponent, FixedSeatComponent, FixedWheelComponent, MatButtonModule, SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
+        ChipFlightsComponent, ChipStackComponent, ChoiceFieldComponent, FixedSeatComponent, FixedWheelComponent, MatButtonModule, MatchSetupComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
     ],
     host: { class: 'block max-w-[1100px] mx-auto px-4' },
 })
@@ -196,12 +198,14 @@ export class FixedTableComponent implements OnDestroy {
 
     protected readonly game: Signal<FixedRouletteGameState | null> = computed((): FixedRouletteGameState | null => this.session().game());
 
-    /** The time of the bets the local player picks before starting the match */
-    private readonly setupModel: WritableSignal<Readonly<{ betTime: string }>> = linkedSignal({
-        source: this.session,
-        computation: (session: FixedRouletteSession) => ({ betTime: String(session.rules.defaultBetTime) }),
+    /** The settings of the match, as the choice fields hold them: the first player seated picks them, the others read them */
+    private readonly setupModel: WritableSignal<Readonly<{ betTime: string }>> = linkedSignal(() => {
+        const setup: Readonly<FixedRouletteSetup> = this.session().matchStart.shownSetup();
+        return { betTime: String(setup.betTime) };
     });
-    protected readonly setupForm = form(this.setupModel, { name: 'fixed-setup' });
+    protected readonly setupForm = form(this.setupModel, (path) => {
+        disabled(path, { when: () => !this.session().matchStart.canPick() });
+    }, { name: 'fixed-setup' });
     protected readonly betTimes: Signal<ReadonlyArray<Readonly<ChoiceOption>>> = computed((): ReadonlyArray<Readonly<ChoiceOption>> =>
         setupTimeOptions(this.session().rules.betTimes));
 
@@ -513,8 +517,10 @@ export class FixedTableComponent implements OnDestroy {
         this.conversations().destroy();
     }
 
-    protected start(): void {
-        void submit(this.setupForm, { action: () => Promise.resolve(this.session().start({ betTime: Number(this.setupModel().betTime) })) });
+    /** The first player seated picked a setting: every page shows it */
+    protected configure(): void {
+        const { betTime } = this.setupModel();
+        this.session().configure({ betTime: Number(betTime) });
     }
 
     protected place(): void {
@@ -584,11 +590,9 @@ export class FixedTableComponent implements OnDestroy {
         const seated: number = session.tableSeats.taken().length;
 
         if (seated < session.rules.seats) {
-            return { key: key(marker('table.status.seats', undefined, 'fixed')), params: { count: seated } };
+            return { key: key(marker('table.status.seated', undefined, 'fixed')), params: { count: seated } };
         }
-        return session.canStart()
-            ? { key: key(marker('table.status.start', undefined, 'fixed')) }
-            : { key: key(marker('table.status.waitingStart', undefined, 'fixed')) };
+        return startText(session.matchStart);
     }
 
     private phaseStatus(game: FixedRouletteGameState): TranslatableText {

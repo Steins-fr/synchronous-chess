@@ -1,11 +1,13 @@
 import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { form, submit } from '@angular/forms/signals';
+import { disabled, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
 import { setupTimeOf, setupTimeOptions, signed, SignedAmount } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
@@ -22,7 +24,7 @@ import { EdenPayloads } from '../../classes/game-sessions/eden-messages';
 import { EdenSession, EdenSessionOptions } from '../../classes/game-sessions/eden-session';
 import { AppleOutcome, CastApple, RoundGain } from '../../classes/rules/apple-count';
 import { EdenEvent, EdenEventKind, EdenGameState, EdenPhase, MissedReason } from '../../classes/rules/eden-game-state';
-import { Apple } from '../../classes/rules/eden-rules';
+import { Apple, EdenSetup } from '../../classes/rules/eden-rules';
 import { EdenResult, EdenStanding } from '../../classes/rules/standings';
 import { appleReveal, AppleReveal } from '../../helpers/apple-reveal';
 import { countsOf, countText, CountedEvent, eventText, lastCounted } from '../../helpers/eden-texts.helper';
@@ -104,18 +106,18 @@ const applesOf = ({ votes }: Readonly<CountedEvent>): RoundApples => {
 };
 
 /**
- * The table of the Garden of Eden: the rounds and their apples, then the garden, its tree bearing the apples sealed over
- * the baskets of the last round, the actions of the local player, the seats and their balances, the standings at the end.
- * The apples counted hold the table: they fall in their baskets, then the verdict is read. The game is on its next round
- * meanwhile: the table tells the one of the count, from its events. Before the game, the player starting it picks the
- * time of a vote and the starting money
+ * The table of the Garden of Eden: the rounds and their apples, then the garden, its tree bearing the apples sealed
+ * over the baskets of the last round, the actions of the local player, the seats and their balances, the standings at
+ * the end. The apples counted hold the table: they fall in their baskets, then the verdict is read. The game is on its
+ * next round meanwhile: the table tells the one of the count, from its events. Before the game, the first player seated
+ * picks the time of a vote and the starting money
  */
 @Component({
     selector: 'app-eden-table',
     templateUrl: './eden-table.component.html',
     styleUrl: './eden-table.component.scss',
     imports: [
-        ChoiceFieldComponent, EdenAppleComponent, EdenBasketComponent, EdenGainsComponent, EdenRoundsComponent, EdenSeatComponent, EdenTreeComponent, MatButtonModule,
+        ChoiceFieldComponent, EdenAppleComponent, EdenBasketComponent, EdenGainsComponent, EdenRoundsComponent, EdenSeatComponent, EdenTreeComponent, MatButtonModule, MatchSetupComponent,
         SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
@@ -143,12 +145,14 @@ export class EdenTableComponent implements OnDestroy {
     /** The table holds the game back while the apples are revealed: no form, no clock, no seat to take, no end of the game */
     protected readonly busy: Signal<boolean> = computed((): boolean => this.reveal.count() !== null);
 
-    /** The time of a vote and the starting money the local player picks before starting the game */
-    private readonly setupModel: WritableSignal<Readonly<{ voteTime: string; startMoney: string }>> = linkedSignal({
-        source: this.session,
-        computation: (session: EdenSession) => ({ voteTime: String(session.rules.defaultVoteTime), startMoney: String(session.rules.defaultStartMoney) }),
+    /** The settings of the game, as the choice fields hold them: the first player seated picks them, the others read them */
+    private readonly setupModel: WritableSignal<Readonly<{ voteTime: string; startMoney: string }>> = linkedSignal(() => {
+        const setup: Readonly<EdenSetup> = this.session().matchStart.shownSetup();
+        return { voteTime: String(setup.voteTime), startMoney: String(setup.startMoney) };
     });
-    protected readonly setupForm = form(this.setupModel, { name: 'eden-setup' });
+    protected readonly setupForm = form(this.setupModel, (path) => {
+        disabled(path, { when: () => !this.session().matchStart.canPick() });
+    }, { name: 'eden-setup' });
     protected readonly voteTimes: Signal<ReadonlyArray<Readonly<ChoiceOption>>> = computed((): ReadonlyArray<Readonly<ChoiceOption>> =>
         setupTimeOptions(this.session().rules.voteTimes));
     protected readonly startMoneys: Signal<ReadonlyArray<Readonly<ChoiceOption>>> = computed((): ReadonlyArray<Readonly<ChoiceOption>> =>
@@ -393,13 +397,10 @@ export class EdenTableComponent implements OnDestroy {
         this.session().destroy();
     }
 
-    protected start(): void {
-        void submit(this.setupForm, {
-            action: () => {
-                const { voteTime, startMoney } = this.setupModel();
-                return Promise.resolve(this.session().start({ voteTime: Number(voteTime), startMoney: Number(startMoney) }));
-            },
-        });
+    /** The first player seated picked a setting: every page shows it */
+    protected configure(): void {
+        const { voteTime, startMoney } = this.setupModel();
+        this.session().configure({ voteTime: Number(voteTime), startMoney: Number(startMoney) });
     }
 
     /** The local player seals the apple it picked: its button waits for one */
@@ -474,9 +475,7 @@ export class EdenTableComponent implements OnDestroy {
         if (seated < session.rules.minPlayers) {
             return { key: this.key(marker('table.status.seats', undefined, 'eden')), params: { count: seated, min: session.rules.minPlayers } };
         }
-        return session.canStart()
-            ? { key: this.key(marker('table.status.start', undefined, 'eden')) }
-            : { key: this.key(marker('table.status.waitingStart', undefined, 'eden')), params: { count: seated } };
+        return startText(session.matchStart);
     }
 
     /**

@@ -6,8 +6,10 @@
     "clock": "{seconds} s",
     "history": {
       "away": "{color, select, w {Temps écoulé en l'absence des blancs} other {Temps écoulé en l'absence des noirs}}",
+      "game": "Partie {number}, {white} (blancs) et {black} (noirs) :",
       "move": "Tour {turn}{kind, select, intermediate { (intermédiaire)} other {}} · {color, select, w {Blancs} other {Noirs}} : {from} → {to}",
       "pass": "Tour {turn}{kind, select, intermediate { (intermédiaire)} other {}} · {color, select, w {Les blancs passent} other {Les noirs passent}}",
+      "past": "Parties jouées",
       "promotion": "Tour {turn}{kind, select, intermediate { (intermédiaire)} other {}} · {color, select, w {Blancs} other {Noirs}} : promotion en {piece, select, q {dame} r {tour} b {fou} other {cavalier}} sur {square}",
       "title": "Coups de la partie"
     },
@@ -20,6 +22,7 @@
     "pass": "Passer",
     "played": "a joué",
     "promotion": "Promotion",
+    "rematch": "Rejouer",
     "result": {
       "away": "{winner, select, w {Temps écoulé en l'absence des noirs : victoire des blancs} other {Temps écoulé en l'absence des blancs : victoire des noirs}}",
       "checkmate": "Échec et mat : {winner, select, w {victoire des blancs} other {victoire des noirs}}",
@@ -112,7 +115,7 @@
       "trigger": "<strong>Déclenchement.</strong> Après un tour synchrone, un tour intermédiaire a lieu si une pièce qui a bougé est arrivée sur une case déjà attaquée (ou protégée) par l'adversaire avant le tour, et qu'une pièce adverse peut légalement la capturer."
     },
     "players": {
-      "seatsFreed": "Deux joueurs. Chaque participant de la salle, l'hôte compris, choisit sa couleur parmi les places libres. Les places sont fixées dès le premier coup joué ; les autres participants sont spectateurs. D'ici là, l'autre joueur ou l'hôte peut libérer la place d'un joueur absent.",
+      "seatsReady": "Deux joueurs. Chaque participant de la salle, l'hôte compris, choisit sa couleur parmi les places libres, puis clique sur Prêt. La partie commence et les places sont fixées dès que les deux joueurs sont prêts ; les autres participants sont spectateurs. D'ici là, l'autre joueur ou l'hôte peut libérer la place d'un joueur absent. Une fois la partie terminée, les joueurs peuvent rejouer, ou quitter leur place.",
       "shortTitle": "Joueurs",
       "simultaneousMoves": "Les deux joueurs jouent leur coup simultanément, chacun sans connaître le coup de l'autre. Lorsque les deux joueurs ont fait leur choix, les deux coups sont révélés et appliqués selon les règles ci-dessous.",
       "title": "Joueurs et principe"

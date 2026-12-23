@@ -63,8 +63,8 @@
       "turns": "Negara-negara menyelundup bergiliran, sama banyak, hingga jumlah ronde yang dipilih: pada 3 lawan 3, beberapa pemain menyelundup sekali lebih banyak daripada yang lain."
     },
     "setup": {
-      "players": "Meja memiliki 8 kursi, 4 untuk negara Utara dan 4 untuk negara Selatan. Pertandingan dimulai setelah kedua negara memiliki jumlah pemain yang sama, dari 1 lawan 1 hingga 4 lawan 4: peserta lain menjadi penonton.",
-      "settings": "Pemain yang memulai pertandingan memilih variannya, klasik atau Demam emas, waktu pabean, 1, 2, atau 5 menit, dan jumlah ronde, 10, 20, atau 30: kursi tetap terisi sampai selesai.",
+      "countries": "Meja memiliki 8 kursi, 4 untuk negara Utara dan 4 untuk negara Selatan. Pertandingan dimulai setelah kedua negara memiliki jumlah pemain yang sama, dari 1 lawan 1 hingga 4 lawan 4, dan semuanya siap: peserta lain menjadi penonton.",
+      "picks": "Pemain pertama yang duduk memilih varian, klasik atau Demam emas, waktu pabean, 1, 2, atau 5 menit, dan jumlah ronde, 10, 20, atau 30: kursi tetap terisi sampai selesai.",
       "title": "Meja"
     },
     "summary": "Aturan penyelundupan",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Main lagi",
-      "start": "Mulai permainan"
+      "rematch": "Main lagi"
     },
     "call": {
       "check": "Periksa",
@@ -182,9 +181,7 @@
       "packing": "{name} mengisi koper…",
       "revealing": "Koper dibuka…",
       "sealing": "Koper Anda tersegel: pabean dibuka…",
-      "seats": "Negara Utara: {north}, Negara Selatan: {south}. Pertandingan butuh jumlah pemain yang sama di tiap negara, paling sedikit {min}.",
-      "start": "Pilih varian, pabean, dan ronde, lalu mulai.",
-      "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
+      "seats": "Negara Utara: {north}, Negara Selatan: {south}. Pertandingan butuh jumlah pemain yang sama di tiap negara, paling sedikit {min}."
     },
     "team": {
       "atms": "ATM: {amount, plural, other {# juta}}",

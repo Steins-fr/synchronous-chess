@@ -40,6 +40,20 @@ describe('ContrabandSeatComponent', () => {
         expect(host().querySelector('app-contraband-money')).toBeNull();
     });
 
+    test('should show its player ready for the match, until it withdraws', async () => {
+        // When
+        await show({ name: 'bob', ready: true });
+
+        // Then
+        expect(host().querySelector('.ready')?.textContent).toEqual('Ready');
+
+        // When
+        await show({ ready: false });
+
+        // Then
+        expect(host().querySelector('.ready')).toBeNull();
+    });
+
     test('should show its player, its part in the game and its money', async () => {
         // When
         await show({ seat: 1, team: Team.NORTH, name: 'bob', awaited: true, absent: true, role: CustomsRole.SMUGGLER, atm: 260, account: 112.5 });

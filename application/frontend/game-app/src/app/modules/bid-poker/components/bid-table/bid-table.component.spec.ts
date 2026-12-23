@@ -9,6 +9,7 @@ import { PageVisibilityService } from '@app/services/page-visibility/page-visibi
 import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { getReady } from '@testing/match-start';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { stakeFieldInput } from '@testing/text-field.helper';
@@ -51,6 +52,10 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         buttons(root).find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label);
     const of = (name: string): BidPokerSession => others.get(name) as BidPokerSession;
     const session = (): BidPokerSession => TestHelper.cast<{ session(): BidPokerSession }>(fixture.componentInstance).session();
+    /** The button of the local player ready, none for a spectator */
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The seats whose player shows ready */
+    const readySeats = (): ReadonlyArray<string> => Array.from(element().querySelectorAll('app-bid-seat:has(.ready)'), (seat: Element) => seat.id);
     const history = (): ReadonlyArray<string> => fixture.componentInstance.history().map(translated);
 
     async function until(check: () => boolean): Promise<void> {
@@ -90,12 +95,21 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await table();
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => status() === 'Start the game once every player is seated.');
+        await until(() => status() === 'Click Ready when you want to start.');
+    }
+
+    /** Every seated player gets ready, once every page shows the same table: the game starts */
+    async function allReady(): Promise<void> {
+        const sessions: ReadonlyArray<BidPokerSession> = [session(), ...others.values()];
+        await eventually(() => sessions.forEach((page: BidPokerSession) =>
+            expect([page.started(), page.pastGames().length, page.players()]).toEqual([false, session().pastGames().length, session().players()])));
+        getReady(sessions);
+        await until(() => session().started());
     }
 
     async function started(): Promise<void> {
         await seated();
-        await click('Start the game');
+        await allReady();
         await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
     }
 
@@ -159,7 +173,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         vi.restoreAllMocks();
     });
 
-    test('should show the seats before the game, and start it once 4 players are seated', async () => {
+    test('should show the seats before the game, and start it with the last player ready, 4 seated at least', async () => {
         // Given
         await table();
 
@@ -167,25 +181,36 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         expect(element().querySelectorAll('app-bid-seat')).toHaveLength(8);
         expect(status()).toEqual('0 players seated: the game starts with 4 at least.');
         expect(TestHelper.cast<{ myCoins(): number }>(fixture.componentInstance).myCoins()).toEqual(0);
+        expect([element().querySelector('#ready-count'), readyButton()]).toEqual([null, null]);
 
         // When
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         of('bob').takeSeat(1);
         of('carol').takeSeat(2);
         of('dave').takeSeat(3);
-        await until(() => status() === 'Start the game once every player is seated.');
+        await until(() => status() === 'Click Ready when you want to start.');
 
-        // Then the other players wait for one of them to start
-        expect(of('bob').canStart()).toBe(true);
+        // Then no player is ready
         expect(TestHelper.cast<{ myCoins(): number }>(fixture.componentInstance).myCoins()).toEqual(0);
         expect(text('#seat-1')).toContain('bob');
         expect(text('#seat-0')).toContain('Leave');
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 0/4', []]);
+        expect([readyButton()?.disabled, readyButton()?.getAttribute('aria-pressed')]).toEqual([false, 'false']);
+
+        // When the others are
+        getReady(others.values());
+
+        // Then the game waits for Alice
+        await until(() => text('#ready-count') === 'Ready: 3/4');
+        expect(readySeats()).toEqual(['seat-1', 'seat-2', 'seat-3']);
+        expect([status(), session().started()]).toEqual(['Click Ready when you want to start.', false]);
 
         // When
-        await click('Start the game');
+        readyButton()?.click();
 
         // Then
         await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
+        expect([element().querySelector('#setup'), readyButton(), readySeats()]).toEqual([null, null, []]);
         expect(text('#session')).toEqual('Dealing session');
         expect(text('#bank')).toEqual('Bank: 0 coins');
         expect(element().querySelectorAll('#catalogue app-bid-lot')).toHaveLength(3);
@@ -206,24 +231,54 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         expect(text('#seat-5')).toContain('alice');
     });
 
-    test('should tell the players seated wait for one of them to start', async () => {
+    test('should tell a spectator the players ready, and the ones the game waits for', async () => {
         // Given
         await table();
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index));
         of('eve').takeSeat(3);
 
         // Then
-        await until(() => status() === '4 players seated: waiting for one of them to start.');
+        await until(() => status() === 'Waiting for bob, carol, dave, eve to be ready.');
         expect(text('section > div')).toContain('1 spectator');
+        expect([text('#ready-count'), readyButton()]).toEqual(['Ready: 0/4', null]);
+
+        // When
+        of('carol').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, dave, eve to be ready.');
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 1/4', ['seat-1']]);
+    });
+
+    test('should tell the players the local player ready waits for, who withdraws with a second click', async () => {
+        // Given
+        await seated();
+
+        // When
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count'), readySeats()]).toEqual(['true', 'Ready: 1/4', ['seat-0']]);
+        expect(of('bob').matchStart.ready()).toEqual(['alice']);
+
+        // When
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === 'Click Ready when you want to start.');
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count'), readySeats()]).toEqual(['false', 'Ready: 0/4', []]);
     });
 
     test('should tell the players drawing the deck', async () => {
         // Given
         await seated();
+        of('dave').matchStart.toggle();
+        await until(() => text('#ready-count') === 'Ready: 1/4');
         hub.hold('dave');
 
         // When
-        await click('Start the game');
+        await allReady();
 
         // Then
         await until(() => status() === 'The players shuffle the deck: waiting for dave.');
@@ -353,7 +408,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await click('Play again');
 
         // Then
-        await until(() => status() === 'Start the game once every player is seated.');
+        await until(() => status() === 'Click Ready when you want to start.');
         expect(fixture.componentInstance.pastResults().map(pastLine)).toEqual([expect.stringMatching(/^Game 1: (bob|carol) first, 2 pigs: alice, dave$/)]);
     });
 
@@ -506,8 +561,8 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         rooms.set('frank', room);
         others.set('frank', new BidPokerSession(room, { rules: LIGHT }));
         [...OTHERS, 'frank'].forEach((name: string, seat: number) => of(name).takeSeat(seat));
-        await until(() => status() === '4 players seated: waiting for one of them to start.');
-        of('bob').start();
+        await until(() => status() === 'Waiting for bob, carol, dave, frank to be ready.');
+        await allReady();
         await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave, frank.');
 
         // When Bob, Carol and Dave buy the lots
@@ -529,6 +584,11 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // When
         hub.leave(rooms.get('bob') as Room<BidPokerPayloads>);
         await until(() => button('Free the seat', element().querySelector('#seat-1') as HTMLElement) !== undefined);
+
+        // Then nobody gets ready against a player away
+        expect([status(), readyButton()?.disabled]).toEqual(['Waiting for bob to come back, or for the seat to be freed.', true]);
+
+        // When
         await click('Free the seat');
 
         // Then
@@ -549,8 +609,8 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         // When
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => status() === 'Start the game once every player is seated.');
-        await click('Start the game');
+        await until(() => status() === 'Click Ready when you want to start.');
+        await allReady();
         await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
 
         // Then
@@ -664,7 +724,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         [...OTHERS, 'eve'].forEach((name: string, index: number) => of(name).takeSeat(index + 1));
         await until(() => session().tableSeats.taken().length === 5);
-        await click('Start the game');
+        await allReady();
         await until(() => status() === 'Bid on lot A, sealed: 0 for no bid.');
 
         // Then
@@ -1064,7 +1124,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             };
             const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-3', 'seat-0'];
             const play = async (): Promise<void> => {
-                of('bob').start();
+                await allReady();
                 await until(() => status() === 'Lot A on auction: waiting for bob, carol, dave, frank.');
                 await unsold();
                 await elapse(HELD.unsold);
@@ -1096,7 +1156,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             of('bob').rematch();
 
             // Then
-            await until(() => status() === '4 players seated: waiting for one of them to start.');
+            await until(() => status() === 'Waiting for bob, carol, dave, frank to be ready.');
             expect(timer.running).toBeNull();
         });
     });

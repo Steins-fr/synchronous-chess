@@ -5,6 +5,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { BidEventKind, BidPokerGame, BidPokerPhase, MissedReason } from '../rules/bid-poker-game';
@@ -56,12 +57,24 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
         await settled((session: BidPokerSession) => session.players().length === PLAYERS.length);
     }
 
-    /** The players seated, Alice starts the game: every page draws the same catalogue */
+    /** The players seated get ready: every page draws the same catalogue */
     async function started(tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
         await seated(tampers);
-        await of('alice').start();
+        getReady(sessions.values());
         await settled((session: BidPokerSession) => session.game() !== null);
     }
+
+    /** The players seated get ready, Dave first: the draw waits for his commitment, held */
+    async function waitingForDave(): Promise<void> {
+        of('dave').matchStart.toggle();
+        await settled((session: BidPokerSession) => session.matchStart.ready().includes('dave'));
+        hub.hold('dave');
+        getReady(sessions.values());
+        await settled((session: BidPokerSession) => session.awaited().length === 1);
+    }
+
+    /** The messages sent are applied on every page */
+    const applied = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve));
 
     /** Each player bids its amount on the lot, none for undefined, then every page applies the result of the lot */
     async function auction(amounts: ReadonlyArray<number | undefined>): Promise<void> {
@@ -112,38 +125,43 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
     });
 
     describe('the start', () => {
-        test('should let a seated player start once 4 players are seated, every page drawing the same catalogue', async () => {
+        test('should start the game with the last ready, once 4 players are seated, every page drawing the same catalogue', async () => {
             // Given
             PLAYERS.forEach((name: string) => page(name));
             page('eve');
             PLAYERS.slice(0, 3).forEach((name: string, seat: number) => of(name).takeSeat(seat * 2));
             await settled((session: BidPokerSession) => session.players().length === 3);
 
-            // Then nobody starts, bids nor discards
-            expect([of('alice').canStart(), of('alice').myBid(), of('alice').myDiscards(), of('eve').awaited()]).toEqual([false, null, null, []]);
-            await of('alice').start();
+            // When every player seated is ready
+            getReady(sessions.values());
+            await settled((session: BidPokerSession) => session.matchStart.ready().length === 3);
+
+            // Then they are too few: nobody bids nor discards
+            expect([of('alice').started(), of('alice').myBid(), of('alice').myDiscards(), of('eve').awaited()]).toEqual([false, null, null, []]);
             await of('alice').bid(1);
             await of('alice').discard([]);
-            expect(hub.delivered).toHaveLength(3);
+            expect(hub.delivered).toHaveLength(6);
 
-            // When
+            // When Dave arrives, Eve telling herself ready without a seat
             of('dave').takeSeat(7);
             await settled((session: BidPokerSession) => session.players().length === 4);
+            of('eve').matchStart.toggle();
+            await applied();
 
-            // Then
-            expect([of('alice').canStart(), of('eve').canStart()]).toEqual([true, false]);
+            // Then the game waits for him
             expect(of('eve').players()).toEqual(PLAYERS);
+            expect([of('eve').matchStart.ready(), of('eve').matchStart.waitingFor()]).toEqual([['alice', 'bob', 'carol'], ['dave']]);
             expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch()]).toEqual([false, true, false]);
 
             // When
-            await of('alice').start();
+            of('dave').matchStart.toggle();
 
             // Then the seats close at once, the players draw the deck
             await settled((session: BidPokerSession) => session.started());
             expect([of('bob').seatsOpen(), of('bob').inMatch(), of('eve').inMatch()]).toEqual([false, true, false]);
             await settled((session: BidPokerSession) => session.game() !== null);
-            // The start, then the commitment and the part of each player
-            expect(messagesOf(BPGameSessionType.DRAW)).toHaveLength(9);
+            // The commitment and the part of each player: nobody sends the start
+            expect(messagesOf(BPGameSessionType.DRAW)).toHaveLength(8);
             const lots: unknown = gameOf('eve').lots();
             sessions.forEach((session: BidPokerSession) => expect(session.game()?.lots()).toEqual(lots));
             expect(gameOf('eve').lots().map(({ cards }) => cards.length)).toEqual([5, 5, 5]);
@@ -166,11 +184,9 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
         test('should wait for the random parts of the players while drawing the deck', async () => {
             // Given
             await seated();
-            hub.hold('dave');
 
             // When
-            await of('alice').start();
-            await settled((session: BidPokerSession) => session.awaited().length === 1);
+            await waitingForDave();
 
             // Then
             expect([of('eve').awaited(), of('eve').step(), of('eve').phaseTime()]).toEqual([['dave'], 0, LIGHT.drawTime]);
@@ -185,9 +201,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
         test('should wait for a random part its page lost, its storage blocked', async () => {
             // Given
             await seated();
-            hub.hold('dave');
-            await of('alice').start();
-            await settled((session: BidPokerSession) => session.awaited().length === 1);
+            await waitingForDave();
             const getItem = Storage.prototype.getItem;
             vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string): string | null {
                 if (key.endsWith(':dave')) {
@@ -205,21 +219,20 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             expect(of('eve').game()).toBeNull();
         });
 
-        test('should ignore a start naming other players than the seated ones, or fewer than 4', async () => {
+        test('should ignore a part of the draw before the start, of another game or of a spectator', async () => {
             // Given
             await seated();
+            const draw = { game: 0, attempt: 0, commitment: 'c'.repeat(64) };
 
             // When
-            hub.send({ from: 'alice', type: BPGameSessionType.DRAW, payload: { game: 0, attempt: 0, players: ['alice', 'bob', 'carol'], commitment: 'c'.repeat(64) } });
-            hub.send({ from: 'alice', type: BPGameSessionType.DRAW, payload: { game: 0, attempt: 0, commitment: 'c'.repeat(64) } });
-            hub.send({ from: 'eve', type: BPGameSessionType.DRAW, payload: { game: 0, attempt: 0, players: PLAYERS, commitment: 'c'.repeat(64) } });
-            hub.send({ from: 'alice', type: BPGameSessionType.DRAW, payload: { game: 1, attempt: 0, players: PLAYERS, commitment: 'c'.repeat(64) } });
-            await of('alice').start();
+            hub.send({ from: 'alice', type: BPGameSessionType.DRAW, payload: draw });
+            getReady(sessions.values());
+            hub.send({ from: 'alice', type: BPGameSessionType.DRAW, payload: { ...draw, game: 1 } });
+            hub.send({ from: 'eve', type: BPGameSessionType.DRAW, payload: draw });
             await settled((session: BidPokerSession) => session.game() !== null);
 
             // Then
-            expect(of('eve').players()).toEqual(PLAYERS);
-            expect(of('alice').canStart()).toBe(false);
+            expect([of('eve').players(), hub.reports]).toEqual([PLAYERS, []]);
         });
 
         test('should report a malformed commitment of the draw, and a random part not matching its commitment', async () => {
@@ -230,7 +243,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             });
 
             // When
-            await of('alice').start();
+            getReady(sessions.values());
             hub.send({ from: 'carol', type: BPGameSessionType.DRAW, payload: { game: 0, attempt: 0, commitment: 'malformed' } });
             await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_REVEAL } bob`));
 
@@ -521,9 +534,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             // Given
             await seated();
             rooms.forEach((room: Room<BidPokerPayloads>) => vi.spyOn(room, 'sequencedAt').mockReturnValue(undefined));
-            hub.hold('dave');
-            await of('alice').start();
-            await settled((session: BidPokerSession) => session.awaited().length === 1);
+            await waitingForDave();
 
             // When
             claim('alice', 0);
@@ -554,9 +565,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             // Given
             hub.time = 0;
             await seated();
-            hub.hold('dave');
-            await of('alice').start();
-            await settled((session: BidPokerSession) => session.awaited().length === 1);
+            await waitingForDave();
 
             // When
             claim('alice', LIGHT.drawTime * 1000);
@@ -564,7 +573,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             // Then
             await settled((session: BidPokerSession) => !session.started());
             expect(of('eve').tableSeats.seats()).toEqual(['alice', 'bob', 'carol', null, null, null, null, null]);
-            expect(of('eve').played().attempt).toEqual(1);
+            expect([of('eve').played().attempt, of('eve').matchStart.ready()]).toEqual([1, []]);
             // The draw over, the part of Alice leaves her tab
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
 
@@ -572,9 +581,12 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
             hub.release();
             of('eve').takeSeat(3);
             await settled((session: BidPokerSession) => session.players().includes('eve'));
-            await of('bob').start();
+            getReady(['alice', 'bob', 'carol'].map(of));
+            await settled((session: BidPokerSession) => session.matchStart.ready().length === 3);
 
-            // Then
+            // Then every player has to be ready again
+            expect(of('alice').started()).toBe(false);
+            of('eve').matchStart.toggle();
             await settled((session: BidPokerSession) => session.game() !== null);
             expect(of('alice').players()).toEqual(['alice', 'bob', 'carol', 'eve']);
         });
@@ -636,7 +648,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
 
         // When
         hub.replay(rooms.get('bob') as Room<BidPokerPayloads>, messagesOf(BPGameSessionType.COMMIT, 'bob'));
-        await new Promise((resolve) => setTimeout(resolve));
+        await applied();
 
         // Then
         expect(sealed).not.toEqual('{}');
@@ -665,7 +677,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
         // When Bob bids in the next game, then reloads the page, its history caught up in two parts: the first game over
         ['eve', 'bob', 'carol'].forEach((name: string) => of(name).rematch());
         await settled((session: BidPokerSession) => session.pastGames().length === 1);
-        of('dave').start();
+        getReady(sessions.values());
         await settled((session: BidPokerSession) => session.game() !== null);
         await of('bob').bid(42);
         await settled((session: BidPokerSession) => session.game()?.committed().length === 1);
@@ -712,16 +724,39 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
         // Then
         await settled((session: BidPokerSession) => session.pastGames().length === 1);
         expect([of('eve').started(), of('eve').played().index, of('eve').pastGames()[0].result()?.pigs]).toEqual([false, 1, 1]);
-        expect([of('alice').canStart(), of('bob').myBid(), of('alice').myDiscards()]).toEqual([true, null, null]);
+        expect([of('alice').matchStart.ready(), of('bob').myBid(), of('alice').myDiscards()]).toEqual([[], null, null]);
 
         // When
-        of('dave').start();
+        getReady(sessions.values());
         await settled((session: BidPokerSession) => session.game() !== null);
         await auction([0, 3, 0, 0]);
 
         // Then
         expect(gameOf('eve').events()[0]).toMatchObject({ kind: BidEventKind.SOLD, winner: 1, price: 3 });
         expect(hub.reports).toEqual([]);
+    });
+
+    test('should ignore the players ready once the game is over, until a new one opens', async () => {
+        // Given
+        await started();
+        await played();
+        const over: BidPokerGame = gameOf('eve');
+
+        // When
+        getReady(sessions.values());
+        await applied();
+
+        // Then the game over stays
+        sessions.forEach((session: BidPokerSession) => expect([session.over(), session.pastGames(), session.matchStart.ready()]).toEqual([true, [], []]));
+        expect(of('eve').game()).toBe(over);
+        expect(hub.reports).toEqual([]);
+
+        // When
+        of('bob').rematch();
+        await settled((session: BidPokerSession) => session.pastGames().length === 1);
+
+        // Then the new game waits for every player
+        expect([of('eve').started(), of('eve').matchStart.waitingFor()]).toEqual([false, PLAYERS]);
     });
 
     test('should let the players seated once the game is over start a new one', async () => {
@@ -760,9 +795,7 @@ describe('BidPokerSession', { timeout: 30_000 }, () => {
     test('should commit again to the random part of the draw it stored, its page reloaded before its commitment came back', async () => {
         // Given
         await seated();
-        hub.hold('dave');
-        of('alice').start();
-        await settled((session: BidPokerSession) => session.awaited().length === 1);
+        await waitingForDave();
 
         // When Dave reloads the page, his commitment still waiting for the chain
         of('dave').destroy();

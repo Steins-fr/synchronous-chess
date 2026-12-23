@@ -1,16 +1,21 @@
 import { CommitRevealTypes, DrawMessage, GameRound, RematchMessage, TimeoutMessage } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
+import { ReadyMessage } from '@app/modules/game-table/classes/match-start';
 import { SeatMessage, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
-import { Bets } from '../rules/fixed-roulette-rules';
+import { Bets, FixedRouletteSetup } from '../rules/fixed-roulette-rules';
 
 export enum FRGameSessionType {
     /** A participant takes a seat, or leaves its seat */
     SEAT = 'FR_seat',
     /** A player frees the seat of another one, away while the seats are open */
     UNSEAT = 'FR_unseat',
-    /** A player starts the match with its setup, or commits to its random part of the draw of the match, or reveals it */
+    /** The first player seated picks the settings of the match */
+    SETUP = 'FR_setup',
+    /** A player is ready to play, or withdraws: the match starts once every seated player is */
+    READY = 'FR_ready',
+    /** A player commits to its random part of the draw of the match, or reveals it */
     DRAW = 'FR_draw',
     /** The croupier commits to the pocket of the ball, and bets */
     COMMIT = 'FR_commit',
@@ -28,15 +33,6 @@ export enum FRGameSessionType {
 export interface RoundKey {
     /** The index of the game in the match */
     round: number;
-}
-
-/**
- * The start of the match, with the setup of its player, a commitment of a player to its random part, or a random part
- * revealed
- */
-export interface FixedRouletteDrawMessage extends DrawMessage {
-    /** The seconds of the croupier's and the punter's bets */
-    betTime?: number;
 }
 
 /** The ball sealed and the bets of the croupier, public, in one message: the punter reads them, never the ball */
@@ -59,6 +55,8 @@ export interface FixedRouletteRevealMessage extends GameRound, RoundKey {
 export const FIXED_ROULETTE_TYPES = {
     seat: FRGameSessionType.SEAT,
     unseat: FRGameSessionType.UNSEAT,
+    setup: FRGameSessionType.SETUP,
+    ready: FRGameSessionType.READY,
     draw: FRGameSessionType.DRAW,
     timeout: FRGameSessionType.TIMEOUT,
     rematch: FRGameSessionType.REMATCH,
@@ -67,7 +65,9 @@ export const FIXED_ROULETTE_TYPES = {
 export interface FixedRoulettePayloads {
     [FRGameSessionType.SEAT]: SeatMessage;
     [FRGameSessionType.UNSEAT]: UnseatMessage;
-    [FRGameSessionType.DRAW]: FixedRouletteDrawMessage;
+    [FRGameSessionType.SETUP]: FixedRouletteSetup;
+    [FRGameSessionType.READY]: ReadyMessage;
+    [FRGameSessionType.DRAW]: DrawMessage;
     [FRGameSessionType.COMMIT]: FixedRouletteCommitMessage;
     [FRGameSessionType.BET]: FixedRouletteBetMessage;
     [FRGameSessionType.REVEAL]: FixedRouletteRevealMessage;
@@ -82,6 +82,8 @@ export type FixedRouletteMessage = {
 export const fixedRouletteBlockChains: BlockChainRouting<FixedRoulettePayloads> = {
     [FRGameSessionType.SEAT]: BlockChainName.FIXED_ROULETTE,
     [FRGameSessionType.UNSEAT]: BlockChainName.FIXED_ROULETTE,
+    [FRGameSessionType.SETUP]: BlockChainName.FIXED_ROULETTE,
+    [FRGameSessionType.READY]: BlockChainName.FIXED_ROULETTE,
     [FRGameSessionType.DRAW]: BlockChainName.FIXED_ROULETTE,
     [FRGameSessionType.COMMIT]: BlockChainName.FIXED_ROULETTE,
     [FRGameSessionType.BET]: BlockChainName.FIXED_ROULETTE,

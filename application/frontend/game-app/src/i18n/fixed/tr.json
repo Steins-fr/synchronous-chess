@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Her oyuncu 500 fişle başlar. Maç 10 raunt sürer ve oyuncular her rauntta rollerini değiştirir: ilk krupiye kurayla belirlenir, sonra her oyuncu 5 kez krupiye olur.",
-      "players": "2 oyuncu yerleri alır, diğer katılımcılar izler. Oyunculardan biri maçı başlatır ve 30 saniyeden 5 dakikaya kadar bahis süresini seçer: yerler maç bitene kadar dolu kalır.",
+      "ready": "2 oyuncu yerleri alır, diğer katılımcılar izler. İlk oturan, 30 saniyeden 5 dakikaya kadar bahis süresini seçer ve maç ikisi de hazır olunca başlar: yerler maç bitene kadar dolu kalır.",
       "title": "Masa"
     },
     "summary": "Sabit ruletin kuralları",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Tekrar oyna",
-      "start": "Maçı başlat"
+      "rematch": "Tekrar oyna"
     },
     "bank": "Banka: {chips, plural, one {# fiş} other {# fiş}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} topu yerleştiriyor ve bahis yapıyor…",
       "revealing": "Top açılıyor…",
       "sealed": "Topunuz mühürlendi: sırada {name} bahis yapacak…",
-      "seats": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: maç iki yer de dolunca başlar.",
-      "start": "Bahis süresini seçin, ardından maçı başlatın.",
-      "waitingStart": "İki oyuncu da oturdu: içlerinden birinin maçı başlatması bekleniyor."
+      "seated": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: maç için iki oyuncu gerekir."
     }
   },
   "wheel": {

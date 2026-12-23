@@ -192,6 +192,15 @@
       "show": "Pokaż otwarte pokoje",
       "title": "Otwarte pokoje"
     },
+    "start": {
+      "agree": "{name} wybiera ustawienia: kliknij Gotowy, jeśli ci odpowiadają.",
+      "away": "Czekamy na powrót: {names}, albo na zwolnienie miejsca.",
+      "count": "Gotowi: {ready}/{count}",
+      "pick": "Wybierz ustawienia, a potem kliknij Gotowy.",
+      "prompt": "Kliknij Gotowy, gdy chcesz zacząć.",
+      "ready": "Gotowy",
+      "waiting": "Czekamy, aż wszyscy będą gotowi: {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

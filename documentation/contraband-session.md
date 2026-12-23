@@ -52,12 +52,13 @@ The code lives in `application/frontend/game-app/src/app/modules/contraband`.
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A game of the room committing then revealing its moves: its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `PlayedContrabandGame` | `classes/game-sessions/played-contraband-game.ts` | A match of the room, a `PlayedCommitRevealGame` knowing its countries |
 | `ContrabandSession` | `classes/game-sessions/contraband-session.ts` | The matches of the room, built on `CommitRevealSession`: the countries, the setup, the trunks committed then revealed, the calls, the conversations of the match |
-| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
+| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the settings and the players ready, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
 | `heldReveal` | `modules/commit-reveal/helpers` | The result holding the table while it is revealed step by step, then read: what the page told already, the step shown and its timer, a page hidden or asking for no motion. The game gives its steps and their times |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed no player chose alone, and the pairs every page draws alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the smugglers, and the trunk of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
+| `MatchStart`, `MatchSetupComponent`, `startText` | `modules/game-table` | The start shared by every game (see [Settings and start](minority-game-session.md#settings-and-start)): the settings of the first player seated, and the players ready |
 | `PrivateConversations` | `modules/private-conversations/classes` | The private conversations of the room, for its life: the table declares the ones of the match into it |
 | `ContrabandTableComponent` | `components/contraband-table` | Shows the session, turns the clicks into seats, a setup, trunks and calls, runs the clock of each phase, holds the table while a trunk is revealed, flies its money, declares the conversations |
 | `ContrabandTrunkComponent` | `components/contraband-trunk` | The trunk on the cloth, a cash case seen from above, decorative: open and filled by its smuggler, shut, opening once called, open on its banknotes (a bundle for 10 million) or its bar. The call, given as its content, lies on its lid, then on its lining |
@@ -68,10 +69,10 @@ The code lives in `application/frontend/game-app/src/app/modules/contraband`.
 ## Rules
 
 - 8 seats: the seats 0 to 3 are of the **Northern country**, the seats 4 to 7 of the **Southern country**. The match
-  starts once both countries hold as many players, one at least: from 1 against 1 up to 4 against 4. The other
-  participants are spectators.
-- The player starting the match picks its **variant**, Classic or Gold Rush, the **time of the customs**, 1, 2 or 5
-  minutes (2 by default), and its **number of games**, 10, 20 or 30 (10 by default).
+  starts once both countries hold as many players, one at least, and every one of them is ready: from 1 against 1 up to
+  4 against 4. The other participants are spectators.
+- The first player seated picks the **variant**, Classic or Gold Rush (Classic by default), the **time of the customs**,
+  1, 2 or 5 minutes (2 by default), and the **number of games**, 10, 20 or 30 (10 by default).
 - **The money**, in millions. Each player starts with 300 in an ATM of its country, and 100 on an account in a third
   country; it owes 400 at the end. Only the money of the third country counts: a smuggler packs its trunk from its
   ATM, and the money smuggled or seized reaches an account.
@@ -100,13 +101,15 @@ The code lives in `application/frontend/game-app/src/app/modules/contraband`.
 
 ## The setup and the pairs
 
-1. A seated player starts the match with `CB_draw` naming the seated players, in the order of the seats, the number of
-   players of the North (`north`), and the setup. A setup the rules do not offer is reported (`invalidMessage`); a
-   start naming other players or other countries, a seat changed meanwhile, or countries of different sizes is void.
-   The players, their countries and the setup are then final: the players of the North are the first `north` ones.
+1. The first player seated picks the setup with `CB_setup`, and the match starts once every seated player is ready
+   (`CB_ready`), as many in each country: see [Settings and start](minority-game-session.md#settings-and-start), shared
+   by every game. A player changing country withdraws every ready, as any seat left; countries of different sizes start
+   nothing, even with every player ready. The players, in the order of the seats, their countries and the setup are then
+   final: the players of the North are the first `north` ones, counted on the seats by every page.
 2. The players draw a seed (`FairDraw`), as for the Minority Game: each one commits to a random part, then reveals it
-   once every player committed; the seed is the SHA-256 of the parts in the order of the seats. The context of the
-   draw is the id of the match, made of the salts of the players, the index of the match in the room and its attempt.
+   once every player committed (`CB_draw`); the seed is the SHA-256 of the parts in the order of the seats. The context
+   of the draw is the id of the match, made of the salts of the players, the index of the match in the room and its
+   attempt.
 3. The pairs of every game are drawn from the seed (`drawSchedule`), before the next message applies, alike on every
    page, a page catching up included. For each rotation `r`, the South players are shuffled
    (`SeededRandom`, labelled `seed:pairing:r`): then, for each North player `k` in its order, North `k` smuggles across
@@ -176,7 +179,7 @@ them in the panel of the room. The page routes the messages of the chat, of the 
 
 ```mermaid
 flowchart LR
-    Seats -->|setup| Draw["Draw of the seed, the pairs"] --> Packing["Packing: the smuggler seals its trunk"]
+    Seats -->|every player ready| Draw["Draw of the seed, the pairs"] --> Packing["Packing: the smuggler seals its trunk"]
     Packing --> Customs["Customs: the inspector calls"] --> Revealing["Reveal: the money moves"]
     Packing -->|smuggler late| Next{"Next game?"}
     Revealing --> Next
@@ -224,8 +227,8 @@ third among 3 players, is rounded to the hundredth, as its balance.
 ## A new match
 
 Once the match is over, a seated player clicks `Play again`: the match joins the former ones of the room (in the
-history, `Match 1: The Northern country wins by 150 million`), the seats stay open, and a seated player starts the next
-one with a setup of its own, the players free to change country. The new match has its own commitments, its own seals and
+history, `Match 1: The Northern country wins by 150 million`), the seats stay open, and the settings and `Ready` come
+back, the settings kept, the players free to change country. The new match has its own commitments, its own seals and
 its own conversations.
 
 ## The clock of a phase
@@ -241,7 +244,8 @@ chain counts, a claim naming a step past is void.
   close a phase early. Its page waits again for 5 seconds, then claims again.
 - The players late are **absent** (the seat shows `Late`): a phase waiting for them away gives no more time, until they
   act again.
-- The draw timing out frees the seats of its late players and opens the seats again, for a new attempt.
+- The draw timing out frees the seats of its late players and opens the seats again, for a new attempt: the match
+  starts again once every seated player is ready, both countries of the same size.
 
 ## Reloading the page
 
@@ -258,7 +262,8 @@ in IndexedDB.
 |---|---|---|---|
 | `CB_seat` | `{ seat, salt }` / `{ seat: null }` | a participant | the seats open |
 | `CB_unseat` | `{ seat, name }` | another seated player, the host | a player away, the seats open |
-| `CB_draw` | `{ game, attempt, players, north, variant, customsTime, games }` | a seated player | the start, both countries of the same size |
+| `CB_setup` | `{ variant, customsTime, games }` | the first player seated | a setting picked, before the match |
+| `CB_ready` | `{ ready, revision }` | a seated player | ready, or withdrawing, before the match |
 | `CB_draw` | `{ game, attempt, commitment }`, then `{ game, attempt, part }` | each player, by its page | the draw |
 | `CB_commit` | `{ game, attempt, crossing, commitment }` | the smuggler | its trunk packed |
 | `CB_call` | `{ game, attempt, crossing, call }`: `{ kind: 'pass' }`, `{ kind: 'doubt', amount }` or `{ kind: 'check' }` | the inspector | the customs open |
@@ -270,8 +275,9 @@ The private conversations send their `PV_key` and `PV_message` through the `priv
 
 | Message | Ignored | `invalidMessage` | `illegalMove` | `invalidReveal` |
 |---|---|---|---|---|
-| The start | another match, a match started, other players or countries, countries of different sizes | a setup out of the options | | |
-| The draw | | a commitment malformed | | a part not matching its commitment |
+| `CB_setup` | another participant than the first player seated, a match started | a setup out of the options | | |
+| `CB_ready` | a spectator, a match started, another revision of the seats and the settings | | | |
+| `CB_draw` | another match, before the start, a spectator, the pairs drawn | a commitment malformed | | a part not matching its commitment |
 | `CB_commit` | a spectator, another game, a second commitment | a commitment malformed | another player than the smuggler | |
 | `CB_call` | another game, out of the customs | a call the variant does not offer (the inspector still awaited) | another player than the inspector | |
 | `CB_reveal` | not awaited | | a trunk out of the rules (seized) | a trunk not matching its commitment (seized) |
@@ -280,10 +286,10 @@ The private conversations send their `PV_key` and `PV_message` through the `priv
 ## Interface
 
 - What the match is at (`#crossing`, `Game 3 of 10`; `#variant`, `Classic · customs of 2 min`), the status line
-  (`<output>`, the `status` role) and the clock of the phase (`#clock`); the customs of the game, on the cloth (`#customs`);
-  the setup of the next match (`#setup`: the variant, the time of the customs and the games as radio buttons, then `Start
-  the game`); the countries (`#team-north`, `#team-south`) and their seats (`#seat-0` to `#seat-7`); the standings
-  (`#standings`, the balance first) once the match is over.
+  (`<output>`, the `status` role) and the clock of the phase (`#clock`); the customs of the game, on the cloth
+  (`#customs`); the setup of the next match (`#setup`: the variant, the time of the customs and the games as radio
+  buttons, then `Ready` and the count of the players ready); the countries (`#team-north`, `#team-south`) and their
+  seats (`#seat-0` to `#seat-7`); the standings (`#standings`, the balance first) once the match is over.
 - The cloth holds the players of the game (`#smuggler`, `#inspector`), the one of the country of the local player on the
   right whoever smuggles, replaced by the result once the match is over (`#winners`, a win, a loss or a tie for the local
   player); the trunk and its text (`#trunk`, `Packing…`, then `Sealed`, then what it held), the call stamped on it
@@ -293,8 +299,8 @@ The private conversations send their `PV_key` and `PV_message` through the `priv
   `Doubt (millions)` and `Doubt`, or `Check`; its trunk sealed; `Play again`. An amount is typed, stepped by 10, or picked
   by a click among 25, 50, 75 and 100, up to the most the trunk holds. A line above tells why an amount is refused
   (`.form-error`), else what the call costs (`Up to 30 million: you seize it. Empty, or more: you pay 15 million.`). Each
-  game starts with untouched forms. No choice of a bluff is put forward: only `Pack the trunk`, `Start the game` and `Play
-  again` pulse.
+  game starts with untouched forms. No choice of a bluff is put forward: only `Pack the trunk`, `Ready` and `Play again`
+  pulse.
 - Each country has its color (`--app-country-north`, `--app-country-south`), on its seats and on its players at the
   customs.
 - The table lays itself out by its own width (container queries), not the one of the window: the panel of the room
@@ -339,6 +345,7 @@ A trunk settled holds the table for 3 seconds (`TRUNK_REVEAL`), on every page:
 - **A player away** makes each phase it is awaited in last its time: the customs of 5 minutes of a player gone last 5
   minutes each, its trunks never packed and its calls passed.
 - **Nobody replaces a player**: a player gone for good stays in the match until it is over.
+- **A player never ready** blocks the start (see the [limits of the start](minority-game-session.md#limits)).
 - **4 against 4** leaves no seat to a spectator: the room holds 8 participants, the WebRTC mesh of a phone.
 - **The clock** of a page starts again when it is reloaded, and a frozen page (a phone in the background) claims
   nothing.
@@ -358,10 +365,10 @@ A trunk settled holds the table for 3 seconds (`TRUNK_REVEAL`), on every page:
   standings (the thirds of 3 against 3, the totals summing to 0, a tie), and the match (the phases and the steps, the
   moves ignored or illegal, each player late, the absent players, an ATM emptied, full matches of both variants).
 - The session: `contraband-session.spec.ts`, a `RoomHub` of 2 against 2 and a spectator, with matches of 4 games: the
-  start and its refusals, the draw, the same pairs on a page joining late, a full match of each variant, no page reading
-  a trunk before the call (the spectator, the inspector, the sequencer), every cheat, a trunk withheld, each player late,
-  an early claim void, the draw timing out, a reload in each phase, a new match with a player changing country, the
-  conversations declared.
+  settings, the players ready and their refusals, the draw, the same pairs on a page joining late, a full match of each
+  variant, no page reading a trunk before the call (the spectator, the inspector, the sequencer), every cheat, a trunk
+  withheld, each player late, an early claim void, the draw timing out, a reload in each phase, a new match with a
+  player changing country, the conversations declared.
 - The table: `contraband-table.component.spec.ts`, the pairs fixed (`SeededRandom` stubbed), the clock on fake timers: the
   statuses, the forms, full matches of both variants, a tie, the money flown, the sounds, the conversations declared.
   Its trunks open at once (`TRUNK_REVEAL` at 0), but in the specs of the reveal, which run its two timers themselves. The

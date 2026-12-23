@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Chaque joueur charge 3 balles dans les chambres de son choix, en secret : une chambre peut contenir une balle de chaque joueur.",
+      "ready": "La partie commence dès que les deux joueurs sont prêts : ils chargent alors le barillet.",
       "spin": "Puis chaque joueur fait tourner le barillet à son tour : personne ne sait quelle chambre vient ensuite, mais les balles de chaque joueur gardent leur espacement. Un tirage au sort désigne qui joue en premier.",
       "title": "Le barillet"
     },

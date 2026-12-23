@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -35,22 +36,26 @@ async function seated(room: TestRoom): Promise<RoomParticipant[]> {
     return [alice, bob, carol];
 }
 
-/** Bob, on the second seat, deals the first hand: each player reads its cards, at the bottom of its table */
+/** Both players get ready, which deals the first hand: each one reads its cards, at the bottom of its table */
 async function deal(alice: RoomParticipant, bob: RoomParticipant): Promise<void> {
-    await expect(table(alice).getByRole('status')).toHaveText('bob to deal.');
-    await table(bob).getByRole('button', { name: 'Deal' }).click();
+    await expect(table(alice).getByRole('status')).toHaveText('Click Ready when you want to start.');
+    await startMatch([alice, bob]);
     await expect(table(alice).getByRole('status')).toHaveText('Your turn.');
     await expect.poll(() => cardsOf(alice, 1)).not.toContain('Face-down card');
     await expect(table(bob).getByRole('status')).toHaveText('alice to speak.');
 }
 
 /**
- * Alice and Bob bet all their chips, then keep their hands: the showdown ends the match, unless the hands are equal and
+ * Alice and Bob get ready, then bet all their chips and keep their hands: the showdown ends the match, unless the hands are equal and
  * split the pot, Carol watching. Then they play the next hand the same way
  */
 async function allIn(alice: RoomParticipant, bob: RoomParticipant, carol: RoomParticipant, index: number = 0): Promise<void> {
     const [dealer, first] = index % 2 === 0 ? [bob, alice] : [alice, bob];
-    await table(dealer).getByRole('button', { name: 'Deal' }).click();
+    if (index === 0) {
+        await startMatch([alice, bob]);
+    } else {
+        await table(dealer).getByRole('button', { name: 'Deal' }).click();
+    }
     await table(first).getByRole('button', { name: 'Max' }).click();
     await table(first).getByRole('button', { name: 'Bet 145' }).click();
     await table(dealer).getByRole('button', { name: 'Call 145' }).click();
@@ -153,17 +158,17 @@ test.describe('Seventeen poker', () => {
         await carol.openHistory();
         await expect(carol.historyLines()).toHaveText('Hand 1: bob folds, alice takes the pot of 10.');
 
-        // Bob lost his seat: Carol takes it, Alice starts a new match, the decks of the first one waiting for his keys
+        // Bob lost his seat: Carol takes it, Alice clears the table for a new match, the decks of the first one waiting for his keys
         await table(carol).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
         await table(alice).getByRole('button', { name: 'Play again' }).click();
-        await expect(table(alice).getByRole('status')).toHaveText('carol to deal.');
+        await expect(table(alice).getByRole('status')).toHaveText('Click Ready when you want to start.');
         await alice.openHistory();
         await expect(alice.pastLines()).toHaveText(/Match 1: bob was away when the time ran out: alice wins the match\.\s+Checking every deck…/);
-        await table(carol).getByRole('button', { name: 'Deal' }).click();
+        await startMatch([alice, carol]);
         await expect(table(alice).getByRole('status')).toHaveText('Your turn.');
     });
 
-    test('deals the next hand once the time of the dealer is over, the first hand waiting for Deal', SLOW, async ({ poker }) => {
+    test('deals the next hand once the time of the dealer is over, the first hand dealt as both are ready', SLOW, async ({ poker }) => {
         // A deal of 45 seconds
         test.setTimeout(120_000);
         const [alice, bob, carol] = await seated(poker);
@@ -204,21 +209,21 @@ test.describe('Seventeen poker', () => {
         await expect(table(carol).locator('.badge-win')).toHaveText(/(alice|bob) wins the match with 300 chips\./);
         await expect(table(carol).getByText('Every deck was fair.')).toBeVisible();
 
-        // Alice leaves her seat, Carol takes it and starts a new match
+        // Alice leaves her seat, Carol takes it and clears the table for a new match
         await table(alice).getByRole('button', { name: 'Leave the seat' }).click();
         await table(carol).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
         await expect(table(alice).locator('#seat-bottom')).toContainText('carol');
         await table(carol).getByRole('button', { name: 'Play again' }).click();
 
-        await expect(table(alice).getByRole('status')).toHaveText('bob to deal.');
+        await expect(table(alice).getByRole('status')).toHaveText('Waiting for bob, carol to be ready.');
         await expect(table(alice).locator('.badge-win')).toHaveCount(0);
         await expect(table(alice).locator('#seat-bottom')).toContainText('150 chips');
         await expect(table(alice).locator('#seat-top')).toContainText('150 chips');
         await alice.openHistory();
         await expect(alice.pastLines()).toHaveText(/Match 1: (alice|bob) wins the match with 300 chips\./);
 
-        // Bob deals the first hand of the new match, Carol speaking first
-        await table(bob).getByRole('button', { name: 'Deal' }).click();
+        // The first hand of the new match, Carol speaking first
+        await startMatch([bob, carol]);
         await expect(table(carol).getByRole('status')).toHaveText('Your turn.');
         await expect.poll(() => cardsOf(carol, 1)).not.toContain('Face-down card');
         await expect(table(alice).getByText('Hand 1 of 10')).toBeVisible();
@@ -261,7 +266,7 @@ test.describe('Seventeen poker', () => {
         await table(carol).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
         await expect(table(alice).locator('#seat-top')).toContainText('carol');
         await table(alice).locator('#seat-bottom').getByRole('button', { name: 'Sit here' }).click();
-        await expect(table(carol).getByRole('status')).toHaveText('alice to deal.');
+        await expect(table(carol).getByRole('status')).toHaveText('Click Ready when you want to start.');
         expect(await movedElements(alice.page)).toEqual([]);
     });
 });

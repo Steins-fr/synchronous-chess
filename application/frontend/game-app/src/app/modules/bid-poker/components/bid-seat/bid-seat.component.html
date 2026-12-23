@@ -11,6 +11,10 @@
         <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
         }
     </span>
+    @if (ready()) {
+    <!-- On the border of the seat: it moves nothing as the player gets ready or withdraws -->
+    <span class="ready ready-badge">{{ 'rooms.start.ready' | transloco }}</span>
+    }
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }

@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Cada jogador carrega 3 balas nas câmaras que escolher, em segredo: uma câmara pode ter uma bala de cada jogador.",
+      "ready": "A partida começa quando os dois jogadores estão prontos: então eles carregam o tambor.",
       "spin": "Depois cada jogador gira o tambor na sua vez: ninguém sabe qual câmara vem a seguir, mas as balas de cada jogador mantêm seu espaçamento. Um sorteio decide quem joga primeiro.",
       "title": "O tambor"
     },

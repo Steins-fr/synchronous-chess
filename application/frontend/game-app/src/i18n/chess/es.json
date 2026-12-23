@@ -6,8 +6,10 @@
     "clock": "{seconds} s",
     "history": {
       "away": "{color, select, w {Se acabó el tiempo en ausencia de las blancas} other {Se acabó el tiempo en ausencia de las negras}}",
+      "game": "Partida {number}, {white} (blancas) y {black} (negras):",
       "move": "Turno {turn}{kind, select, intermediate { (intermedio)} other {}} · {color, select, w {Blancas} other {Negras}}: {from} → {to}",
       "pass": "Turno {turn}{kind, select, intermediate { (intermedio)} other {}} · {color, select, w {Las blancas pasan} other {Las negras pasan}}",
+      "past": "Partidas jugadas",
       "promotion": "Turno {turn}{kind, select, intermediate { (intermedio)} other {}} · {color, select, w {Las blancas coronan} other {Las negras coronan}} en {square}: {piece, select, q {dama} r {torre} b {alfil} other {caballo}}",
       "title": "Jugadas de la partida"
     },
@@ -20,6 +22,7 @@
     "pass": "Pasar",
     "played": "ha jugado",
     "promotion": "Coronación",
+    "rematch": "Jugar otra vez",
     "result": {
       "away": "{winner, select, w {Se acabó el tiempo en ausencia de las negras: ganan las blancas} other {Se acabó el tiempo en ausencia de las blancas: ganan las negras}}",
       "checkmate": "Jaque mate: {winner, select, w {ganan las blancas} other {ganan las negras}}",
@@ -112,7 +115,7 @@
       "trigger": "<strong>Inicio.</strong> Tras un turno sincronizado, hay un turno intermedio si una pieza que se ha movido ha llegado a una casilla ya atacada (o protegida) por el rival antes del turno, y una pieza rival puede capturarla legalmente."
     },
     "players": {
-      "seatsFreed": "Dos jugadores. Cada participante de la sala, incluido el anfitrión, elige su color entre los puestos libres. Los puestos quedan fijados desde la primera jugada; los demás participantes son espectadores. Hasta entonces, el otro jugador o el anfitrión puede liberar el puesto de un jugador ausente.",
+      "seatsReady": "Dos jugadores. Cada participante de la sala, incluido el anfitrión, elige su color entre los puestos libres y pulsa «Listo». La partida empieza y los puestos quedan fijados cuando los dos jugadores están listos; los demás participantes son espectadores. Hasta entonces, el otro jugador o el anfitrión puede liberar el puesto de un jugador ausente. Terminada la partida, los jugadores pueden jugar otra vez o dejar su puesto.",
       "shortTitle": "Jugadores",
       "simultaneousMoves": "Los dos jugadores juegan su jugada a la vez, cada uno sin conocer la del otro. Cuando ambos han elegido, las dos jugadas se revelan y se aplican según las reglas siguientes.",
       "title": "Jugadores y principio"

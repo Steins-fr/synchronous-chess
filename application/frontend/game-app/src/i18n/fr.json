@@ -192,6 +192,15 @@
       "show": "Afficher les salles ouvertes",
       "title": "Salles ouvertes"
     },
+    "start": {
+      "agree": "{name} choisit les réglages : cliquez sur Prêt s'ils vous conviennent.",
+      "away": "En attente du retour de {names}, ou que la place soit libérée.",
+      "count": "Prêts : {ready}/{count}",
+      "pick": "Choisissez les réglages, puis cliquez sur Prêt.",
+      "prompt": "Cliquez sur Prêt quand vous voulez commencer.",
+      "ready": "Prêt",
+      "waiting": "En attente que tout le monde soit prêt : {names}."
+    },
     "table": {
       "clock": "{minutes}:{seconds}",
       "minutes": "{count} min",

@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Ogni giocatore inizia con 300 monete e ne deve 100 alla fine della partita.",
-      "players": "Da 4 a 8 giocatori prendono posto, poi uno di loro avvia la partita: i posti restano occupati fino alla sua fine.",
+      "ready": "Da 4 a 8 giocatori prendono posto. La partita inizia quando tutti sono pronti, e i posti restano occupati fino alla sua fine.",
       "title": "Il tavolo"
     },
     "summary": "Regole del poker all'asta",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Gioca ancora",
-      "start": "Avvia la partita"
+      "rematch": "Gioca ancora"
     },
     "bank": "Banco: {coins, plural, one {# moneta} other {# monete}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "La partita è finita.",
       "revealing": "Le offerte sul lotto {letter} vengono rivelate…",
       "sealed": "Sigillato: in attesa di {names}.",
-      "seats": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: la partita inizia con almeno {min}.",
-      "start": "Avvia la partita quando tutti i giocatori sono seduti.",
-      "waitingStart": "{count, plural, one {# giocatore seduto: in attesa che avvii la partita.} other {# giocatori seduti: in attesa che uno di loro avvii la partita.}}"
+      "seats": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: la partita inizia con almeno {min}."
     }
   }
 }

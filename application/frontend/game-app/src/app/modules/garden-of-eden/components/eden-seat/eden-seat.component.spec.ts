@@ -41,6 +41,20 @@ describe('EdenSeatComponent', () => {
         expect(take).toHaveBeenCalledOnce();
     });
 
+    test('should tell its player is ready for the next game', async () => {
+        // When
+        await show({ name: 'bob' });
+
+        // Then
+        expect(host().querySelector('.ready')).toBeNull();
+
+        // When
+        await show({ ready: true });
+
+        // Then
+        expect(host().querySelector('.ready')?.textContent).toEqual('Ready');
+    });
+
     test('should show its player, its balance, what the last round gave it and its margin over the loss of paradise', async () => {
         // When
         await show({

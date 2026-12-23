@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Her oyuncu 300 jetonla başlar ve oyunun sonunda 100 jeton borçludur.",
-      "players": "4 ila 8 oyuncu yerlere oturur, ardından içlerinden biri oyunu başlatır: yerler oyun bitene kadar dolu kalır.",
+      "ready": "4 ila 8 oyuncu yerlere oturur. Oyun herkes hazır olunca başlar ve yerler oyun bitene kadar dolu kalır.",
       "title": "Masa"
     },
     "summary": "Açık artırma pokerinin kuralları",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Tekrar oyna",
-      "start": "Oyunu başlat"
+      "rematch": "Tekrar oyna"
     },
     "bank": "Banka: {coins, plural, one {# jeton} other {# jeton}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "Oyun bitti.",
       "revealing": "Lot {letter} teklifleri açılıyor…",
       "sealed": "Kapalı olarak verildi, beklenenler: {names}.",
-      "seats": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: oyun en az {min} oyuncuyla başlar.",
-      "start": "Her oyuncu oturunca oyunu başlatın.",
-      "waitingStart": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: içlerinden birinin başlatması bekleniyor."
+      "seats": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: oyun en az {min} oyuncuyla başlar."
     }
   }
 }

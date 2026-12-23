@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Cada jogador começa com 500 fichas. A partida dura 10 rodadas, e os jogadores trocam de papel a cada rodada: o primeiro crupiê é sorteado, depois cada jogador é o crupiê 5 vezes.",
-      "players": "2 jogadores ocupam os lugares, os outros participantes assistem. Um dos jogadores inicia a partida e escolhe o tempo das apostas, de 30 segundos a 5 minutos: os lugares ficam ocupados até o fim.",
+      "ready": "2 jogadores ocupam os lugares, os outros participantes assistem. O primeiro a se sentar escolhe o tempo das apostas, de 30 segundos a 5 minutos, e a partida começa quando os dois estão prontos: os lugares ficam ocupados até o fim.",
       "title": "A mesa"
     },
     "summary": "Regras da roleta fixa",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jogar de novo",
-      "start": "Iniciar a partida"
+      "rematch": "Jogar de novo"
     },
     "bank": "Banca: {chips, plural, one {# ficha} other {# fichas}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} coloca a bola e aposta…",
       "revealing": "A bola é revelada…",
       "sealed": "Sua bola está selada: {name} aposta em seguida…",
-      "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa quando os dois lugares estiverem ocupados.",
-      "start": "Escolha o tempo das apostas, depois inicie a partida.",
-      "waitingStart": "Os dois jogadores estão sentados: aguardando que um deles inicie a partida."
+      "seated": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida precisa de dois jogadores."
     }
   },
   "wheel": {

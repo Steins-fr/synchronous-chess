@@ -12,6 +12,7 @@ import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motio
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { getReady } from '@testing/match-start';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption, stakeFieldInput } from '@testing/text-field.helper';
@@ -21,7 +22,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CBGameSessionType, ContrabandPayloads } from '../../classes/game-sessions/contraband-messages';
 import { ContrabandSession } from '../../classes/game-sessions/contraband-session';
 import { ContrabandGameState, ContrabandPhase } from '../../classes/rules/contraband-game-state';
-import { Call, CallKind, CONTRABAND_RULES, ContrabandRules, ContrabandVariant } from '../../classes/rules/contraband-rules';
+import { Call, CallKind, CONTRABAND_RULES, ContrabandRules, ContrabandSetup, ContrabandVariant } from '../../classes/rules/contraband-rules';
 import { TRUNK_REVEAL, TrunkReveal } from '../contraband-trunk/contraband-trunk.component';
 import { CONTRABAND_SESSION_OPTIONS, ContrabandTableComponent } from './contraband-table.component';
 
@@ -37,6 +38,8 @@ const AT_ONCE: TrunkReveal = { opening: 0, stay: 0 };
 const HELD: TrunkReveal = { opening: 1500, stay: 1400 };
 const PASS: Call = { kind: CallKind.PASS };
 const CHECK: Call = { kind: CallKind.CHECK };
+/** What the first player seated reads once the countries hold as many players */
+const PICK: string = 'Pick the settings, then click Ready.';
 /** The time of the chain past any phase: a claim then counts */
 const LATER: number = 1_000_000;
 
@@ -56,6 +59,10 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
     const buttons = (root: ParentNode = element()): HTMLButtonElement[] => Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     const button = (label: string, root?: ParentNode): HTMLButtonElement | undefined =>
         buttons(root).find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label);
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The seats showing their player ready */
+    const readySeats = (): string[] => Array.from(element().querySelectorAll('app-contraband-seat'))
+        .filter((candidate: Element) => candidate.querySelector('.ready')?.textContent?.trim() === 'Ready').map((candidate: Element) => candidate.id);
     const of = (name: string): ContrabandSession => others.get(name) as ContrabandSession;
     const session = (): ContrabandSession => TestHelper.cast<{ session(): ContrabandSession }>(fixture.componentInstance).session();
     const phase = (): ContrabandPhase | undefined => session().game()?.phase();
@@ -112,17 +119,31 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await table(rules);
         await click('Sit here', seat(0));
         OTHERS.forEach(([name, index]: [string, number]) => of(name).takeSeat(index));
-        await until(() => status() === 'Pick the variant, the customs and the games, then start.');
+        await until(() => status() === PICK);
     }
 
-    /** Alice starts the match with the options picked: she smuggles first, Carol inspects */
+    async function clickReady(): Promise<void> {
+        (readyButton() as HTMLButtonElement).click();
+        await fixture.whenStable();
+    }
+
+    /** Every player seated but Alice is ready, the settings she picked shown on their pages */
+    async function othersReady(): Promise<void> {
+        await until(() => session().matchStart.canToggle());
+        await eventually(() => others.forEach((other: ContrabandSession) => expect(other.matchStart.setup()).toEqual(session().matchStart.setup())));
+        getReady(others.values());
+        await until(() => session().matchStart.waitingFor().join() === 'alice');
+    }
+
+    /** Alice picks the options, then every player is ready, Alice the last one: she smuggles first, Carol inspects */
     async function started(picked: ReadonlyArray<[string, string]> = [], rules?: ContrabandRules): Promise<void> {
         await seated(rules);
         for (const [label, option] of picked) {
             choiceFieldOption(element(), label, option).click();
             await fixture.whenStable();
         }
-        await click('Start the game');
+        await othersReady();
+        await clickReady();
         await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
     }
 
@@ -159,9 +180,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         vi.restoreAllMocks();
     });
 
-    test('should show both countries before the match, and start it once they hold as many players, with the setup picked', async () => {
+    test('should show both countries before the match, and start it once they hold as many players, all ready, with the settings picked', async () => {
         // Given
-        await table();
+        await table({ ...LIGHT, gameCounts: [4, 6] });
 
         // Then the North below for a spectator, the first free seat being of the North
         expect(element().querySelectorAll('app-contraband-seat')).toHaveLength(8);
@@ -169,6 +190,10 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(text('#team-north h2')).toEqual('Northern country');
         expect(status()).toEqual('Northern country: 0, Southern country: 0. The match needs as many players in each, 1 at least.');
         expect(element().querySelector('#crossing')).toBeNull();
+        // The settings by default, read only
+        expect([choiceFieldOption(element(), 'Variant', 'Classic').getAttribute('aria-checked'), choiceFieldOption(element(), 'Variant', 'Gold Rush').disabled])
+            .toEqual(['true', true]);
+        expect([readyButton(), element().querySelector('#ready-count')]).toEqual([null, null]);
 
         // When
         await click('Sit here', seat(0));
@@ -180,17 +205,41 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
         // When
         of('dave').takeSeat(5);
-        await until(() => button('Start the game') !== undefined);
+        await until(() => status() === PICK);
         choiceFieldOption(element(), 'Variant', 'Gold Rush').click();
         choiceFieldOption(element(), 'Customs', '1 min').click();
-        await fixture.whenStable();
         expect(choiceFieldOption(element(), 'Games', '4 games').getAttribute('aria-checked')).toEqual('true');
-        await click('Start the game');
+        choiceFieldOption(element(), 'Games', '6 games').click();
+        await fixture.whenStable();
+
+        // Then every page shows the settings of Alice
+        const setup: ContrabandSetup = { variant: ContrabandVariant.GOLD_RUSH, customsTime: 60, games: 6 };
+        await eventually(() => others.forEach((other: ContrabandSession) => expect(other.matchStart.setup()).toEqual(setup)));
+        expect(choiceFieldOption(element(), 'Variant', 'Gold Rush').getAttribute('aria-checked')).toEqual('true');
+
+        // When
+        await clickReady();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count'), readySeats()]).toEqual(['true', 'Ready: 1/4', ['seat-0']]);
+
+        // When
+        of('bob').matchStart.toggle();
+        of('carol').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for dave to be ready.');
+        expect([text('#ready-count'), readySeats().sort(), session().started()]).toEqual(['Ready: 3/4', ['seat-0', 'seat-1', 'seat-4'], false]);
+
+        // When
+        of('dave').matchStart.toggle();
         await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
 
         // Then
-        expect(of('eve').setup()).toEqual({ variant: 'goldRush', customsTime: 60, games: 4 });
-        expect([text('#crossing'), text('#variant')]).toEqual(['Game 1 of 4', 'Gold Rush · customs of 1 min']);
+        expect([element().querySelector('#setup'), readySeats()]).toEqual([null, []]);
+        expect(of('eve').setup()).toEqual(setup);
+        expect([text('#crossing'), text('#variant')]).toEqual(['Game 1 of 6', 'Gold Rush · customs of 1 min']);
         expect([text('#smuggler'), text('#inspector'), text('#trunk')]).toEqual(['Smuggler: alice', 'Inspector: carol', 'Packing…']);
         expect(text('#team-north h2')).toEqual('Northern country ATMs: 600 million');
         expect(text('#seat-0')).toContain('Smuggler');
@@ -202,20 +251,64 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(inMatch()).toBe(true);
     });
 
-    test('should tell the players seated wait for one of them to start, then the draw of the pairs', async () => {
+    test('should show the settings of the first player seated to the other ones, the match starting as the last one clicks Ready', async () => {
+        // Given Bob seated before Alice
+        await table();
+        of('bob').takeSeat(1);
+        await until(() => !text('#seat-1').startsWith('Free seat'));
+        await click('Sit here', seat(0));
+        of('carol').takeSeat(4);
+        of('dave').takeSeat(5);
+
+        // Then
+        await until(() => status() === 'bob picks the settings: click Ready if they suit you.');
+        const options = (): HTMLButtonElement[] => buttons(element().querySelector('#setup') as HTMLElement).filter((option: HTMLButtonElement) => option.id !== 'ready');
+        const checked = (): string[] => options().filter((option: HTMLButtonElement) => option.getAttribute('aria-checked') === 'true')
+            .map((option: HTMLButtonElement) => option.textContent?.trim() ?? '');
+        expect(options().every((option: HTMLButtonElement) => option.disabled)).toBe(true);
+        expect(checked()).toEqual(['Classic', '2 min', '4 games']);
+
+        // When Alice is ready, then Bob picks other settings
+        await clickReady();
+        await until(() => text('#ready-count') === 'Ready: 1/4');
+        of('bob').configure({ variant: ContrabandVariant.GOLD_RUSH, customsTime: 300, games: 4 });
+
+        // Then she has to agree again
+        await until(() => checked().join() === 'Gold Rush,5 min,4 games');
+        expect([text('#ready-count'), readyButton()?.getAttribute('aria-pressed'), readySeats()]).toEqual(['Ready: 0/4', 'false', []]);
+        expect(status()).toEqual('bob picks the settings: click Ready if they suit you.');
+
+        // When
+        await othersReady();
+        expect([text('#ready-count'), readySeats().sort(), session().started()]).toEqual(['Ready: 3/4', ['seat-1', 'seat-4', 'seat-5'], false]);
+        await clickReady();
+
+        // Then
+        await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
+        expect(element().querySelector('#setup')).toBeNull();
+        expect(text('#variant')).toEqual('Gold Rush · customs of 5 min');
+    });
+
+    test('should tell a spectator the players the match waits for, then the draw of the pairs', async () => {
         // Given
         await table();
         of('bob').takeSeat(1);
         of('carol').takeSeat(4);
 
         // Then
-        await until(() => status() === '2 players seated: waiting for one of them to start.');
-        expect(button('Start the game')).toBeUndefined();
+        await until(() => status() === 'Waiting for bob, carol to be ready.');
+        expect([readyButton(), text('#ready-count')]).toEqual([null, 'Ready: 0/2']);
 
         // When
+        of('carol').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob to be ready.');
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 1/2', ['seat-4']]);
+
+        // When the commitment of Carol waits
         hub.hold('carol');
-        await eventually(() => expect(of('bob').canStart()).toBe(true));
-        of('bob').start({ variant: ContrabandVariant.CLASSIC, customsTime: 120, games: 4 });
+        of('bob').matchStart.toggle();
 
         // Then
         await until(() => status() === 'The players draw the pairs: waiting for carol.');
@@ -689,7 +782,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             // Then
             await until(() => element().querySelector('#customs') === null);
             expect(timer.running).toBeNull();
-            expect(status()).toEqual('Pick the variant, the customs and the games, then start.');
+            expect(status()).toEqual(PICK);
+            expect(choiceFieldOption(element(), 'Games', '2 games').getAttribute('aria-checked')).toEqual('true');
         });
 
         test('should keep a trunk not revealed in time shut, its money seized', async () => {
@@ -909,8 +1003,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         test('should show a match at once, its first trunk settled in the render showing it', async () => {
             // Given the draw of the pairs in progress
             await seated();
+            await othersReady();
             hub.hold('carol');
-            await click('Start the game');
+            await clickReady();
             await until(() => status() === 'The players draw the pairs: waiting for carol.');
             const launch = vi.spyOn(flights(), 'launch');
             const game = new ContrabandGameState(LIGHT, 2, { variant: ContrabandVariant.CLASSIC, customsTime: 120, games: 4 }, [
@@ -985,8 +1080,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await table();
         await click('Sit here', seat(0));
         of('carol').takeSeat(4);
-        await until(() => button('Start the game') !== undefined);
-        await click('Start the game');
+        await until(() => status() === PICK);
+        await othersReady();
+        await clickReady();
         await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
 
         // Then the seats left free are out of the match
@@ -1079,8 +1175,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         // When
         await click('Sit here', seat(0));
         OTHERS.forEach(([name, index]: [string, number]) => of(name).takeSeat(index));
-        await until(() => button('Start the game') !== undefined);
-        await click('Start the game');
+        await until(() => status() === PICK);
+        await othersReady();
+        await clickReady();
         await until(() => status() === 'Pack your trunk: it stays sealed until the call.');
         await click('Pack the trunk');
         await until(() => phase() === ContrabandPhase.CUSTOMS);
@@ -1097,6 +1194,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         // When
         hub.leave(rooms.get('dave') as Room<Payloads>);
         await until(() => button('Free the seat', seat(5)) !== undefined);
+        expect(status()).toEqual('Waiting for dave to come back, or for the seat to be freed.');
+        expect(readyButton()?.disabled).toBe(true);
         await click('Free the seat', seat(5));
 
         // Then

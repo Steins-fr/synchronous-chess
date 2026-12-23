@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Each player starts with 500 chips. The match lasts 10 games, the players swapping their roles each game: the first croupier is drawn, then each player is the croupier 5 times.",
-      "players": "2 players take the seats, the other participants watch. One of the players starts the match and picks the time of the bets, from 30 seconds to 5 minutes: the seats stay taken until it is over.",
+      "ready": "2 players take the seats, the other participants watch. The first one seated picks the time of the bets, from 30 seconds to 5 minutes, and the match starts once both are ready: the seats stay taken until it is over.",
       "title": "The table"
     },
     "summary": "Rules of the fixed roulette",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Play again",
-      "start": "Start the match"
+      "rematch": "Play again"
     },
     "bank": "Bank: {chips, plural, one {# chip} other {# chips}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} places the ball and bets…",
       "revealing": "The ball is revealed…",
       "sealed": "Your ball is sealed: {name} bets next…",
-      "seats": "{count, plural, one {# player seated} other {# players seated}}: the match starts once both seats are taken.",
-      "start": "Pick the time of the bets, then start the match.",
-      "waitingStart": "Both players are seated: waiting for one of them to start the match."
+      "seated": "{count, plural, one {# player seated} other {# players seated}}: the match needs two players."
     }
   },
   "wheel": {

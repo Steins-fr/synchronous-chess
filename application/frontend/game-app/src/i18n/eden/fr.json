@@ -73,8 +73,8 @@
       "title": "Une manche"
     },
     "setup": {
-      "choices": "Le joueur qui lance la partie choisit la durée d'un vote, de 30 secondes à 5 minutes, et les fonds de départ de chaque joueur : 0, 500 ou 1 000 millions.",
-      "players": "De 3 à 8 joueurs prennent les places, puis l'un d'eux lance la partie : les places restent prises jusqu'à la fin.",
+      "picks": "Le premier joueur assis choisit la durée d'un vote, de 30 secondes à 5 minutes, et les fonds de départ de chaque joueur : 0, 500 ou 1 000 millions.",
+      "ready": "De 3 à 8 joueurs prennent les places. La partie commence quand chacun est prêt, et les places restent prises jusqu'à sa fin.",
       "title": "La table"
     },
     "summary": "Règles du jardin d'Éden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Rejouer",
-      "start": "Lancer la partie"
+      "rematch": "Rejouer"
     },
     "apple": "{apple, select, gold {Or} silver {Argent} other {Rouge}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Les pommes sont révélées…",
       "sealed": "Votre pomme est scellée : en attente de {names}.",
       "seats": "{count, plural, one {# joueur assis} other {# joueurs assis}} : la partie commence à {min} au moins.",
-      "start": "Choisissez la durée du vote et les fonds de départ, puis lancez la partie.",
-      "voting": "En attente des pommes de {names}.",
-      "waitingStart": "{count, plural, one {# joueur assis} other {# joueurs assis}} : en attente que l'un d'eux lance la partie."
+      "voting": "En attente des pommes de {names}."
     },
     "tree": {
       "sealed": "Pommes scellées : {count}/{voters}"

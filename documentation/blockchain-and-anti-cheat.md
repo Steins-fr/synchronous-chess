@@ -16,6 +16,7 @@ The code lives in `application/frontend/game-app/src/app/services/room-manager/c
 - [Catching up](#catching-up)
 - [Watching the sequencer](#watching-the-sequencer)
 - [Changing the sequencer](#changing-the-sequencer)
+- [The start of a match](#the-start-of-a-match)
 - [Hidden moves: commit then reveal](#hidden-moves-commit-then-reveal)
 - [Hidden cards: mental poker](#hidden-cards-mental-poker)
 - [Sealed bids: the auctions of the Bid Poker](#sealed-bids-the-auctions-of-the-bid-poker)
@@ -73,10 +74,11 @@ flowchart LR
 | `ParticipantRegistry` | `block-chain/participant-registry.ts` | Exchanges the public keys, shared by all the chains |
 | `ParticipantKeyStore` | `block-chain/participant-key-store.ts` | Keeps the key pair of the player in the browser, and its key pair of agreement, which encrypts its private conversations |
 | `AntiCheat` | `anti-cheat/anti-cheat.ts` | Collects the cheat reports into flags, names the accusers of a sequencer |
-| `SynchronousChessOnlineGameSession` | `modules/chess/classes/game-sessions` | Seats the players, commits then reveals the moves, reports the cheated ones (see [Chess game session](chess-game-session.md)) |
+| `SynchronousChessOnlineGameSession` | `modules/chess/classes/game-sessions` | Seats the players, starts a game once both are ready, commits then reveals the moves, reports the cheated ones (see [Chess game session](chess-game-session.md)) |
+| `MatchStart` | `modules/game-table/classes` | The settings the first player seated picks and the players ready, shared by the games: the last ready of the chain starts the match (see [The start of a match](#the-start-of-a-match)) |
 | `SealedStore`, `SealedCommitments` | `modules/commit-reveal/classes` | Keep the hidden values of a player across the reloads of the page, and the first commitment of each player for each round (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | Draw a seed no player chose alone, and shuffle from it alike on every page (see [A fair draw](#a-fair-draw)) |
-| `CommitRevealSession` | `modules/commit-reveal/classes` | The session the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette are built on: seats the players, draws the seed, seals then reveals the values of the local player, takes the claims of a timeout (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
+| `CommitRevealSession` | `modules/commit-reveal/classes` | The session the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette are built on: seats the players, starts the game once every one is ready, draws the seed, seals then reveals the values of the local player, takes the claims of a timeout (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes` | A game of these sessions: its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `MentalDeck` | `modules/mental-poker/classes` | Shuffles, deals and opens a deck no participant sees, checks it at the end of the game (see [Mental poker](mental-poker.md)) |
 | `SeventeenPokerSession` | `modules/seventeen-poker/classes/game-sessions` | Seats the players, deals each hand with a mental deck, reports the illegal actions (see [Seventeen Poker session](seventeen-poker-session.md)) |
@@ -340,6 +342,29 @@ take the room over. The other participants
 connect to the joining players through it. The former host, back on a reloaded page, joins the room
 again like any player, at once from the URL of its page and the session of its tab.
 
+## The start of a match
+
+The eight games start a match alike, through `MatchStart` (`modules/game-table`), its messages ordered with the ones of
+the seats on the chain of the game:
+
+- **The settings.** The first player seated, in the order of arrival, picks the settings of the match (`MG_setup`,
+  `CB_setup`, `GE_setup`, `FR_setup`), the others seeing them live; the first player gone, the next one picks. The
+  chess, the Seventeen Poker, the Russian roulette and the Bid Poker have none. Settings of another player, or sent
+  during a match, change nothing, without report: they may cross a seat freed or a start. Settings the game does not
+  offer are reported (`invalidMessage`). The settings outlive a match.
+- **The players ready.** Each seated player tells it is ready, or withdraws (`SC_GS_ready`, `SP_ready`, `RR_ready`,
+  `BP_ready`, `MG_ready`, `CB_ready`, `GE_ready`, `FR_ready`). A setting changed, a player leaving its seat or changing
+  it withdraws every ready: they told of another match. Every page counts these changes alike, and a ready carries the
+  count its page saw (`revision`): one crossing a change is void, without report. A player arriving withdraws none,
+  having to be ready itself.
+- **The start.** No message starts the match: each page starts it as it applies the last ready of the chain, every
+  seated player being ready, enough of them to play. So no page can forge the start, nor the players and the settings of
+  the match: the draw of its seed carries neither.
+
+The settings and the readies count before a match only: on a match over, a player clicks `Play again` first
+(`*_rematch`), which clears the table. While a seated player is away, the pages let nobody tell itself ready, only
+withdraw: its seat is freed first.
+
 ## Hidden moves: commit then reveal
 
 In synchronous chess both players play at the same time. Without care, the first move ordered would
@@ -364,7 +389,8 @@ commitment of each player for each round, in the order of the chain; `SealedStor
 committed to across the reloads of the page.
 
 The turn number is counted by each participant, the same for all of them since they run the same
-actions.
+actions. It starts again with each game of the room: a commitment and a reveal name the index of their
+game, and one of a former game is void.
 
 A player plays its action at once, and a turn played alone ends at once, so it may play the next turn
 before the commitments of the previous one are in the chain: it keeps each action it played until it
@@ -382,14 +408,15 @@ reaches its turn, then revealed as usual. The page does not know whether its rev
 already, so it may reveal it twice: the other participants ignore a reveal matching the commitment of
 a turn its player already played. Without session storage (blocked site data), the action is lost.
 
-The Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette share all but their moves: their
-sessions are built on `CommitRevealSession`, which applies their messages one after the other in the order of the chain,
-seats the players, draws the seed of the game ([A fair draw](#a-fair-draw)), takes the claims of a timeout on the time of the chain and
-starts a new game. It holds the life of a value the local player seals, the same for the five games: kept in the tab
-before its commitment is sent, the commitment naming its round fixed before the hash; removed once the chain does not
-take its commitment (too late, or a second one), once revealed, refused or withheld, and once the game is over or a new
-one starts; revealed by its page once the phase calls for it, again by a reloaded page. Each game keeps its own messages
-and their checks, its start and what a value is.
+The Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette share all but their moves:
+their sessions are built on `CommitRevealSession`, which applies their messages one after the other in the order of the
+chain, seats the players, starts the game once every one is ready ([The start of a match](#the-start-of-a-match)), draws
+its seed ([A fair draw](#a-fair-draw)), takes the claims of a timeout on the time of the chain and clears the table for
+a new game. It holds the life of a value the local player seals, the same for the five games: kept in the tab before its
+commitment is sent, the commitment naming its round fixed before the hash; removed once the chain does not take its
+commitment (too late, or a second one), once revealed, refused or withheld, and once the game is over or a new one
+starts; revealed by its page once the phase calls for it, again by a reloaded page. Each game keeps its own messages and
+their checks, its settings, the players it needs to start and what a value is.
 
 ## Hidden cards: mental poker
 
@@ -665,7 +692,7 @@ the chains: a report does not need to be ordered, and the sequencer can not hide
 | `invalidLoad` | A key of a cylinder without the proof of its player, or a load without the proofs of its bullets | the player | yes |
 | `invalidSpin` | A spin of a cylinder is not one (a chamber missing or out of the group), or, once the keys are disclosed, not the cylinder received turned | the player | a spin that is not a cylinder breaks the cylinder |
 | `invalidShare` | A share of a chamber without its proof, or a key disclosed that is not the one of its player | the player | yes |
-| `invalidMessage` | A message of the chat not of the form the composer sends: over 1000 characters, or blank. The first one of each author only, the same block on every page. A key or a message of a private conversation: a key malformed or a 17th one, an envelope malformed, naming keys not published by their participants, its sender not among its recipients or not a member, a recipient not a member, a message of the other kind than its conversation, a watched message malformed, holding a link, or of a participant not a member, reported by every page alike; a text not decrypted or not of the form of the composer, reported by its recipient only. The first one of each author for each of the two (see [Checking the messages](#checking-the-messages)) | the player | yes |
+| `invalidMessage` | A message of the chat not of the form the composer sends: over 1000 characters, or blank. The first one of each author only, the same block on every page. A key or a message of a private conversation: a key malformed or a 17th one, an envelope malformed, naming keys not published by their participants, its sender not among its recipients or not a member, a recipient not a member, a message of the other kind than its conversation, a watched message malformed, holding a link, or of a participant not a member, reported by every page alike; a text not decrypted or not of the form of the composer, reported by its recipient only. The first one of each author for each of the two (see [Checking the messages](#checking-the-messages)). Settings of a match its game does not offer (see [The start of a match](#the-start-of-a-match)) | the player | yes |
 
 The reasons **against the sequencer** count to take the ordering away from it: only reports from
 connected participants other than the sequencer count, and more than half of them must have reported
@@ -711,14 +738,14 @@ The `block_room_service` messages carry the name of their chain in a `chain` fie
 `isNetworkMessage` validates the envelope of the received messages (origin, type, known chain name);
 their payload is trusted, and a payload making a handler throw is logged.
 
-The chess game sends `SC_GS_seat`, `SC_GS_commit` and `SC_GS_reveal` through the
-`chess` chain, the Seventeen Poker its `SP_*` and `MP_*` messages through the `poker` chain, the roulette its `RR_*`
-messages through the `roulette` chain, the Bid Poker its `BP_*` messages through the `bid` chain, the Minority Game its `MG_*` messages through the `minority`
-chain, the Contraband its `CB_*` messages through the `contraband` chain, the Garden of Eden its `GE_*` messages through
-the `eden` chain, the Fixed Roulette its `FR_*` messages through the `fixed` chain, the chat
-`chatMessage` through the `chat` chain, the private conversations `PV_key` (`{ key }`, the public key of agreement of
-its sender) and `PV_message` (`{ conversation, id, key, parts }`, see [A message and its parts](#a-message-and-its-parts))
-through the `private` chain, and `PV_watched` (`{ conversation, id, at, text }`, see [A watched conversation](#a-watched-conversation))
+The chess game sends its `SC_GS_*` messages through the `chess` chain, the Seventeen Poker its `SP_*` and `MP_*`
+messages through the `poker` chain, the roulette its `RR_*` messages through the `roulette` chain, the Bid Poker its
+`BP_*` messages through the `bid` chain, the Minority Game its `MG_*` messages through the `minority` chain, the
+Contraband its `CB_*` messages through the `contraband` chain, the Garden of Eden its `GE_*` messages through the `eden`
+chain, the Fixed Roulette its `FR_*` messages through the `fixed` chain, the chat `chatMessage` through the `chat`
+chain, the private conversations `PV_key` (`{ key }`, the public key of agreement of its sender) and `PV_message`
+(`{ conversation, id, key, parts }`, see [A message and its parts](#a-message-and-its-parts)) through the `private`
+chain, and `PV_watched` (`{ conversation, id, at, text }`, see [A watched conversation](#a-watched-conversation))
 through the `chat` chain.
 
 **The flood of the chat.** The sequencer orders every message of the chat: refusing the messages of an
@@ -737,6 +764,9 @@ one again. The network packing the messages of an honest player on the chain nev
   application, and take the ordering away from it once most of the others report it.
 - **The moves are hidden** until every player of the turn is committed: neither the sequencer nor the
   opponent can adapt its move.
+- **A match starts with the agreement of every seated player**: a connected player who never clicks `Ready`
+  blocks its table, no page freeing its seat. The host may remove it from the room, unless it is the host
+  itself: then the others open another room.
 - **The connection authenticates the sender** of a message (`from` is stamped by the receiving side), so
   submissions and reports need no signature.
 - **A majority can take the ordering away.** With two participants, a single report of the other one is

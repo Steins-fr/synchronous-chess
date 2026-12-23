@@ -27,6 +27,7 @@
       "deal": "Desde la segunda mano de una partida, el crupier tiene 45 segundos para repartir: agotado el tiempo, la mano se reparte en su lugar. La ausencia de un jugador da 30 segundos más, una sola vez: si sigue ausente al acabarse el tiempo, pierde la partida.",
       "exchange": "Cambio: cada jugador, por turno, descarta cartas y roba otras tantas; el segundo roba de las cartas que quedan.",
       "firstRound": "Primera ronda: pasar, apostar, subir, igualar o retirarse. Si los dos jugadores pasan, los antes van a la banca.",
+      "ready": "La primera mano de una partida se reparte cuando los dos jugadores están listos: después, los jugadores reparten por turnos.",
       "secondRound": "Segunda ronda: una apuesta es al menos la de la primera ronda, y de 30 fichas como máximo.",
       "showdown": "Enfrentamiento: la mejor mano se lleva el bote. Un jugador que se retira se lo deja al otro.",
       "title": "Una mano"

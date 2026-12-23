@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { pickSettings, startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -35,14 +36,12 @@ async function seated(room: TestRoom, players: ReadonlyArray<string>, spectator:
     return participants;
 }
 
-/** The first player starts the game with the options picked: the players draw the seed, then the first vote opens */
+/** The first player picks the options, then the players get ready: they draw the seed, then the first vote opens */
 async function started(room: TestRoom, players: ReadonlyArray<string>, spectator: string, picks: ReadonlyArray<string> = []): Promise<RoomParticipant[]> {
     const participants: RoomParticipant[] = await seated(room, players, spectator);
-    for (const pick of picks) {
-        await table(participants[0]).getByRole('radio', { name: pick, exact: true }).click();
-    }
-    await table(participants[0]).getByRole('button', { name: 'Start the game' }).click();
     const watching: RoomParticipant = participants.at(-1) as RoomParticipant;
+    await pickSettings(participants.slice(0, -1), picks);
+    await startMatch(participants.slice(0, -1));
     await expect(status(watching)).toHaveText(/^Waiting for the apples of /);
     await watching.openHistory();
     return participants;
@@ -91,7 +90,7 @@ test.describe('Garden of Eden', () => {
 
         // A new game, its seats open
         await table(alice).getByRole('button', { name: 'Play again' }).click();
-        await expect(status(alice)).toHaveText('Pick the time to vote and the starting money, then start the game.');
+        await expect(status(alice)).toHaveText('Pick the settings, then click Ready.');
         await expect(dave.pastLines()).toHaveCount(1);
         await expect(dave.pastLines().first()).toHaveText('Game 1: Winner: alice, +2,400 million');
     });

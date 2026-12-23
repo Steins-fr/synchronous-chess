@@ -25,7 +25,7 @@ export class PlayedCommitRevealGame<Game extends CommitRevealGame<Result>, Setup
     public readonly id: Signal<string> = computed((): string =>
         [...this._players().map((player: Readonly<SeatedPlayer>) => player.salt), this.index, this.attempt].join(':'));
     private readonly _setup = signal<Readonly<Setup> | null>(null);
-    /** The setup picked by the player who started the game: none until it starts */
+    /** The setup of the game, picked by the first player seated: none until it starts */
     public readonly setup: Signal<Readonly<Setup> | null> = this._setup.asReadonly();
     private readonly _draw = signal<FairDraw | null>(null);
     // A draw is not reactive: it changes with each of its messages applied

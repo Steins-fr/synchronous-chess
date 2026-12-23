@@ -1,9 +1,9 @@
-import { WritableSignal } from '@angular/core';
-import SynchronousChessGameSession, { SessionConfiguration } from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session';
+import { Signal, WritableSignal } from '@angular/core';
+import { PlayedChessGame, SessionConfiguration } from '@app/modules/chess/classes/game-sessions/played-chess-game';
+import SynchronousChessGameSession from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session';
 import SynchronousChessGame from '@app/modules/chess/classes/games/synchronous-chess-game';
 import { GameResult } from '@app/modules/chess/classes/games/game-result';
 import Turn from '@app/modules/chess/classes/turns/turn';
-import CoordinateMove from '@app/modules/chess/interfaces/CoordinateMove';
 import { FenBoard } from '@app/modules/chess/types/fen-board';
 import { TestHelper } from './test.helper';
 
@@ -19,7 +19,8 @@ interface SynchronousChessGameState {
 }
 
 interface SynchronousChessGameSessionState {
-    readonly _movePreview: WritableSignal<Readonly<CoordinateMove> | undefined>;
+    /** The game in progress, else the latest */
+    readonly played: Signal<PlayedChessGame>;
     setConfiguration(configuration: Readonly<SessionConfiguration>): void;
 }
 

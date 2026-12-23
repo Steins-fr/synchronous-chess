@@ -13,7 +13,8 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 
 - [Classes](#classes)
 - [Rules](#rules)
-- [The setup and the askers](#the-setup-and-the-askers)
+- [Settings and start](#settings-and-start)
+- [The draw and the askers](#the-draw-and-the-askers)
 - [A question](#a-question)
 - [Sealed votes](#sealed-votes)
 - [Life cycle](#life-cycle)
@@ -39,12 +40,13 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 | `MinorityGameState` | `classes/rules/minority-game-state.ts` | The game in signals: the phases, the asker, the votes, the eliminations, the scores, the absent players and the gone ones, the events |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A game of the room (`PlayedMinorityGame` of `minority-session.ts`): its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `MinoritySession` | `classes/game-sessions/minority-session.ts` | The games of the room, built on `CommitRevealSession`: the setup, the askers, the questions, the votes committed then revealed |
-| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
+| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the settings and the players ready, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
 | `heldReveal` | `modules/commit-reveal/helpers` | The result holding the table while it is revealed step by step, then read: what the page told already, the step shown and its timer, a page hidden or asking for no motion. The game gives its steps and their times |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed no player chose alone, and the draws every page makes alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the vote of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
+| `MatchStart`, `MatchSetupComponent`, `startText` | `modules/game-table` | The start shared by every game (see [Settings and start](#settings-and-start)): the settings of the first player seated, the players ready, the last one starting the match; its band under the table, with `Ready`; the status before a match |
 | `MinorityTableComponent` | `components/minority-table` | Shows the session, turns the clicks into seats, a setup, a question and votes, runs the clock of each phase, holds the table while the votes are revealed |
 | `MinorityUrnComponent` | `components/minority-urn` | The urn between the camps, decorative: a slip per vote sealed, its lid open while the votes are revealed |
 | `MinoritySeatComponent` | `components/minority-seat` | A seat: its player, the asker, its state (its vote sealed, late, eliminated, its place at the end), its points and the last ones it scored |
@@ -53,8 +55,8 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 
 ## Rules
 
-- 3 to 8 players take the seats; one of them starts the game, picking its **variant** and the **time of a vote**: 30
-  seconds, 1, 2 or 5 minutes.
+- 3 to 8 players take the seats. The first one seated picks the **variant** and the **time of a vote**: 30 seconds, 1, 2
+  or 5 minutes. The game starts once every seated player is ready.
 - **A question.** A player drawn asks a question answered by yes or no, in free text. Then every player still in votes
   yes or no at the same time, sealed. Nobody has to answer honestly: the chat is there to agree, or to betray. The side
   with the fewest votes is the minority.
@@ -71,15 +73,59 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 - An eliminated player becomes a spectator: it follows the game and the chat, no longer votes, and leaves the page
   without being asked to confirm.
 
-## The setup and the askers
+## Settings and start
 
-1. A seated player starts the game with `MG_draw` naming the seated players, 3 at least, with the variant and the time
-   of a vote. A setup the rules do not offer is reported (`invalidMessage`); a start naming others, a seat changed
-   meanwhile, is void. The players and the setup are then final, in the order of the seats.
+Every game played in a room starts the same way, through `MatchStart` (`modules/game-table/classes/match-start.ts`),
+beside its seats: the players agree on the settings, and the match starts once all of them are ready.
+
+```mermaid
+flowchart LR
+    Seated["A player seated"] --> Settings["The first one picks the settings"] --> Ready["Each player clicks Ready"]
+    Ready -->|"a setting changed, a seat left"| Settings
+    Ready -->|"the last ready, enough players"| Start["The match starts on every page"]
+```
+
+- **The settings.** The first player seated, in the order of arrival, picks them (`MG_setup`, every setting in each
+  message); the others see them live, disabled. Once it leaves its seat, the next one in the order of arrival picks,
+  from the settings as they are; changing seat keeps its rank. Settings of another player are ignored, sent before a
+  seat was freed for one; settings the rules do not offer are reported (`invalidMessage`), whoever sends them.
+- **Ready.** Each seated player clicks `Ready` (`MG_ready`), a second click withdraws, the one of a double click ignored.
+  The match starts as each page applies the last ready of the chain, every seated player ready and enough of them
+  seated: no message starts it, so no page can forge the start. The players and the settings are then final, in the
+  order of the seats.
+- **A ready withdrawn.** A setting changed, or a player leaving or changing seat, withdraws every ready: they told of
+  another match. A player arriving withdraws none, having to be ready itself. Each ready carries a `revision`, the
+  number of these changes its page saw, the matches started counting too: a ready crossing one of them on the chain is
+  void, never reported.
+- **A player away.** While a seated player is away, nobody tells itself ready, one ready may only withdraw: the status
+  invites to wait for it, or to free its seat.
+- **Before a match only.** The settings and the ready count before a match, never on a match over: `Play again` clears
+  the table first. The settings outlive the match: the next one starts from them.
+
+`MatchSetupComponent` (`app-match-setup`, `#setup`) shows it to every participant, spectators included: the settings,
+the button `#ready` of a seated player, and `#ready-count` (`Ready: 1/3`). The seat of a player ready wears the badge
+`Ready`. `startText()` gives the status, once enough players are seated (until then, each game tells the seats it
+misses):
+
+| Status | Shown to |
+|---|---|
+| `Pick the settings, then click Ready.` | the first player seated, until it is ready |
+| `bob picks the settings: click Ready if they suit you.` | the other players, until they are ready |
+| `Click Ready when you want to start.` | every player of a game without settings, until it is ready |
+| `Waiting for alice, bob to be ready.` | a player ready, a spectator |
+| `Waiting for bob to come back, or for the seat to be freed.` | everyone, a seated player away |
+
+In the Minority Game, the settings are the variant (`Elimination` by default) and the time of a vote (1 minute by
+default), and 3 players at least start the game.
+
+## The draw and the askers
+
+1. The game starts with the last ready (see [Settings and start](#settings-and-start)): its players and its setup are
+   final.
 2. The players draw a seed (`FairDraw`), as for the deck of the Bid Poker: each one commits to a random part, then
-   reveals it once every player committed; the seed is the SHA-256 of the parts in the order of the seats. The context
-   of the draw is the id of the game, made of the salts of the players, the index of the game in the room and its
-   attempt.
+   reveals it once every player committed (`MG_draw`); the seed is the SHA-256 of the parts in the order of the seats.
+   The context of the draw is the id of the game, made of the salts of the players, the index of the game in the room
+   and its attempt.
 3. The asker of each question is drawn from the seed (`SeededRandom`, labelled `seed:asker:round:ask`), among the
    players still in and not absent, never the asker of the question before while another player may ask; every player
    still in when all are absent. The session draws it right after the message that opened the question, before the
@@ -116,7 +162,7 @@ waits for committed, or its time is over, each page reveals the vote of its play
 
 ```mermaid
 flowchart LR
-    Seats -->|setup| Draw["Draw of the seed"] --> Asking["A question: the asker drawn asks"]
+    Seats -->|every player ready| Draw["Draw of the seed"] --> Asking["A question: the asker drawn asks"]
     Asking --> Voting["The votes, sealed"] --> Revealing["The reveals"] --> Count
     Asking -->|asker late| Asking
     Count -->|next question| Asking
@@ -170,9 +216,9 @@ sharing a place, and the millions won or lost; or the points of each player.
 ## A new game
 
 Once the game is over, a seated player, an eliminated one included, clicks `Play again`: the game joins the former games
-of the room (in the history, `Game 1: Winner: dave`, `Game 1: First place, 3 points: dave`, `Game 1: No winner`), the seats
-stay open, and a seated player starts the next one with a setup of its own. The new game has its own commitments and
-its own seals.
+of the room (in the history, `Game 1: Winner: dave`, `Game 1: First place, 3 points: dave`, `Game 1: No winner`), the
+seats stay open, and the settings and `Ready` come back, the settings kept (see
+[Settings and start](#settings-and-start)). The new game has its own commitments and its own seals.
 
 ## The clock of a phase
 
@@ -187,7 +233,7 @@ seconds more, once. Once the time is over, the page of a player of the game, an 
   absent ones too: a player back always gets the time to vote, and a player gone makes each vote last its time. In the
   score variant, a player away who missed the vote before gives it no more time (`gone`, until it acts again): the 15
   seconds go to the other players away only.
-- The draw timing out frees the seats of its late players and opens the seats again.
+- The draw timing out frees the seats of its late players and opens the seats again: the players left get ready again.
 
 ## Reloading the page
 
@@ -202,7 +248,8 @@ session storage, a vote sealed is lost: its player withholds it.
 |---|---|---|---|
 | `MG_seat` | `{ seat, salt }` / `{ seat: null }` | a participant | the seats open |
 | `MG_unseat` | `{ seat, name }` | another seated player, the host | a player away, the seats open |
-| `MG_draw` | `{ game, attempt, players, variant, voteTime }` | a seated player | the start, 3 players at least |
+| `MG_setup` | `{ variant, voteTime }` | the first player seated | a setting picked, before the game |
+| `MG_ready` | `{ ready, revision }` | a seated player | ready, or withdrawing, before the game |
 | `MG_draw` | `{ game, attempt, commitment }`, then `{ game, attempt, part }` | each player, by its page | the draw |
 | `MG_question` | `{ game, attempt, round, ask, text }` | the asker | its question |
 | `MG_commit` | `{ game, attempt, round, ask, commitment }` | a player still in | its vote |
@@ -225,8 +272,9 @@ session storage, a vote sealed is lost: its player withholds it.
   ballot picked but not sealed when the time is over is no vote.
 - `Yes` is blue and `No` orange (`--app-vote-yes`, `--app-vote-no`), told apart with any color vision, each camp and
   each ballot to cast holding its word too.
-- Under the cloth, the setup of the next game (`#setup`: the variant and the time to vote as radio buttons, then `Start
-  the game`), the standings of the game over (`#standings`) and the seats (`#seat-0` to `#seat-7`).
+- Under the cloth, the setup of the next game (`#setup`: the variant and the time to vote as radio buttons, then `Ready`
+  and the count of the players ready), the standings of the game over (`#standings`) and the seats (`#seat-0` to
+  `#seat-7`).
 - The layout follows the width of the table (container queries), not of the window: the chat open beside it narrows it.
 - Each part of the cloth keeps the place of its usual tallest content from the start, a camp the place of every ballot, and
   the status and the cloth their tallest height (`SteadyHeightDirective`): the page does not jump while the game is
@@ -252,6 +300,9 @@ session storage, a vote sealed is lost: its player withholds it.
   under it moves by that line.
 - **The outcome read early**: the display waits for the ballots, the session does not. A player reading
   the state of its page knows the outcome a few seconds before the others, once every vote is revealed: it changes nothing.
+- **A player never ready.** A connected player who never clicks `Ready` blocks its table, whatever the game: the host
+  may remove it from the room, its seat then freed as the one of a player away. When it is the host itself, the others
+  open another room.
 - **8 players** leave no seat to a spectator: the room holds 8 participants, the WebRTC mesh of a phone.
 
 ## Testing
@@ -259,10 +310,13 @@ session storage, a vote sealed is lost: its player withholds it.
 - The rules: `classes/rules/*.spec.ts`: the variants (the majority eliminated, a tie and a unanimous vote, a vote missed
   or withheld, no vote counted, 1 or 2 winners; the points of the minority, the penalty of a vote withheld, the rounds),
   the askers drawn (never the one before, every player once all are absent), the questions, the standings.
+- The start shared by the games: `match-start.spec.ts` (the order of arrival, the settings, the ready withdrawn, void or
+  waiting for a player away) and `match-setup.component.spec.ts` (the button, the count, the statuses), of
+  `modules/game-table`.
 - The session: `minority-session.spec.ts`, a `RoomHub` of 4 players and a spectator, 2 rounds in the score variant: the
-  start and its setup, the draw, the questions, the votes, the cheats, the timeouts (an early claim void, an eliminated
-  player claiming, the draw timing out), a page joining late drawing the same askers, a reload keeping a sealed vote, a
-  new game.
+  settings and the players ready, the draw, the questions, the votes, the cheats, the timeouts (an early claim void, an
+  eliminated player claiming, the draw timing out), a page joining late drawing the same askers, a reload keeping a
+  sealed vote, a new game.
 - The table: `minority-table.component.spec.ts`, the asker drawn first in its candidates (`SeededRandom` stubbed), the
   clock on fake timers. The specs of the reveal run its timer step by step: nothing told before the verdict, the last
   question, a new game meanwhile, a page hidden or asking for no motion, several counts at once, the history of the room.
@@ -270,5 +324,6 @@ session storage, a vote sealed is lost: its player withholds it.
   their own specs.
 - End to end: `e2e/minority-game.e2e.ts`, an elimination game to its end watched by a spectator with the chat and a new
   game, a tie then the longest question with the page keeping its place, on a phone too, the ballots drawn one by one
-  before the verdict, a reload keeping a sealed vote; `SLOW`: a player not voting in a vote of 30 seconds, eliminated, and
-  a score game of 10 rounds without motion.
+  before the verdict, a reload keeping a sealed vote; `SLOW`: a player not voting in a vote of 30 seconds, eliminated,
+  and a score game of 10 rounds without motion. `e2e/match-start.ts` starts the matches of every game: the settings read
+  live by the other players, a ready withdrawn by a setting changed, the match starting with the last ready.

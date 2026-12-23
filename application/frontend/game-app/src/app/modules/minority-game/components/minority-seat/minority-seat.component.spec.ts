@@ -36,6 +36,20 @@ describe('MinoritySeatComponent', () => {
         expect(take).toHaveBeenCalledOnce();
     });
 
+    test('should tell its player is ready for the next game', async () => {
+        // When
+        await show({ name: 'bob' });
+
+        // Then
+        expect(host().querySelector('.ready')).toBeNull();
+
+        // When
+        await show({ ready: true });
+
+        // Then
+        expect(host().querySelector('.ready')?.textContent).toEqual('Ready');
+    });
+
     test('should show its player, the asker, and what the last question gave it', async () => {
         // When
         await show({ name: 'bob', awaited: true, asker: true, points: 7, gain: 3 });

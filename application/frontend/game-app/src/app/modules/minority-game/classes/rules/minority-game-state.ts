@@ -169,7 +169,7 @@ export class MinorityGameState {
 
     /**
      * @param players the number of players, 3 at least
-     * @param setup the variant and the seconds of a vote, picked by the player who started the game
+     * @param setup the variant and the seconds of a vote, picked by the first player seated
      * @param seed the seed of the fair draw of the game, which draws the askers
      */
     public constructor(

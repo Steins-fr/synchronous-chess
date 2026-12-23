@@ -6,7 +6,7 @@ export enum Apple {
     RED = 'red',
 }
 
-/** What the player starting a game picks: the seconds of a vote, and the millions each player starts with */
+/** What the first player seated picks: the seconds of a vote, and the millions each player starts with */
 export interface EdenSetup {
     readonly voteTime: number;
     readonly startMoney: number;
@@ -25,10 +25,10 @@ export interface EdenRules {
      */
     readonly drawTime: number;
     readonly revealTime: number;
-    /** The seconds of a vote the player starting a game may pick, the default among them */
+    /** The seconds of a vote the first player seated may pick, the default among them */
     readonly voteTimes: ReadonlyArray<number>;
     readonly defaultVoteTime: number;
-    /** The millions each player starts with, the player starting a game picking them, the default among them */
+    /** The millions each player starts with, the first player seated picking them, the default among them */
     readonly startMoneys: ReadonlyArray<number>;
     readonly defaultStartMoney: number;
     /** The seconds more a phase waits for a player away, once */

@@ -6,8 +6,10 @@
     "clock": "{seconds} s",
     "history": {
       "away": "{color, select, w {Die Zeit lief ab, während Weiß abwesend war} other {Die Zeit lief ab, während Schwarz abwesend war}}",
+      "game": "Partie {number}, {white} (Weiß) und {black} (Schwarz):",
       "move": "Runde {turn}{kind, select, intermediate { (Zwischenrunde)} other {}} · {color, select, w {Weiß} other {Schwarz}}: {from} → {to}",
       "pass": "Runde {turn}{kind, select, intermediate { (Zwischenrunde)} other {}} · {color, select, w {Weiß passt} other {Schwarz passt}}",
+      "past": "Gespielte Partien",
       "promotion": "Runde {turn}{kind, select, intermediate { (Zwischenrunde)} other {}} · {color, select, w {Weiß} other {Schwarz}} wandelt auf {square} in {piece, select, q {eine Dame} r {einen Turm} b {einen Läufer} other {einen Springer}} um",
       "title": "Züge der Partie"
     },
@@ -20,6 +22,7 @@
     "pass": "Passen",
     "played": "hat gezogen",
     "promotion": "Umwandlung",
+    "rematch": "Nochmal spielen",
     "result": {
       "away": "{winner, select, w {Die Zeit lief ab, während Schwarz abwesend war: Weiß gewinnt} other {Die Zeit lief ab, während Weiß abwesend war: Schwarz gewinnt}}",
       "checkmate": "Schachmatt: {winner, select, w {Weiß gewinnt} other {Schwarz gewinnt}}",
@@ -112,7 +115,7 @@
       "trigger": "<strong>Auslöser.</strong> Nach einer synchronen Runde folgt eine Zwischenrunde, wenn eine gezogene Figur auf einem Feld angekommen ist, das der Gegner schon vor der Runde angegriffen (oder gedeckt) hat, und eine gegnerische Figur sie regelgerecht schlagen kann."
     },
     "players": {
-      "seatsFreed": "Zwei Spieler. Jeder Teilnehmer des Raums, auch der Gastgeber, wählt seine Farbe unter den freien Plätzen. Die Plätze stehen ab dem ersten Zug fest; die anderen Teilnehmer sind Zuschauer. Bis dahin kann der andere Spieler oder der Gastgeber den Platz eines abwesenden Spielers freigeben.",
+      "seatsReady": "Zwei Spieler. Jeder Teilnehmer des Raums, auch der Gastgeber, wählt seine Farbe unter den freien Plätzen und klickt auf „Bereit“. Die Partie beginnt und die Plätze stehen fest, sobald beide Spieler bereit sind; die anderen Teilnehmer sind Zuschauer. Bis dahin kann der andere Spieler oder der Gastgeber den Platz eines abwesenden Spielers freigeben. Ist die Partie zu Ende, können die Spieler nochmal spielen oder ihren Platz verlassen.",
       "shortTitle": "Spieler",
       "simultaneousMoves": "Beide Spieler ziehen gleichzeitig, jeder ohne den Zug des anderen zu kennen. Haben beide gewählt, werden die zwei Züge aufgedeckt und nach den folgenden Regeln ausgeführt.",
       "title": "Spieler und Prinzip"

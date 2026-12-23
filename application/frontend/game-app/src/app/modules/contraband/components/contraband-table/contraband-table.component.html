@@ -1,6 +1,7 @@
 <section *transloco="let t; prefix: 'contraband.table'" #tableSection class="relative grid grid-cols-1 gap-4 py-4 @3xl:grid-cols-[13rem_minmax(0,1fr)_13rem]">
     @let currentSession = session();
     @let seats = currentSession.tableSeats;
+    @let ready = currentSession.matchStart.ready();
     @let shown = view();
     @let held = busy();
     @let left = held ? null : clock.text();
@@ -147,14 +148,13 @@
         </div>
         }
 
-        <!-- The setup of the next match -->
-        @if (currentSession.canStart()) {
-        <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
-            <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variantOptions" />
-            <app-choice-field [field]="setupForm.customsTime" [label]="t('start.customsTime')" [options]="customsTimes()" />
-            <app-choice-field [field]="setupForm.games" [label]="t('start.games')" [options]="gameCounts()" />
-            <button class="action-pulse" mat-flat-button type="submit">{{ t('action.start') }}</button>
-        </form>
+        <!-- The settings of the next match, and the players ready -->
+        @if (!currentSession.started()) {
+        <app-match-setup [start]="currentSession.matchStart">
+            <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variantOptions" (picked)="configure()" />
+            <app-choice-field [field]="setupForm.customsTime" [label]="t('start.customsTime')" [options]="customsTimes()" (picked)="configure()" />
+            <app-choice-field [field]="setupForm.games" [label]="t('start.games')" [options]="gameCounts()" (picked)="configure()" />
+        </app-match-setup>
         }
     </div>
 
@@ -206,7 +206,7 @@
             <!-- The seats left free show while they may be taken only -->
             @if (!locked || view.name !== null) {
             <app-contraband-seat appSteadyHeight
-                [seat]="view.seat" [team]="country.team" [name]="view.name" [awaited]="view.awaited && !held" [absent]="view.absent" [role]="view.role"
+                [seat]="view.seat" [team]="country.team" [name]="view.name" [ready]="ready.includes(view.name ?? '')" [awaited]="view.awaited && !held" [absent]="view.absent" [role]="view.role"
                 [atm]="view.atm" [account]="view.account" [balance]="view.balance"
                 [canTake]="!held && seats.canTake(view.seat)" [canLeave]="!held && seats.mySeat() === view.seat && seats.canLeave()" [canRelease]="!held && seats.canRelease(view.seat)"
                 (take)="takeSeat(view.seat)" (leave)="leaveSeat()" (release)="release(view.seat)" />

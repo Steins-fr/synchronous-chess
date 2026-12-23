@@ -12,10 +12,10 @@ import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { ContrabandEvent, ContrabandEventKind, ContrabandGameState, ContrabandPhase } from '../rules/contraband-game-state';
-import { Call, CONTRABAND_RULES, ContrabandRules, ContrabandSetup, isCall, isSetup, isTrunk, Team, teamOf } from '../rules/contraband-rules';
+import { Call, CONTRABAND_RULES, ContrabandRules, ContrabandSetup, ContrabandVariant, isCall, isSetup, isTrunk, Team, teamOf } from '../rules/contraband-rules';
 import { Crossing, drawSchedule } from '../rules/schedule';
 import {
-    CBGameSessionType, CONTRABAND_TYPES, ContrabandCallMessage, ContrabandCommitMessage, ContrabandDrawMessage, ContrabandMessage, ContrabandPayloads,
+    CBGameSessionType, CONTRABAND_TYPES, ContrabandCallMessage, ContrabandCommitMessage, ContrabandMessage, ContrabandPayloads,
     ContrabandRevealMessage, CrossingKey,
 } from './contraband-messages';
 import { PlayedContrabandGame } from './played-contraband-game';
@@ -37,21 +37,22 @@ const TEAM_TITLE: string = scopedKey(TranslationScope.CONTRABAND, marker('table.
 const CUSTOMS_TITLE: string = scopedKey(TranslationScope.CONTRABAND, marker('table.conversation.customs', undefined, 'contraband'));
 
 /**
- * The Contraband in a room. The participants take the seats themselves, the seats 0 to 3 of the North, the others of the
- * South; a seated player starts the match once both countries hold as many players, one at least, with the variant, the
- * time of the customs and the games it picked: the seats are final until it is over. The players draw the seed of the
- * match at once, each one committing to a random part then revealing it: the seed draws the pairings of the games, alike
- * on every page. In each game, the smuggler commits to its trunk, the inspector of the other country calls, then the page
- * of the smuggler reveals the trunk by itself. No participant, the sequencer included, reads a trunk before the call.
+ * The Contraband in a room. The participants take the seats themselves, the seats 0 to 3 of the North, the others of
+ * the South; the first player seated picks the variant, the time of the customs and the games, and the match starts
+ * once every seated player is ready, as many in both countries, one at least: the seats are final until it is over. The
+ * players draw the seed of the match at once, each one committing to a random part then revealing it: the seed draws
+ * the pairings of the games, alike on every page. In each game, the smuggler commits to its trunk, the inspector of the
+ * other country calls, then the page of the smuggler reveals the trunk by itself. No participant, the sequencer
+ * included, reads a trunk before the call.
  *
  * A phase closes as soon as its player acted, else once its time is over: a player claims it, the first claim in the
  * chain counting, and the player it waited for missed it. A claim coming before the time of the phase, on the time of
  * the chain, is void. The players of the match are the North ones first.
  */
 export class ContrabandSession extends CommitRevealSession<
-    typeof CONTRABAND_TYPES, ContrabandPayloads, ContrabandDrawMessage, ContrabandRules, ContrabandGameState, ContrabandSetup, PlayedContrabandGame, number, Seal
+    typeof CONTRABAND_TYPES, ContrabandPayloads, ContrabandRules, ContrabandGameState, ContrabandSetup, PlayedContrabandGame, number, Seal
 > {
-    /** The setup of the match, once a player started it */
+    /** The setup of the match, once it started */
     public readonly setup: Signal<Readonly<ContrabandSetup> | null> = computed((): Readonly<ContrabandSetup> | null => this.played().setup());
 
     /** The players of the North, the first ones: of the match once started, else the ones seated on the seats of the North */
@@ -145,8 +146,10 @@ export class ContrabandSession extends CommitRevealSession<
     });
 
     public constructor(room: Room<ContrabandPayloads>, options: ContrabandSessionOptions = {}) {
+        const rules: ContrabandRules = options.rules ?? CONTRABAND_RULES;
         super(room, {
-            rules: options.rules ?? CONTRABAND_RULES,
+            rules,
+            defaultSetup: { variant: ContrabandVariant.CLASSIC, customsTime: rules.defaultCustomsTime, games: rules.defaultGames },
             types: CONTRABAND_TYPES,
             messages: Object.values(CBGameSessionType),
             sealKind: 'trunks',
@@ -154,14 +157,10 @@ export class ContrabandSession extends CommitRevealSession<
         });
     }
 
-    /** The local player starts the match with the seated players and its setup: then each one commits to its part of the draw */
-    public start(setup: Readonly<ContrabandSetup>): void {
-        if (this.canStart() && isSetup(this.rules, setup)) {
-            this._sending.set(true);
-            this.room.transmitMessage(CBGameSessionType.DRAW, {
-                ...this.round(), players: this.players(), north: this.north(), variant: setup.variant, customsTime: setup.customsTime, games: setup.games,
-            });
-        }
+    /** The first player seated picks the settings of the match */
+    public configure(setup: Readonly<ContrabandSetup>): void {
+        this.matchStart.pick(setup);
+        this.room.transmitMessage(CBGameSessionType.SETUP, setup);
     }
 
     /** The smuggler packs its trunk: sealed until the inspector called */
@@ -197,6 +196,12 @@ export class ContrabandSession extends CommitRevealSession<
             case CBGameSessionType.UNSEAT:
                 this.tableSeats.onUnseat(message);
                 break;
+            case CBGameSessionType.SETUP:
+                this.onSetup(message, this.setupOf(message.payload));
+                break;
+            case CBGameSessionType.READY:
+                this.onReady(message);
+                break;
             case CBGameSessionType.DRAW:
                 await this.onDraw(message);
                 break;
@@ -223,16 +228,15 @@ export class ContrabandSession extends CommitRevealSession<
         return this.north() >= this.rules.minTeam && this.players().length === 2 * this.north();
     }
 
-    protected override setupOf({ variant, customsTime, games }: Readonly<ContrabandDrawMessage>): Readonly<ContrabandSetup> | undefined {
+    /** The settings of a message as the rules offer them, undefined else */
+    private setupOf({ variant, customsTime, games }: Readonly<ContrabandSetup>): Readonly<ContrabandSetup> | undefined {
         const setup: { variant: unknown; customsTime: unknown; games: unknown } = { variant, customsTime, games };
         return isSetup(this.rules, setup) ? setup : undefined;
     }
 
-    /** The match starts with the countries the start names, the ones seated: a start of other countries is void */
-    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<ContrabandSetup>, { north }: Readonly<ContrabandDrawMessage>): void {
-        if (north === this.north()) {
-            this.played().openMatch(seated, this.north(), setup);
-        }
+    /** The match starts with the countries as they are seated */
+    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<ContrabandSetup>): void {
+        this.played().openMatch(seated, this.north(), setup);
     }
 
     /** The match: its seed draws the pairings of its games */

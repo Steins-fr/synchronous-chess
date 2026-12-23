@@ -63,8 +63,8 @@
       "turns": "The countries smuggle by turns, as many times each, until the number of games picked: with 3 players against 3, some players smuggle once more than others."
     },
     "setup": {
-      "players": "The table has 8 seats, 4 for the Northern country and 4 for the Southern country. The match starts once both countries hold as many players, from 1 against 1 up to 4 against 4: the other participants are spectators.",
-      "settings": "The player who starts the match picks its variant, Classic or Gold Rush, the time of the customs, 1, 2 or 5 minutes, and its number of games, 10, 20 or 30: the seats stay taken until it is over.",
+      "countries": "The table has 8 seats, 4 for the Northern country and 4 for the Southern country. The match starts once both countries hold as many players, from 1 against 1 up to 4 against 4, and every one of them is ready: the other participants are spectators.",
+      "picks": "The first player seated picks the variant, Classic or Gold Rush, the time of the customs, 1, 2 or 5 minutes, and the number of games, 10, 20 or 30: the seats stay taken until the match is over.",
       "title": "The table"
     },
     "summary": "Rules of the contraband",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Play again",
-      "start": "Start the game"
+      "rematch": "Play again"
     },
     "call": {
       "check": "Check",
@@ -182,9 +181,7 @@
       "packing": "{name} packs a trunk…",
       "revealing": "The trunk is revealed…",
       "sealing": "Your trunk is sealed: the customs open…",
-      "seats": "Northern country: {north}, Southern country: {south}. The match needs as many players in each, {min} at least.",
-      "start": "Pick the variant, the customs and the games, then start.",
-      "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
+      "seats": "Northern country: {north}, Southern country: {south}. The match needs as many players in each, {min} at least."
     },
     "team": {
       "atms": "ATMs: {amount, plural, one {# million} other {# million}}",

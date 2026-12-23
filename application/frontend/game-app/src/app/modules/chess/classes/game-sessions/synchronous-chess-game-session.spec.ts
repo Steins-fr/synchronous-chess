@@ -36,6 +36,7 @@ describe('SynchronousChessGameSession', () => {
 
         const roomSpy = TestHelper.cast<Room<ChessPayloads>>({
             messenger: vi.fn(),
+            localPlayer: { name: 'c' } as LocalPlayer,
         });
         vi.mocked(roomSpy.messenger).mockReturnValue(new Subject<AppMessagesOf<ChessPayloads>>());
 
@@ -69,6 +70,7 @@ describe('SynchronousChessGameSession', () => {
 
         const roomSpy = TestHelper.cast<Room<ChessPayloads>>({
             messenger: vi.fn(),
+            localPlayer: { name: 'c' } as LocalPlayer,
         });
         vi.mocked(roomSpy.messenger).mockReturnValue(new Subject<AppMessagesOf<ChessPayloads>>());
 
@@ -119,7 +121,7 @@ describe('SynchronousChessGameSession', () => {
             from: [FenColumn.A, FenRow._7],
             to: [FenColumn.A, FenRow._4]
         };
-        sessionState(session)._movePreview.set(undefined);
+        sessionState(session).played().movePreview.set(undefined);
         vi.mocked(gameSpy.registerMove).mockReturnValue(true);
         vi.mocked(gameSpy.runTurn).mockReturnValue(false);
 
@@ -158,7 +160,7 @@ describe('SynchronousChessGameSession', () => {
             from: [FenColumn.A, FenRow._7],
             to: [FenColumn.A, FenRow._4]
         };
-        sessionState(session)._movePreview.set(undefined);
+        sessionState(session).played().movePreview.set(undefined);
         vi.mocked(gameSpy.registerMove).mockReturnValue(true);
         vi.mocked(gameSpy.runTurn).mockReturnValue(false);
 
@@ -199,7 +201,7 @@ describe('SynchronousChessGameSession', () => {
             from: [FenColumn.A, FenRow._7],
             to: [FenColumn.A, FenRow._4]
         };
-        sessionState(session)._movePreview.set({ from, to });
+        sessionState(session).played().movePreview.set({ from, to });
         vi.mocked(gameSpy.registerMove).mockReturnValue(true);
         vi.mocked(gameSpy.runTurn).mockReturnValue(true);
 
@@ -228,6 +230,7 @@ describe('SynchronousChessGameSession', () => {
 
         const roomSpy = TestHelper.cast<Room<ChessPayloads>>({
             messenger: vi.fn(),
+            localPlayer: { name: 'c' } as LocalPlayer,
         });
         vi.mocked(roomSpy.messenger).mockReturnValue(new Subject<AppMessagesOf<ChessPayloads>>());
 
@@ -261,6 +264,7 @@ describe('SynchronousChessGameSession', () => {
 
         const roomSpy = TestHelper.cast<Room<ChessPayloads>>({
             messenger: vi.fn(),
+            localPlayer: { name: 'c' } as LocalPlayer,
         });
         vi.mocked(roomSpy.messenger).mockReturnValue(new Subject<AppMessagesOf<ChessPayloads>>());
 

@@ -7,6 +7,7 @@ import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { TestHelper } from '@testing/test.helper';
@@ -72,6 +73,12 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
     const element = (): HTMLElement => fixture.nativeElement;
     const text = (selector: string): string => element().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     const status = (): string => text('output');
+    /** The session of the page */
+    const session = (): RussianRouletteSession => fixture.componentInstance['session']();
+    /** The button of the local player ready, none for a spectator */
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The seats showing their player ready, the top one first */
+    const readySeats = (): ReadonlyArray<string> => ['seat-top', 'seat-bottom'].filter((seat: string) => element().querySelector(`#${ seat } .ready`) !== null);
     const button = (label: string | RegExp): HTMLButtonElement | undefined => Array.from(element().querySelectorAll<HTMLButtonElement>(':scope > section > div > div > button'))
         .find((candidate: HTMLButtonElement) => typeof label === 'string' ? candidate.textContent?.trim() === label : label.test(candidate.textContent?.trim() ?? ''));
     const revolver = (): RouletteRevolverComponent => fixture.debugElement.query(By.directive(RouletteRevolverComponent)).componentInstance;
@@ -99,12 +106,20 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         await fixture.whenStable();
     }
 
-    /** Alice, the local player, sits at the bottom of her table, on the first seat; Bob on the second one */
+    /** Both players seated get ready, once every page shows them: the game starts, its cylinder to load */
+    async function bothReady(pages: ReadonlyArray<RussianRouletteSession>): Promise<void> {
+        await eventually(() => pages.forEach((page: RussianRouletteSession) => expect(page.matchStart.players()).toHaveLength(2)));
+        getReady(pages);
+        await eventually(() => pages.forEach((page: RussianRouletteSession) => expect(page.started()).toBe(true)));
+    }
+
+    /** Alice, the local player, sits at the bottom of her table, on the first seat; Bob on the second one, both ready: the players load */
     async function seated(rules?: RouletteRules, tampers: { alice?: Tamper; bob?: Tamper } = {}): Promise<RussianRouletteSession> {
         await table('alice', rules, tampers.alice);
         const bob: RussianRouletteSession = participant('bob', rules, tampers.bob);
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
         bob.takeSeat(RouletteSeat.TWO);
+        await bothReady([session(), bob]);
         await until(() => status().startsWith('Pick the chambers'));
         return bob;
     }
@@ -187,7 +202,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         expect(tableObserver?.disconnect).toHaveBeenCalled();
     });
 
-    test('should seat the participants on the free seats, then let the player pick and load its bullets', async () => {
+    test('should seat the participants on the free seats, start once both are ready, then let the player pick and load its bullets', async () => {
         // Given the cylinder of the manga
         await table('alice', RUSSIAN_ROULETTE_RULES);
         const bob: RussianRouletteSession = participant('bob', RUSSIAN_ROULETTE_RULES);
@@ -198,15 +213,55 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         expect(text('#seat-bottom')).toEqual('Free seatSit here');
         expect(text('#bank')).toEqual('Bank: 0');
         expect(text('#table-chips')).toEqual('Table: 0 chips');
+        expect([element().querySelector('#setup') !== null, readyButton(), text('#ready-count')]).toEqual([true, null, '']);
 
         // When
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
+        await until(() => text('#ready-count') === 'Ready: 0/1');
+
+        // Then the table still waits for a player
+        expect(status()).toEqual('Waiting for two players to sit.');
+
+        // When
         bob.takeSeat(RouletteSeat.TWO);
-        await until(() => status() === 'Pick the chambers of your 3 bullets, then load them.');
+        await until(() => text('#ready-count') === 'Ready: 0/2');
 
         // Then
+        expect(status()).toEqual('Click Ready when you want to start.');
         expect(text('#seat-bottom')).toEqual('alice150 chips0 deathsLeave the seat');
         expect(text('#seat-top')).toEqual('bob150 chips0 deaths');
+        expect(readySeats()).toEqual([]);
+        // No cylinder to load yet, nor game to leave
+        expect([button(/^Load/), element().querySelector('app-roulette-cylinder button')]).toEqual([undefined, null]);
+        expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(false);
+
+        // When Alice is ready
+        readyButton()?.click();
+        await until(() => text('#ready-count') === 'Ready: 1/2');
+
+        // Then
+        expect(status()).toEqual('Waiting for bob to be ready.');
+        expect([readySeats(), readyButton()?.getAttribute('aria-pressed')]).toEqual([['seat-bottom'], 'true']);
+
+        // When she withdraws, Bob ready
+        readyButton()?.click();
+        await until(() => text('#ready-count') === 'Ready: 0/2');
+        bob.matchStart.toggle();
+        await until(() => text('#ready-count') === 'Ready: 1/2');
+
+        // Then
+        expect(status()).toEqual('Click Ready when you want to start.');
+        expect([readySeats(), readyButton()?.getAttribute('aria-pressed')]).toEqual([['seat-top'], 'false']);
+
+        // When
+        readyButton()?.click();
+        await until(() => status() === 'Pick the chambers of your 3 bullets, then load them.');
+
+        // Then the game is started, both players loading in their time
+        expect([element().querySelector('#setup'), readyButton(), readySeats()]).toEqual([null, null, []]);
+        expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(true);
+        expect(text('#seat-bottom')).toEqual('alice150 chips0 deaths45 s');
+        expect(text('#seat-top')).toEqual('bob150 chips0 deaths45 s');
         expect(button('Load (0/3)')?.disabled).toBe(true);
         // The cylinder to load lies beside the revolver, larger, in the room of the chips of the table
         expect(element().querySelector('app-roulette-cylinder')?.parentElement?.querySelector('div')?.classList).toContain('w-36');
@@ -247,8 +302,25 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         bob.takeSeat(RouletteSeat.TWO);
 
         // Then
+        await until(() => status() === 'Waiting for alice, bob to be ready.');
+        expect([readyButton(), text('#ready-count')]).toEqual([null, 'Ready: 0/2']);
+
+        // When
+        alice.matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob to be ready.');
+        expect([readySeats(), text('#ready-count')]).toEqual([['seat-bottom'], 'Ready: 1/2']);
+
+        // When
+        bob.matchStart.toggle();
+
+        // Then
         await until(() => status() === 'The players pick the chambers of their bullets.');
         expect(button(/^Load/)).toBeUndefined();
+        expect([element().querySelector('#setup'), readySeats()]).toEqual([null, []]);
+        expect(text('#seat-bottom')).toContain('45 s');
+        expect(text('#seat-top')).toContain('45 s');
 
         // When
         alice.load([0, 1, 3]);
@@ -297,14 +369,14 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         // When
         bob.shoot();
         await until(() => text('#last-move').startsWith('bob fires chamber 1'));
-        while (fixture.componentInstance['session']().game().result() === null) {
-            await until(() => button('Shoot') !== undefined || bob.myTurn() || fixture.componentInstance['session']().game().result() !== null);
+        while (session().game().result() === null) {
+            await until(() => button('Shoot') !== undefined || bob.myTurn() || session().game().result() !== null);
             if (button('Shoot')) {
                 await click('Shoot');
             } else if (bob.myTurn()) {
                 bob.shoot();
             }
-            await until(() => !bob.sending() && !fixture.componentInstance['session']().sending());
+            await until(() => !bob.sending() && !session().sending());
         }
 
         // Then
@@ -315,11 +387,19 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
 
         // When
         await click('Play again');
-        await until(() => status().startsWith('Pick the chambers'));
+        await until(() => status() === 'Click Ready when you want to start.');
 
-        // Then
+        // Then the table waits for both players
+        expect([readyButton()?.disabled, text('#ready-count'), button('Play again')]).toEqual([false, 'Ready: 0/2', undefined]);
+        expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(false);
         expect(pastGames()).toEqual([expect.stringMatching(/^Game 1: .+ The cylinder was fair\.$/)]);
         expect(text('.badge')).toEqual('');
+
+        // When
+        await bothReady([session(), bob]);
+
+        // Then
+        await until(() => status().startsWith('Pick the chambers'));
     });
 
     test('should play the sounds of the table: the seats taken, the bullets put and loaded, the spin, the hammer, the shot and the chips', async () => {
@@ -339,6 +419,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
         await until(() => played().length === 1);
         bob.takeSeat(RouletteSeat.TWO);
+        await bothReady([session(), bob]);
         await until(() => status().startsWith('Pick the chambers'));
 
         // Then
@@ -493,7 +574,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         const bob: RussianRouletteSession = participant('bob');
         alice.takeSeat(RouletteSeat.ONE);
         bob.takeSeat(RouletteSeat.TWO);
-        await eventually(() => expect(alice.canLoad() && bob.canLoad()).toBe(true));
+        await bothReady([alice, bob]);
         alice.load([0, 1, 3]);
         bob.load([6, 8, 11]);
         await eventually(() => expect(alice.game().first()).not.toBeNull());
@@ -502,7 +583,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         await table('carol');
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
         hub.replay(fixture.componentInstance.room());
-        await until(() => fixture.componentInstance['session']().game().first() !== null);
+        await until(() => session().game().first() !== null);
 
         // Then
         expect(play).not.toHaveBeenCalled();
@@ -524,7 +605,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         const bob: RussianRouletteSession = participant('bob');
         alice.takeSeat(RouletteSeat.ONE);
         bob.takeSeat(RouletteSeat.TWO);
-        await eventually(() => expect(alice.canLoad() && bob.canLoad()).toBe(true));
+        await bothReady([alice, bob]);
         alice.load([0, 1, 3]);
         bob.load([6, 8, 11]);
         await eventually(() => expect(alice.game().first()).not.toBeNull());
@@ -552,10 +633,9 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
 
     /** The players pass by turns, until the 5th pass in a row reveals the next chamber */
     async function passUntilRevealed(bob: RussianRouletteSession): Promise<void> {
-        const session: RussianRouletteSession = fixture.componentInstance['session']();
-        const revealed: number = session.game().chambers().length;
-        while (session.game().chambers().length === revealed) {
-            const moves: number = session.game().actions().length;
+        const revealed: number = session().game().chambers().length;
+        while (session().game().chambers().length === revealed) {
+            const moves: number = session().game().actions().length;
             // The button of the next move shows once the chamber revealed is shown
             await until(() => bob.myTurn() || button(/^Pass/) !== undefined);
             if (bob.myTurn()) {
@@ -563,8 +643,8 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             } else {
                 await click(/^Pass/);
             }
-            await until(() => session.game().actions().length > moves && (bob.myTurn() || button(/^Pass/) !== undefined || session.game().revealing() !== null || session.over()));
-            await until(() => session.game().revealing() === null);
+            await until(() => session().game().actions().length > moves && (bob.myTurn() || button(/^Pass/) !== undefined || session().game().revealing() !== null || session().over()));
+            await until(() => session().game().revealing() === null);
         }
         await until(() => !/is revealed…$/.test(status()));
     }
@@ -647,7 +727,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         // Given
         aliceFirst();
         await started(SHORT);
-        const step: number = fixture.componentInstance['session']().step();
+        const step: number = session().step();
         hub.hold('alice');
         hub.hold('bob');
 
@@ -669,7 +749,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         aliceFirst();
         await started(SHORT);
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
-        const step: number = fixture.componentInstance['session']().step();
+        const step: number = session().step();
         hub.hold('alice');
         hub.hold('bob');
 
@@ -694,10 +774,15 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         await fixture.whenStable();
         expect(chamber(0).getAttribute('aria-pressed')).toEqual('true');
 
-        // When Bob leaves, then takes his seat again: a new cylinder
-        bob.leaveSeat();
-        await until(() => status() !== '' && !status().startsWith('Pick the chambers'));
+        // When Alice frees the seat of Bob away, then he sits again: a new cylinder once both are ready
+        hub.leave(rooms.get('bob') as Room<RoulettePayloads>);
+        await until(() => text('#seat-top button') === 'Free the seat');
+        (element().querySelector('#seat-top button') as HTMLButtonElement).click();
+        await until(() => status() === 'Waiting for two players to sit.');
+        hub.back(rooms.get('bob') as Room<RoulettePayloads>);
+        await eventually(() => expect(bob.seats()).toEqual(['alice', null]));
         bob.takeSeat(RouletteSeat.TWO);
+        await bothReady([session(), bob]);
         await until(() => status().startsWith('Pick the chambers'));
 
         // Then
@@ -830,7 +915,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         const bob: RussianRouletteSession = participant('bob');
         alice.takeSeat(RouletteSeat.ONE);
         bob.takeSeat(RouletteSeat.TWO);
-        await eventually(() => expect(alice.canLoad() && bob.canLoad()).toBe(true));
+        await bothReady([alice, bob]);
         alice.load([0, 1, 3]);
         bob.load([6, 8, 11]);
 
@@ -871,9 +956,9 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         const bob: RussianRouletteSession = participant('bob');
         former.takeSeat(RouletteSeat.ONE);
         bob.takeSeat(RouletteSeat.TWO);
-        await eventually(() => expect(former.canLoad()).toBe(true));
+        await bothReady([former, bob]);
         former.load([0, 1, 2]);
-        await eventually(() => expect(bob.started()).toBe(true));
+        await eventually(() => expect(bob.cylinder()?.keys()).toEqual(1));
 
         // When her new page, the storage of the tab cleared, gets the chain again
         former.destroy();
@@ -967,8 +1052,8 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         await started(SHORT);
         await click(/^Pass/);
         await until(() => status() === 'bob shoots or passes…');
-        fixture.componentInstance['session']().claimTimeout();
-        await until(() => text('#seat-top') === 'Free seat' && fixture.componentInstance['session']().seatsOpen());
+        session().claimTimeout();
+        await until(() => text('#seat-top') === 'Free seat' && session().seatsOpen());
 
         // When Carol takes his seat, then Alice plays again
         const carol: RussianRouletteSession = participant('carol', SHORT);
@@ -1006,7 +1091,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             const bob: RussianRouletteSession = await started(LIGHT, { bob: reversedSpin });
 
             // When the player not to act claims the time of the other one
-            (bob.myTurn() ? fixture.componentInstance['session']() : bob).claimTimeout();
+            (bob.myTurn() ? session() : bob).claimTimeout();
 
             // Then
             await until(() => text('.badge') === 'bob cheated on the cylinder: alice wins the game.');
@@ -1018,7 +1103,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             const bob: RussianRouletteSession = await started(LIGHT, { alice: reversedSpin, bob: reversedSpin });
 
             // When the player not to act claims the time of the other one
-            (bob.myTurn() ? fixture.componentInstance['session']() : bob).claimTimeout();
+            (bob.myTurn() ? session() : bob).claimTimeout();
 
             // Then
             await until(() => text('.badge') === 'Both players cheated on the cylinder: no winner.');
@@ -1046,7 +1131,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             await click('Shoot');
             await eventually(async () => {
                 await fixture.whenStable();
-                expect(fixture.componentInstance['session']().game().bankrupt()).toEqual(RouletteSeat.ONE);
+                expect(session().game().bankrupt()).toEqual(RouletteSeat.ONE);
             });
 
             // Then the revolver fires before the result
@@ -1081,7 +1166,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             bob.claimTimeout();
 
             // Then
-            await until(() => fixture.componentInstance['session']().played().withheld() === RouletteSeat.ONE);
+            await until(() => session().played().withheld() === RouletteSeat.ONE);
             expect(text('.badge')).toEqual('alice went bankrupt: bob wins the game.');
         });
 
@@ -1097,7 +1182,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
                 } else {
                     await click('Shoot');
                 }
-                await until(() => fixture.componentInstance['session']().game().chambers().length === shot + 1);
+                await until(() => session().game().chambers().length === shot + 1);
             }
 
             // Then
@@ -1127,7 +1212,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
                 } else {
                     await click('Shoot');
                 }
-                await until(() => fixture.componentInstance['session']().game().chambers().length === shot + 1);
+                await until(() => session().game().chambers().length === shot + 1);
             }
 
             // Then
@@ -1194,6 +1279,96 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
         expect(hub.types()).toContain(RRGameSessionType.UNSEAT);
     });
 
+    test('should wait for a player away before the start, the local player getting ready once it is back', async () => {
+        // Given
+        await table('alice');
+        const bob: RussianRouletteSession = participant('bob');
+        (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
+        bob.takeSeat(RouletteSeat.TWO);
+        await until(() => status() === 'Click Ready when you want to start.');
+
+        // When
+        hub.leave(rooms.get('bob') as Room<RoulettePayloads>);
+        await until(() => status() === 'Waiting for bob to come back, or for the seat to be freed.');
+
+        // Then
+        expect(readyButton()?.disabled).toBe(true);
+        expect(text('#seat-top button')).toEqual('Free the seat');
+
+        // When
+        hub.back(rooms.get('bob') as Room<RoulettePayloads>);
+        await until(() => status() === 'Click Ready when you want to start.');
+
+        // Then
+        expect(readyButton()?.disabled).toBe(false);
+    });
+
+    test('should let the other player cancel the start of a player gone right after its ready, until its bullets are loaded', async () => {
+        // Given
+        await seated();
+
+        // When
+        hub.leave(rooms.get('bob') as Room<RoulettePayloads>);
+        await until(() => text('#seat-top button') === 'Free the seat');
+        (element().querySelector('#seat-top button') as HTMLButtonElement).click();
+
+        // Then the table waits for a player again, nobody ready
+        await until(() => status() === 'Waiting for two players to sit.');
+        expect([button(/^Load/), readySeats(), text('#ready-count')]).toEqual([undefined, [], 'Ready: 0/1']);
+        expect(text('#seat-bottom')).toEqual('alice150 chips0 deathsLeave the seat');
+        expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(false);
+
+        // When Carol plays instead, gone once Alice loaded her bullets
+        const carol: RussianRouletteSession = participant('carol');
+        hub.replay(rooms.get('carol') as Room<RoulettePayloads>);
+        carol.takeSeat(RouletteSeat.TWO);
+        await bothReady([session(), carol]);
+        await until(() => status().startsWith('Pick the chambers'));
+        [0, 1, 3].forEach((index: number) => chamber(index).click());
+        await fixture.whenStable();
+        await click('Load (3/3)');
+        await until(() => status() === 'Waiting for carol to load…');
+        hub.leave(rooms.get('carol') as Room<RoulettePayloads>);
+        await until(() => status() === 'Waiting for carol to come back…');
+
+        // Then her seat is final
+        expect(element().querySelector('#seat-top button')).toBeNull();
+    });
+
+    test('should let the host, a spectator, free the seats of both players gone right after their ready', async () => {
+        // Given: Carol hosts the room
+        hub.sequencer.set('carol');
+        await table('carol');
+        const alice: RussianRouletteSession = participant('alice');
+        const bob: RussianRouletteSession = participant('bob');
+        alice.takeSeat(RouletteSeat.ONE);
+        bob.takeSeat(RouletteSeat.TWO);
+        await bothReady([alice, bob]);
+
+        // When
+        hub.leave(rooms.get('alice') as Room<RoulettePayloads>);
+        hub.leave(rooms.get('bob') as Room<RoulettePayloads>);
+
+        // Then
+        await until(() => status() === 'Waiting for alice, bob to come back…');
+        expect([text('#seat-top button'), text('#seat-bottom button')]).toEqual(['Free the seat', 'Free the seat']);
+
+        // When Carol frees the seat of Bob, the start cancelled: she sees the table from it
+        (element().querySelector('#seat-top button') as HTMLButtonElement).click();
+        await until(() => status() === 'Waiting for two players to sit.');
+
+        // Then
+        expect(text('#seat-bottom')).toEqual('Free seatSit here');
+        expect(text('#seat-top')).toEqual('alice150 chips0 deathsFree the seat');
+
+        // When
+        (element().querySelector('#seat-top button') as HTMLButtonElement).click();
+
+        // Then
+        await until(() => text('#seat-top') === 'Free seat');
+        expect(text('#seat-bottom')).toEqual('Free seatSit here');
+    });
+
     describe('the clock of a move', () => {
         /** The clock of the moves runs on fake timers, the room and the cylinder on real ones */
         beforeEach(() => {
@@ -1213,7 +1388,8 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             // Given
             const bob: RussianRouletteSession = await seated();
             bob.load([1, 2, 3]);
-            await until(() => text('#seat-bottom').includes('45 s'));
+            // The clock starts again for Alice alone, once Bob loaded
+            await until(() => text('#seat-bottom').includes('45 s') && !text('#seat-top').includes('45 s'));
             chamber(4).click();
 
             // When
@@ -1223,8 +1399,30 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             expect(status()).toEqual('Your turn: time is running out.');
             await elapse(4);
             await until(() => / shoots or passes…$|^Your turn: shoot, or pass\.$/.test(status()));
-            expect(fixture.componentInstance['session']().cylinder()?.bullets()).toHaveLength(3);
-            expect(fixture.componentInstance['session']().cylinder()?.bullets()).toContain(4);
+            expect(session().cylinder()?.bullets()).toHaveLength(3);
+            expect(session().cylinder()?.bullets()).toContain(4);
+        });
+
+        test('should count the time of the loading from the last ready, for both players', async () => {
+            // Given neither Alice nor Bob loading
+            const bob: RussianRouletteSession = await seated();
+            await until(() => text('#seat-bottom').includes('45 s') && text('#seat-top').includes('45 s'));
+
+            // When
+            await elapse(44);
+
+            // Then
+            expect([text('#seat-bottom'), text('#seat-top')]).toEqual(['alice150 chips0 deaths1 s', 'bob150 chips0 deaths1 s']);
+            expect(session().cylinder()?.keys()).toEqual(0);
+
+            // When
+            await elapse(1);
+
+            // Then the page of Alice loads for her, then waits for Bob
+            await until(() => status() === 'Waiting for bob to load…');
+            expect(session().cylinder()?.bullets()).toHaveLength(3);
+            expect(bob.canLoad()).toBe(true);
+            expect(hub.types()).not.toContain(RRGameSessionType.TIMEOUT);
         });
 
         test('should pass for the player once the time of its move is over', async () => {
@@ -1284,7 +1482,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             // When
             await click('Shoot');
             // Once the share of Alice is in the chain, the game waits for the one of Bob
-            await until(() => fixture.componentInstance['session']().awaited().length === 1);
+            await until(() => session().awaited().length === 1);
             await elapse(45);
 
             // Then
@@ -1301,7 +1499,7 @@ describe('RouletteTableComponent', { timeout: 30_000 }, () => {
             bob.shoot();
             await eventually(async () => {
                 await fixture.whenStable();
-                expect(fixture.componentInstance['session']().myTurn()).toBe(true);
+                expect(session().myTurn()).toBe(true);
             });
             expect(status()).toEqual('Chamber 1 fires…');
 
