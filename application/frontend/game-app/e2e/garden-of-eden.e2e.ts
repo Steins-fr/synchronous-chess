@@ -16,8 +16,11 @@ const test = roomTest.extend<{ gardenOfEden: TestRoom }>({
 const table = (participant: RoomParticipant): Locator => participant.page.locator('app-eden-table');
 const status = (participant: RoomParticipant): Locator => table(participant).getByRole('status');
 
-/** What stays in place on the page of the Garden of Eden while the game is played: the status, the count, the actions */
-const STEADY: ReadonlyArray<string> = ['app-eden-table output', '#apples', '#actions'];
+/** What stays in place on the page of the Garden of Eden while the game is played, the seats of the players included: the status and the actions, centered in their own place, move none of it */
+const STEADY: ReadonlyArray<string> = [
+    '#rounds', '#garden', '#tree-count', '#basket-gold', '#basket-silver', '#basket-red', '#last-round', '#gains',
+    '#seat-0', '#seat-1', '#seat-2', '#seat-3',
+];
 
 type Apple = 'Gold' | 'Silver' | 'Red';
 
@@ -45,10 +48,20 @@ async function started(room: TestRoom, players: ReadonlyArray<string>, spectator
     return participants;
 }
 
-/** The players pick their apples: the count of the round shows on the page of the spectator */
+/** Every page asks for no motion: the apples and the verdict show at once */
+async function still(participants: ReadonlyArray<RoomParticipant>): Promise<void> {
+    await Promise.all(participants.map((participant: RoomParticipant) => participant.page.emulateMedia({ reducedMotion: 'reduce' })));
+}
+
+/** A player picks an apple, then seals it, once the round before was read */
+async function votes(player: RoomParticipant, apple: Apple): Promise<void> {
+    await table(player).getByRole('button', { name: `${ apple } apple`, exact: true }).click();
+    await table(player).getByRole('button', { name: 'Seal', exact: true }).click();
+}
+
+/** The players vote: the count of the round shows on the page of the spectator */
 async function played(players: ReadonlyArray<RoomParticipant>, spectator: RoomParticipant, apples: ReadonlyArray<Apple>, round: number): Promise<void> {
-    await Promise.all(players.map((player: RoomParticipant, index: number) =>
-        table(player).getByRole('button', { name: `${ apples[index] } apple`, exact: true }).click()));
+    await Promise.all(players.map((player: RoomParticipant, index: number) => votes(player, apples[index])));
     await expect(table(spectator).locator('#last-round')).toHaveText(new RegExp(String.raw`^\s*Round ${ round }:`));
 }
 
@@ -57,6 +70,7 @@ test.describe('Garden of Eden', () => {
         test.setTimeout(120_000);
         const [alice, bob, carol, dave] = await started(gardenOfEden, ['alice', 'bob', 'carol'], 'dave', ['1,000 million']);
         const players: RoomParticipant[] = [alice, bob, carol];
+        await still([...players, dave]);
         await expect(table(dave).locator('#terms')).toHaveText('Votes of 1 min · starting money 1,000 million');
 
         // Every apple red for 12 rounds, then the lone gold apple of Alice
@@ -85,7 +99,14 @@ test.describe('Garden of Eden', () => {
     test('counts the rounds where every apple is red, a tie and a mix, the page keeping its place', async ({ gardenOfEden }) => {
         const [alice, bob, carol, dave, eve] = await started(gardenOfEden, ['alice', 'bob', 'carol', 'dave'], 'eve');
         const players: RoomParticipant[] = [alice, bob, carol, dave];
-        await Promise.all([...players, eve].map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
+        // Dave plays on a phone
+        await dave.narrow(360, 740);
+        for (const participant of [...players, eve]) {
+            for (const place of STEADY) {
+                await expect(participant.page.locator(place), `${ participant.name }: ${ place }`).toHaveCount(1);
+            }
+            await watchSteadiness(participant.page, STEADY);
+        }
 
         await played(players, eve, ['Red', 'Red', 'Red', 'Red'], 1);
         await expect(table(eve).locator('#last-round')).toHaveText('Round 1: 0 gold, 0 silver, 4 red. Only red apples: each one wins 100 million');
@@ -98,9 +119,42 @@ test.describe('Garden of Eden', () => {
         await expect(table(eve).locator('#last-round'))
             .toHaveText('Round 3: 1 gold, 1 silver, 2 red. The red apples lose 100 million, the gold and silver ones win 100 million');
         await expect(table(eve).locator('#round')).toHaveText('Round 4 of 13 · 4 players in');
+        await expect(table(eve).locator('#rounds tbody tr').last().getByRole('cell').filter({ hasText: /\d/ })).toHaveText(['4', '0', '2']);
         for (const participant of [...players, eve]) {
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
+    });
+
+    test('drops the apples in their baskets, the red ones last, then tells the verdict', async ({ gardenOfEden }) => {
+        const [alice, bob, carol, dave, eve] = await started(gardenOfEden, ['alice', 'bob', 'carol', 'dave'], 'eve');
+        const basket = (color: string): Locator => table(eve).locator(`#basket-${ color }`);
+
+        // An apple picked may be changed until it is sealed, in the tree then
+        await expect(table(alice).getByRole('button', { name: 'Seal', exact: true })).toBeDisabled();
+        await table(alice).getByRole('button', { name: 'Gold apple', exact: true }).click();
+        await votes(alice, 'Red');
+        await expect(table(alice).locator('#actions')).toHaveText('Your apple, red, is sealed');
+        await expect(table(eve).locator('#tree-count')).toHaveText('Sealed apples: 1/4');
+        await expect(table(eve).locator('#seat-0')).toContainText('Sealed');
+
+        // The apples fall: nothing tells the outcome yet
+        await Promise.all([votes(bob, 'Gold'), votes(carol, 'Gold'), votes(dave, 'Silver')]);
+        await expect(status(eve)).toHaveText('The apples are revealed…');
+        await expect(basket('gold')).toContainText('bob');
+        await expect(table(eve).locator('#last-round')).toHaveText('');
+        await expect(table(eve).locator('#seat-0')).toContainText('Balance: 0 million');
+        await expect(table(eve).locator('#seat-0')).not.toContainText('Out');
+
+        // The verdict, then the next round once it was read
+        await expect(table(eve).locator('#last-round'))
+            .toHaveText('Round 1: 2 gold, 1 silver, 1 red. alice alone picked red and loses 1,000 million, the other apples win 100 million');
+        await expect(basket('red')).toContainText('−1,000 million');
+        await expect(basket('silver')).toContainText('dave');
+        await expect(table(eve).locator('#seat-0')).toContainText('Out');
+        await expect(table(eve).locator('#round')).toHaveText('Round 1 of 13 · 3 players in');
+        await expect(status(eve)).toHaveText('Waiting for the apples of bob, carol, dave.');
+        await expect(table(eve).locator('#round')).toHaveText('Round 2 of 13 · 3 players in');
+        await expect(basket('red')).toContainText('alice');
     });
 
     test('names the lone traitor, out of paradise, then ends once a single player is still in', async ({ gardenOfEden }) => {
@@ -141,7 +195,7 @@ test.describe('Garden of Eden', () => {
         const [alice, bob, carol, dave] = await started(gardenOfEden, ['alice', 'bob', 'carol'], 'dave');
 
         // Bob picks his apple, then reloads the page
-        await table(bob).getByRole('button', { name: 'Silver apple', exact: true }).click();
+        await votes(bob, 'Silver');
         await expect(table(dave).locator('#seat-1')).toContainText('Sealed');
         await bob.reload();
         bob.expectUnloadPrompts(1);
@@ -157,7 +211,7 @@ test.describe('Garden of Eden', () => {
         const [alice, bob, carol, dave, eve] = await started(gardenOfEden, ['alice', 'bob', 'carol', 'dave'], 'eve', ['30 s']);
         await expect(table(eve).locator('#terms')).toHaveText('Votes of 30 s · starting money 0 million');
 
-        await Promise.all([alice, bob, carol].map((player: RoomParticipant) => table(player).getByRole('button', { name: 'Red apple', exact: true }).click()));
+        await Promise.all([alice, bob, carol].map((player: RoomParticipant) => votes(player, 'Red')));
         await expect(table(eve).locator('#last-round')).toHaveText('Round 1: 0 gold, 0 silver, 3 red. Only red apples: each one wins 100 million', { timeout: 60_000 });
         await expect(eve.historyLines().nth(1)).toHaveText('dave: no apple in time, −100 million');
         await expect(table(eve).locator('#seat-3')).toContainText('Late');
