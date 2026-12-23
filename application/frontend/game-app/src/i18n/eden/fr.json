@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Une pomme est scellée : la page envoie son empreinte avec un sel aléatoire, puis la révèle une fois que tous les joueurs ont scellé la leur. Une pomme révélée autrement que scellée est signalée. Une page rechargée garde sa pomme, sauf si son stockage est bloqué.",
       "public": "Les pommes révélées et les soldes sont publics, là où le film ne donnait que les comptes. Aucun argent ne passe d'un joueur à l'autre : les accords restent des mots dans le tchat.",
-      "sealed": "Une pomme est scellée : la page envoie son empreinte avec un sel aléatoire, puis la révèle une fois que tous les joueurs ont choisi. Une pomme révélée autrement que scellée est signalée. Une page rechargée garde sa pomme, sauf si son stockage est bloqué.",
       "title": "Fair-play"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "La partie dure 13 manches. À chaque manche, chaque joueur encore au paradis choisit une pomme : d'or, d'argent ou rouge, la pomme de la vérité.",
-      "sealed": "Les pommes sont choisies en même temps, scellées : personne ne voit une pomme avant que tous les joueurs aient choisi, puis elles sont révélées à tous. Personne n'est tenu de tenir parole, et le tchat est là pour s'entendre, ou pour trahir.",
+      "picked": "Les pommes sont choisies en même temps, puis scellées : une pomme peut être changée tant qu'elle n'est pas scellée, personne n'en voit une avant que tous les joueurs aient scellé la leur, puis elles sont révélées à tous. Personne n'est tenu de tenir parole, et le tchat est là pour s'entendre, ou pour trahir.",
       "title": "Une manche"
     },
     "setup": {

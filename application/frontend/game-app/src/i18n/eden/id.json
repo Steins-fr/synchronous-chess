@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Apel disegel: halaman mengirim hash-nya dengan salt acak, lalu membukanya setelah semua pemain menyegel apelnya. Apel yang dibuka berbeda dari yang disegel dilaporkan. Halaman yang dimuat ulang tetap menyimpan apelnya, kecuali penyimpanannya diblokir.",
       "public": "Apel yang dibuka dan saldo bersifat publik, sementara film hanya menyebut hitungannya. Tidak ada uang yang berpindah antar pemain: kesepakatan tetap berupa kata-kata di obrolan.",
-      "sealed": "Apel disegel: halaman mengirim hash-nya dengan salt acak, lalu membukanya setelah semua pemain memilih. Apel yang dibuka berbeda dari yang disegel dilaporkan. Halaman yang dimuat ulang tetap menyimpan apelnya, kecuali penyimpanannya diblokir.",
       "title": "Permainan adil"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Permainan berlangsung 13 ronde. Di setiap ronde, setiap pemain yang masih di surga memilih apel: emas, perak, atau merah, apel kebenaran.",
-      "sealed": "Apel dipilih bersamaan, disegel: tidak ada yang melihat apel sebelum semua pemain memilih, lalu apel dibuka untuk semua. Tidak ada yang wajib menepati janji, dan obrolan ada untuk bersepakat, atau berkhianat.",
+      "picked": "Apel dipilih bersamaan, lalu disegel: apel bisa diganti sampai disegel, tidak ada yang melihat apel sebelum semua pemain menyegel apelnya, lalu apel dibuka untuk semua. Tidak ada yang wajib menepati janji, dan obrolan ada untuk bersepakat, atau berkhianat.",
       "title": "Satu ronde"
     },
     "setup": {
@@ -141,7 +141,7 @@
       "margin": "{amount, plural, other {# juta}} sebelum kehilangan surga",
       "out": "Terusir",
       "release": "Kosongkan kursi",
-      "sealed": "Tertutup",
+      "sealed": "Tersegel",
       "take": "Duduk"
     },
     "spectators": "{count, plural, other {# penonton}}",

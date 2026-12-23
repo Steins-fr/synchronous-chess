@@ -587,7 +587,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             expect(baskets()).toEqual(['Gold2 bob dave +100', 'Silver0', 'Red2 alice carol −100']);
             expect([seat(0), seat(1)]).toEqual(['alice | Balance: −100 million | −100 million', 'bob | Balance: +100 million | +100 million']);
             expect([status(), text('#round'), button('Seal')]).toEqual(['The apples are revealed…', 'Round 1 of 2 · 4 players in', undefined]);
-            expect(element().querySelector('app-eden-basket.opacity-85')).toBeNull();
+            expect(element().querySelector('app-eden-basket.opacity-85, #last-round.opacity-85')).toBeNull();
             expect(falls()).toEqual(3);
 
             // When
@@ -597,7 +597,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             expect(timer).toBeNull();
             expect([status(), text('#round'), text('#tree-count'), text('#rounds [aria-current]')]).toEqual([PICK, 'Round 2 of 2 · 4 players in', 'Sealed apples: 0/4', '2']);
             expect([text('#last-round'), baskets()[0]]).toEqual([count, 'Gold2 bob dave +100']);
-            expect(element().querySelectorAll('app-eden-basket.opacity-85')).toHaveLength(3);
+            expect(element().querySelectorAll('app-eden-basket.opacity-85, #last-round.opacity-85')).toHaveLength(4);
             expect(text('#vote-clock')).not.toEqual('');
         });
 

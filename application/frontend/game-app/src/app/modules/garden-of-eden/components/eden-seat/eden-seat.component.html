@@ -25,7 +25,7 @@
     <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
     }
     @if (balance(); as money) {
-    <span class="money w-full text-sm font-bold tabular-nums max-sm:min-h-[2lh]">{{ t('balance', money) }}</span>
+    <span class="money w-full text-sm font-bold tabular-nums max-sm:min-h-[2lh] @3xl:min-h-[2lh] @4xl:min-h-lh">{{ t('balance', money) }}</span>
     @if (gain(); as won) {
     <!-- On the border of the seat: it moves nothing as it comes and goes -->
     <span class="gain badge absolute -top-2.5 right-3 whitespace-nowrap tabular-nums" [class.badge-win]="won.sign === 'plus'" [class.badge-loss]="won.sign === 'minus'" animate.enter="gain-shown">{{ t('gain', won) }}</span>

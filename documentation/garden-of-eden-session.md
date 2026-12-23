@@ -269,7 +269,7 @@ storage, an apple sealed is lost: its player withholds it.
   not jump while the game is played.
 - The amounts go through the plurals of ICU, and the sign of a balance or a gain through a select, never a `+` added to
   the text.
-- The sounds, the ones of the other games: a seat taken (`SEAT_TAKEN`), the apples falling (`APPLE_FALL`, once for
+- The sounds: a seat taken (`SEAT_TAKEN`), the apples falling (`APPLE_FALL`, once for
   each group, a single one when they show at once), the local player losing paradise (`GAME_LOST`), and the end of the game (`GAME_WON` or `GAME_LOST`, won for a spectator,
   `GAME_DRAW` when nobody won). A page reloaded hears the changes from its first live message only.
 

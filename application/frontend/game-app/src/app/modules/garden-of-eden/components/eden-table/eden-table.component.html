@@ -74,7 +74,7 @@
             </div>
 
             <!-- Read aloud with the verdict: the status tells the turns only -->
-            <p id="last-round" aria-live="polite" class="m-0 min-h-[5lh] text-center text-sm wrap-anywhere @xl:min-h-[2lh]">
+            <p id="last-round" aria-live="polite" class="m-0 min-h-[5lh] text-center text-sm wrap-anywhere transition-opacity duration-(--app-motion-medium) @xl:min-h-[3lh] @3xl:min-h-[2lh]" [class.opacity-85]="past()">
                 @if (count) {
                 {{ count.key | transloco: count.params }}
                 }

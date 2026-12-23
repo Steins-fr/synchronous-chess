@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Bir elma mühürlüdür: sayfa onun karmasını rastgele bir tuzla gönderir ve tüm oyuncular kendi elmasını mühürleyince açar. Mühürlenenden farklı açılan bir elma bildirilir. Yeniden yüklenen bir sayfa, depolaması engellenmediyse elmasını korur.",
       "public": "Açılan elmalar ve bakiyeler herkese açıktır; filmde ise yalnızca sayımlar söylenirdi. Oyuncular arasında para el değiştirmez: anlaşmalar sohbette söz olarak kalır.",
-      "sealed": "Bir elma mühürlüdür: sayfa onun karmasını rastgele bir tuzla gönderir ve tüm oyuncular seçince açar. Mühürlenenden farklı açılan bir elma bildirilir. Yeniden yüklenen bir sayfa, depolaması engellenmediyse elmasını korur.",
       "title": "Adil oyun"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Oyun 13 raunt sürer. Her rauntta, hâlâ cennette olan her oyuncu bir elma seçer: altın, gümüş ya da kırmızı, yani gerçeğin elması.",
-      "sealed": "Elmalar aynı anda, mühürlü olarak seçilir: tüm oyuncular seçmeden kimse bir elmayı göremez, ardından herkese açılır. Kimse sözünü tutmak zorunda değildir; sohbet anlaşmak ya da ihanet etmek için oradadır.",
+      "picked": "Elmalar aynı anda seçilir, sonra mühürlenir: bir elma mühürlenene kadar değiştirilebilir, tüm oyuncular kendi elmasını mühürlemeden kimse bir elmayı göremez, ardından herkese açılır. Kimse sözünü tutmak zorunda değildir; sohbet anlaşmak ya da ihanet etmek için oradadır.",
       "title": "Bir raunt"
     },
     "setup": {
@@ -141,7 +141,7 @@
       "margin": "Cennetin kaybına {amount, plural, one {# milyon} other {# milyon}}",
       "out": "Kovuldu",
       "release": "Yeri boşalt",
-      "sealed": "Kapalı",
+      "sealed": "Mühürlü",
       "take": "Otur"
     },
     "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",

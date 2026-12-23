@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Ein Apfel ist versiegelt: Die Seite sendet seinen Hash mit einem zufälligen Salt und deckt ihn auf, sobald alle Spieler ihren versiegelt haben. Ein anders als versiegelt aufgedeckter Apfel wird gemeldet. Eine neu geladene Seite behält ihren Apfel, außer ihr Speicher ist blockiert.",
       "public": "Die aufgedeckten Äpfel und die Salden sind öffentlich, wo der Film nur die Zählungen nannte. Kein Geld wechselt zwischen Spielern: Absprachen bleiben Worte im Chat.",
-      "sealed": "Ein Apfel ist versiegelt: Die Seite sendet seinen Hash mit einem zufälligen Salt und deckt ihn auf, sobald alle Spieler gewählt haben. Ein anders als versiegelt aufgedeckter Apfel wird gemeldet. Eine neu geladene Seite behält ihren Apfel, außer ihr Speicher ist blockiert.",
       "title": "Fairness"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Das Spiel dauert 13 Durchgänge. In jedem Durchgang wählt jeder Spieler, der noch im Paradies ist, einen Apfel: golden, silbern oder rot, den Apfel der Wahrheit.",
-      "sealed": "Die Äpfel werden gleichzeitig gewählt, versiegelt: Niemand sieht einen Apfel, bevor alle Spieler gewählt haben, dann werden sie allen aufgedeckt. Niemand muss sein Wort halten, und der Chat ist da, um sich abzusprechen oder zu verraten.",
+      "picked": "Die Äpfel werden gleichzeitig gewählt, dann versiegelt: Ein Apfel lässt sich ändern, bis er versiegelt ist, niemand sieht einen, bevor alle Spieler ihren versiegelt haben, dann werden sie allen aufgedeckt. Niemand muss sein Wort halten, und der Chat ist da, um sich abzusprechen oder zu verraten.",
       "title": "Ein Durchgang"
     },
     "setup": {
@@ -141,7 +141,7 @@
       "margin": "{amount, plural, one {# Million} other {# Millionen}} bis zum Verlust des Paradieses",
       "out": "Verbannt",
       "release": "Platz freigeben",
-      "sealed": "Verdeckt",
+      "sealed": "Versiegelt",
       "take": "Hinsetzen"
     },
     "spectators": "{count, plural, one {# Zuschauer} other {# Zuschauer}}",

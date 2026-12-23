@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Una mela è sigillata: la pagina invia il suo hash con un sale casuale, poi la rivela quando tutti i giocatori hanno sigillato la propria. Una mela rivelata diversa da quella sigillata viene segnalata. Una pagina ricaricata conserva la sua mela, salvo se la sua memoria è bloccata.",
       "public": "Le mele rivelate e i saldi sono pubblici, mentre il film dava solo i conteggi. Nessun denaro passa da un giocatore all'altro: gli accordi restano parole nella chat.",
-      "sealed": "Una mela è sigillata: la pagina invia il suo hash con un sale casuale, poi la rivela quando tutti i giocatori hanno scelto. Una mela rivelata diversa da quella sigillata viene segnalata. Una pagina ricaricata conserva la sua mela, salvo se la sua memoria è bloccata.",
       "title": "Gioco leale"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "La partita dura 13 manche. In ogni manche, ogni giocatore ancora in paradiso sceglie una mela: d'oro, d'argento o rossa, la mela della verità.",
-      "sealed": "Le mele si scelgono nello stesso momento, sigillate: nessuno vede una mela prima che tutti i giocatori abbiano scelto, poi vengono rivelate a tutti. Nessuno è tenuto a mantenere la parola, e la chat serve per accordarsi, o per tradire.",
+      "picked": "Le mele si scelgono nello stesso momento, poi si sigillano: una mela si può cambiare finché non è sigillata, nessuno ne vede una prima che tutti i giocatori abbiano sigillato la propria, poi vengono rivelate a tutti. Nessuno è tenuto a mantenere la parola, e la chat serve per accordarsi, o per tradire.",
       "title": "Una manche"
     },
     "setup": {

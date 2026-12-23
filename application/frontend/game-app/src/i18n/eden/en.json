@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "An apple is sealed: the page sends its hash with a random salt, then reveals it once every player sealed one. An apple revealed otherwise than sealed is reported. A page reloaded keeps its apple, unless its storage is blocked.",
       "public": "The apples revealed and the balances are public, where the film told the counts only. No money moves between players: the deals stay words in the chat.",
-      "sealed": "An apple is sealed: the page sends its hash with a random salt, then reveals it once every player picked one. An apple revealed otherwise than sealed is reported. A page reloaded keeps its apple, unless its storage is blocked.",
       "title": "Fair play"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "The game lasts 13 rounds. In each round, every player still in paradise picks an apple: gold, silver or red, the apple of truth.",
-      "sealed": "The apples are picked at the same time, sealed: no one sees an apple before every player picked one, then they are revealed to everyone. Nobody has to keep its word, and the chat is there to agree, or to betray.",
+      "picked": "The apples are picked at the same time, then sealed: an apple may be changed until it is sealed, no one sees one before every player sealed theirs, then they are revealed to everyone. Nobody has to keep its word, and the chat is there to agree, or to betray.",
       "title": "A round"
     },
     "setup": {

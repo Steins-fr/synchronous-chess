@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Uma maçã é selada: a página envia o hash dela com um sal aleatório e a revela quando todos os jogadores selaram a sua. Uma maçã revelada diferente da selada é denunciada. Uma página recarregada mantém a sua maçã, a menos que o armazenamento esteja bloqueado.",
       "public": "As maçãs reveladas e os saldos são públicos, enquanto o filme só dava as contagens. Nenhum dinheiro passa de um jogador a outro: os acordos ficam só em palavras no bate-papo.",
-      "sealed": "Uma maçã é selada: a página envia o hash dela com um sal aleatório e a revela quando todos os jogadores escolheram. Uma maçã revelada diferente da selada é denunciada. Uma página recarregada mantém a sua maçã, a menos que o armazenamento esteja bloqueado.",
       "title": "Jogo limpo"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "A partida dura 13 rodadas. Em cada rodada, cada jogador ainda no paraíso escolhe uma maçã: de ouro, de prata ou vermelha, a maçã da verdade.",
-      "sealed": "As maçãs são escolhidas ao mesmo tempo, seladas: ninguém vê uma maçã antes de todos os jogadores escolherem, depois elas são reveladas a todos. Ninguém é obrigado a cumprir a palavra, e o bate-papo está aí para combinar, ou para trair.",
+      "picked": "As maçãs são escolhidas ao mesmo tempo e depois seladas: uma maçã pode ser trocada até ser selada, ninguém vê nenhuma antes de todos os jogadores selarem a sua, depois elas são reveladas a todos. Ninguém é obrigado a cumprir a palavra, e o bate-papo está aí para combinar, ou para trair.",
       "title": "Uma rodada"
     },
     "setup": {
@@ -141,7 +141,7 @@
       "margin": "{amount, plural, one {# milhão} other {# milhões}} antes da perda do paraíso",
       "out": "Expulso",
       "release": "Liberar o lugar",
-      "sealed": "Lacrado",
+      "sealed": "Selado",
       "take": "Sentar"
     },
     "spectators": "{count, plural, one {# espectador} other {# espectadores}}",

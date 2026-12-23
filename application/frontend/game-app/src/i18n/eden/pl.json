@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Jabłko jest zapieczętowane: strona wysyła jego hash z losową solą i odkrywa je, gdy wszyscy gracze zapieczętują swoje. Jabłko odkryte inaczej, niż zostało zapieczętowane, jest zgłaszane. Przeładowana strona zachowuje swoje jabłko, chyba że jej pamięć jest zablokowana.",
       "public": "Odkryte jabłka i salda są jawne, podczas gdy film podawał tylko liczby głosów. Pieniądze nie przechodzą między graczami: umowy pozostają słowami na czacie.",
-      "sealed": "Jabłko jest zapieczętowane: strona wysyła jego hash z losową solą i odkrywa je, gdy wszyscy gracze wybiorą. Jabłko odkryte inaczej, niż zostało zapieczętowane, jest zgłaszane. Przeładowana strona zachowuje swoje jabłko, chyba że jej pamięć jest zablokowana.",
       "title": "Uczciwa gra"
     },
     "gains": {
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Gra trwa 13 rund. W każdej rundzie każdy gracz, który wciąż jest w raju, wybiera jabłko: złote, srebrne lub czerwone — jabłko prawdy.",
-      "sealed": "Jabłka wybiera się jednocześnie, zapieczętowane: nikt nie widzi jabłka, zanim wszyscy gracze nie wybiorą, potem odkrywa się je wszystkim. Nikt nie musi dotrzymać słowa, a czat służy do umawiania się — albo do zdrady.",
+      "picked": "Jabłka wybiera się jednocześnie, a potem pieczętuje: jabłko można zmienić, dopóki nie jest zapieczętowane, nikt nie widzi żadnego, zanim wszyscy gracze nie zapieczętują swoich, potem odkrywa się je wszystkim. Nikt nie musi dotrzymać słowa, a czat służy do umawiania się — albo do zdrady.",
       "title": "Runda"
     },
     "setup": {
