@@ -36,6 +36,7 @@ The code lives in `application/frontend/game-app/src/app/modules/contraband`.
 - [Reloading the page](#reloading-the-page)
 - [Messages](#messages)
 - [Interface](#interface)
+  - [A trunk revealed](#a-trunk-revealed)
 - [Limits](#limits)
 - [Testing](#testing)
 
@@ -57,9 +58,10 @@ The code lives in `application/frontend/game-app/src/app/modules/contraband`.
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the smugglers, and the trunk of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
 | `PrivateConversations` | `modules/private-conversations/classes` | The private conversations of the room, for its life: the table declares the ones of the match into it |
-| `ContrabandTableComponent` | `components/contraband-table` | Shows the session, turns the clicks into seats, a setup, trunks and calls, runs the clock of each phase, flies the chips, declares the conversations |
-| `ContrabandSeatComponent` | `components/contraband-seat` | A seat: its player, its role in the game, late, its ATM and its account, its balance at the end |
-| `ChipFlightsComponent` | `modules/game-table/components/chip-flights` | The chips the money moved flying from the trunk or an account to an account |
+| `ContrabandTableComponent` | `components/contraband-table` | Shows the session, turns the clicks into seats, a setup, trunks and calls, runs the clock of each phase, holds the table while a trunk is revealed, flies the chips, declares the conversations |
+| `ContrabandTrunkComponent` | `components/contraband-trunk` | The trunk on the cloth, decorative: open and filled by its smuggler, shut, opening once called, open on its chips or its bar |
+| `ContrabandSeatComponent` | `components/contraband-seat` | A seat, in the color of its country: its player, its role in the game, late, its ATM and its account, its balance at the end |
+| `ChipFlightsComponent` | `modules/game-table/components/chip-flights` | The chips of the money moved flying from the trunk to a player at the customs, or from one to the other |
 
 ## Rules
 
@@ -190,9 +192,10 @@ player away (`Free the seat`, `CB_unseat`). The country of a player is the one o
 seated (`Northern country: 1, Southern country: 2. The match needs as many players in each, 1 at least.`) until they
 are balanced.
 
-The table shows the countries as two rows of 4 seats, the country of the local player at the bottom; for a spectator,
-the one of the first free seat while the seats are open, else the North. Each one shows the total of the ATMs of its
-players of the match. Once it is over, a player of the match seated in the other country for the next one shows its
+The table shows a country on each side of the cloth, the one of the local player on the right, and both below the cloth
+on a narrow table, the one of the local player last; for a spectator, the one of the first free seat while the seats are
+open, else the North. Each one shows the total of the ATMs of its players of the match. The seats left free show while
+they may be taken only, not during a match. Once it is over, a player of the match seated in the other country for the next one shows its
 money in neither: its ATM stays in the total of its country of the match.
 
 ## The settlement
@@ -200,9 +203,9 @@ money in neither: its ATM stays in the total of its country of the match.
 Every page settles each trunk revealed (`settleCall`) or withheld (`withheldMovement`), the same way: a movement of the
 money smuggled (from the ATM of the smuggler to its account), seized (from the ATM of the smuggler to the account of the
 inspector) and of the indemnity (from the account of the inspector to the one of the smuggler). The seats show the ATM
-and the account of each player, the chips of the movement flying from the trunk to the accounts, and from the account
-of the inspector to the one of the smuggler for an indemnity. `#last-crossing` tells the game over last until the next
-customs open, the history of the room every game.
+and the account of each player. The chips of the movement fly over the cloth, from the trunk to the smuggler or the
+inspector, and from the inspector to the smuggler for an indemnity. `#last-crossing` tells the game over last until the
+next one is over, the history of the room every game (see [A trunk revealed](#a-trunk-revealed)).
 
 A seizure changes no total of the countries: the money seized would have gone to the country of the inspector anyway,
 left in the ATM of the smuggler. It moves money between the players of that country only.
@@ -274,20 +277,53 @@ The private conversations send their `PV_key` and `PV_message` through the `priv
 ## Interface
 
 - What the match is at (`#crossing`, `Game 3 of 10`; `#variant`, `Classic · customs of 2 min`), the status line
-  (`<output>`, the `status` role) and the clock of the phase (`#clock`); the customs of the game (`#customs`: `#smuggler`,
-  `#inspector`, the trunk `#trunk`, `Packing…`, then `Sealed`, then the last trunk once the match is over, the game over
-  last `#last-crossing`, then `#winners` and `#standings` once the match is over); the setup of the next match (`#setup`:
-  the variant, the time of the customs and the games as radio buttons, then `Start the game`); the actions of the local
-  player (`#actions`: the trunk, `Trunk (millions)` and `Pack the trunk`, or `Gold bar` and `Iron bar`; the call, `Pass`,
-  then `Doubt (millions)` and `Doubt`, or `Check`; its trunk sealed; `Play again`); the countries (`#team-north`,
-  `#team-south`) and their seats (`#seat-0` to `#seat-7`).
+  (`<output>`, the `status` role) and the clock of the phase (`#clock`); the customs of the game, on the cloth (`#customs`);
+  the setup of the next match (`#setup`: the variant, the time of the customs and the games as radio buttons, then `Start
+  the game`); the countries (`#team-north`, `#team-south`) and their seats (`#seat-0` to `#seat-7`); the standings
+  (`#standings`, the balance first) once the match is over.
+- The cloth holds the players of the game (`#smuggler`, `#inspector`), the one of the country of the local player on the
+  right whoever smuggles, replaced by the result once the match is over (`#winners`, a win, a loss or a tie for the local
+  player); the trunk and its text (`#trunk`, `Packing…`, then `Sealed`, then what it held), the call stamped on it
+  (`#call`), the most it holds in the Classic variant (`#trunk-limit`, `At most 100 million`); the actions of the local
+  player (`#actions`); the game over last (`#last-crossing`, a live region: a screen reader reads it as the trunk opens).
+- The actions: the trunk, `Trunk (millions)` and `Pack the trunk`, or `Gold bar` and `Iron bar`; the call, `Pass`, then
+  `Doubt (millions)` and `Doubt`, or `Check`; its trunk sealed; `Play again`. An amount is typed, stepped by 10, or picked
+  by a click among 25, 50, 75 and 100, up to the most the trunk holds. A line above tells why an amount is refused
+  (`.form-error`), else what the call costs (`Up to 30 million: you seize it. Empty, or more: you pay 15 million.`). Each
+  game starts with untouched forms. No choice of a bluff is put forward: only `Pack the trunk`, `Start the game` and `Play
+  again` pulse.
+- Each country has its color (`--app-country-north`, `--app-country-south`), on its seats and on its players at the
+  customs.
+- The table lays itself out by its own width (container queries), not the one of the window: the panel of the room
+  narrows it.
 - The status, the customs and the actions keep their tallest height (`SteadyHeightDirective`), the line of the game over
   last keeping its place empty: the page does not jump while the match is played.
 - The amounts go through the plurals of ICU (`112.5` in English, `112,5` in French), and the sign of a balance through
   a select, never a `+` added to the text.
-- The sounds: a seat taken, the customs open, a trunk revealed, the chips of the money moved, and the end of the match
-  (won, lost, or a tie, won for a spectator). A page reloaded hears the changes from its first live message only, and
-  flies the chips of the live trunks only; a hidden page hears the chips without flying them.
+- The sounds: a seat taken, the customs open, the lid of a trunk revealed, the chips of the money moved, and the end of
+  the match once its last trunk was read (won, lost, or a tie, won for a spectator). A page reloaded hears the changes
+  from its first live message only, and opens the live trunks only; a hidden page hears them at once, without opening
+  them.
+
+### A trunk revealed
+
+A trunk settled holds the table for 3 seconds (`TRUNK_REVEAL`), on every page:
+
+1. **It opens**, for 1.5 seconds: the call lands on it, it shakes, the same way whatever it holds, then its lid lifts.
+   The table shows the game as it was: the money, the history and `#last-crossing` tell nothing yet.
+2. **It is read**, for 1.5 seconds: the money moves, its chips flying to the players at the customs, whose gains show
+   (`.gain`, `+55 million`). The table keeps the game of the trunk.
+3. The next game shows, with its status, its clock and its form, or the end of the match, with its result, its standings
+   and its seats to take or to leave.
+
+- Only the table waits: the match goes on, the clock of the next phase and its claim included, so its smuggler has 57
+  seconds left of its 60 to pack.
+- A trunk withheld stays shut, `Not revealed`, its money seized. A smuggler late reveals nothing: the next game shows at
+  once.
+- A page asking for no motion shows the trunk open at once, and keeps it 1.5 seconds to be read. A hidden page, from the
+  start or while the trunk opens, shows the match as it is.
+- Several trunks settled in one render, the page frozen meanwhile, open the last one only. A new match lets go of the
+  trunk. The history of the room opens nothing.
 
 ## Limits
 
@@ -323,10 +359,12 @@ The private conversations send their `PV_key` and `PV_message` through the `priv
   an early claim void, the draw timing out, a reload in each phase, a new match with a player changing country, the
   conversations declared.
 - The table: `contraband-table.component.spec.ts`, the pairs fixed (`SeededRandom` stubbed), the clock on fake timers: the
-  statuses, the forms, full matches of both variants, a tie, the chips flown, the sounds, the conversations declared;
-  the seat, the texts of the history, the sounds and the page have their own specs.
-- End to end: `e2e/contraband.e2e.ts`, the spectator hosting the room: a Classic game in 1 against 1; the four Classic
-  calls in 2 against 2, the countries and the customs talking privately, the page keeping its place; a Classic match of
-  10 games to its end, then a new match; a Gold Rush match to its end; a reload keeping the trunk sealed and the customs
-  talk. `SLOW`: a trunk withheld by a smuggler gone, seized once claimed (about 35 seconds: the reveal and the wait of a
-  player away).
+  statuses, the forms, full matches of both variants, a tie, the chips flown, the sounds, the conversations declared.
+  Its trunks open at once (`TRUNK_REVEAL` at 0), but in the specs of the reveal, which run its two timers themselves. The
+  trunk, the seat, the texts of the history, the sounds and the page have their own specs.
+- End to end: `e2e/contraband.e2e.ts`, the spectator hosting the room: a Classic game in 1 against 1; a trunk
+  revealed step by step, the page keeping its place; a reload keeping the trunk sealed and the customs talk. `SLOW`: the
+  four Classic calls in 2 against 2, the countries and the customs talking privately, the page keeping its place; a
+  Classic match of 10 games to its end, then a new match, and a Gold Rush match to its end, the pages asking for no motion
+  (about 25 seconds each, the trunks read for 1.5 seconds); a trunk withheld by a smuggler gone, seized once claimed
+  (about 35 seconds: the reveal and the wait of a player away).
