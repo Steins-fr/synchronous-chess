@@ -1,122 +1,183 @@
 <section *transloco="let t; prefix: 'minority.table'" class="flex flex-col gap-4 py-4">
     @let currentSession = session();
+    @let seats = currentSession.tableSeats;
+    @let held = busy();
+    @let left = held ? null : clock.text();
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
         @for (line of info(); track line.id) {
-        <span [id]="line.id">{{ line.text.key | transloco: line.text.params }}</span>
+        <span [id]="line.id" [class.badge]="$first" [class.badge-draw]="$first">{{ line.text.key | transloco: line.text.params }}</span>
         }
-        <span class="ml-auto">{{ t('spectators', { count: currentSession.tableSeats.spectatorNumber() }) }}</span>
+        <span class="ml-auto">{{ t('spectators', { count: seats.spectatorNumber() }) }}</span>
     </div>
 
-    <div appSteadyHeight class="flex items-center gap-3">
-        <output class="table-status flex-1">{{ status().key | transloco: status().params }}</output>
-        @if (clock.text(); as left) {
-        <span id="vote-clock" class="text-sm font-bold tabular-nums" [class.text-app-clock-low]="clock.low()">{{ left.key | transloco: left.params }}</span>
+    <div class="flex flex-col gap-3">
+        <!-- What the table waits for, as high as its clock, shown or not, or as its two lines on a narrow table -->
+        <div appSteadyHeight class="flex min-h-16.5 @xl:min-h-15 items-center gap-3 rounded-xl border border-app-border bg-app-surface-raised px-3 py-2">
+            <output class="table-line min-w-0 flex-1 wrap-anywhere" [class.text-app-accent-text]="myTurn()">{{ status().key | transloco: status().params }}</output>
+            @if (left) {
+            <span id="vote-clock" class="clock-ring shrink-0" [class.clock-low]="clock.low()" [style.--clock-left]="timeLeft()">{{ left.key | transloco: left.params }}</span>
+            }
+        </div>
+
+        <!-- The question, the camps of its votes, the actions of the local player and the last count, each one keeping its place -->
+        @if (game(); as playedGame) {
+        @let shown = question();
+        @let count = lastCountText();
+        @let sealed = urn();
+        <div id="cloth" appSteadyHeight class="flex flex-col items-center gap-3 rounded-3xl bg-app-felt p-3 text-app-on-color shadow-md sm:p-4">
+            <div id="question" class="flex w-full flex-col items-center gap-1 text-center">
+                <h2 class="m-0 min-h-[2lh] mat-title-medium wrap-anywhere @xl:min-h-lh">
+                    @if (shown) {
+                    {{ shown.title.key | transloco: shown.title.params }}
+                    }
+                </h2>
+                <p id="question-text" class="m-0 min-h-[4lh] font-medium wrap-anywhere @xl:min-h-[3lh] @xl:text-lg @3xl:min-h-[2lh]">
+                    @if (shown?.text; as asked) {
+                    {{ t('question.text', { question: asked }) }}
+                    }
+                </p>
+            </div>
+
+            <!-- The urn above the camps on a narrow table, between them on a wide one -->
+            <div id="camps" class="order-2 grid w-full grid-cols-2 gap-3 @xl:order-none @xl:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)]">
+                <!-- Its lid opens over it, under the question -->
+                <div class="col-span-2 flex flex-col items-center gap-1 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1 @xl:pt-5">
+                    <app-minority-urn class="text-xs @xl:text-base" [ballots]="sealed?.ballots ?? 0" [open]="held" />
+                    <p id="urn-count" class="m-0 min-h-lh text-sm whitespace-nowrap tabular-nums">
+                        @if (sealed && !held) {
+                        {{ t('urn.sealed', { count: sealed.ballots, voters: sealed.voters }) }}
+                        }
+                    </p>
+                </div>
+                @for (camp of camps(); track camp.vote) {
+                <div [id]="'camp-' + camp.vote" class="camp relative flex min-w-0 flex-col gap-2 rounded-xl bg-app-felt-inset p-2 @xl:row-start-1" [class.@xl:col-start-1]="$first" [class.@xl:col-start-3]="$last"
+                    [class.camp-minority]="camp.side === 'minority'" [class.camp-majority]="camp.side === 'majority'">
+                    <h3 class="m-0 flex min-h-7 items-center gap-x-2 mat-title-medium">
+                        <span>{{ camp.vote === votes.YES ? t('vote.yes') : t('vote.no') }}</span>
+                        <span class="camp-count text-lg font-bold tabular-nums">{{ camp.ballots.length }}</span>
+                        @if (camp.side; as side) {
+                        <!-- On the border of the camp: it moves no ballot -->
+                        <span class="badge badge-draw absolute -top-4 right-2 @xl:-top-2.5" animate.enter="verdict-shown">{{ side === 'majority' ? t('camp.majority') : t('camp.minority') }}</span>
+                        }
+                    </h3>
+                    <!-- As high as every ballot in one camp -->
+                    <ul class="m-0 grid list-none grid-cols-1 content-start gap-1 p-0 min-h-[calc(var(--players)*1.75rem)] @xl:min-h-[calc(var(--players)*2rem)] @3xl:grid-cols-2 @3xl:min-h-[calc(round(up,var(--players)/2)*2rem)]" [style.--players]="playedGame.players">
+                        @for (ballot of camp.ballots; track ballot.player) {
+                        <li class="ballot h-6 truncate px-2 text-sm leading-6 @xl:h-7 @xl:leading-7" [class.ballot-yes]="camp.vote === votes.YES" [class.ballot-no]="camp.vote === votes.NO"
+                            [title]="ballot.name" animate.enter="ballot-drawn">{{ ballot.name }}</li>
+                        }
+                    </ul>
+                </div>
+                }
+            </div>
+
+            <!-- Read aloud with the verdict: the status tells the turns only -->
+            <p id="last-vote" aria-live="polite" class="order-3 m-0 min-h-[3lh] text-center text-sm wrap-anywhere @xl:order-none @xl:min-h-[2lh]">
+                @if (count) {
+                {{ count.key | transloco: count.params }}
+                }
+            </p>
+
+            <!-- The winners, and the actions of the local player: a player of the game keeps their place, over the camps on a narrow table, in reach without scrolling. A spectator reads the winners under them -->
+            <div class="flex w-full flex-col items-center gap-3 @xl:order-none" [class]="playing() ? 'order-1 min-h-30 @xl:min-h-25' : 'order-4'">
+                @if (winners(); as winning) {
+                <p id="winners" class="m-0 text-center" animate.enter="verdict-shown">
+                    <span class="badge px-4 py-2 text-lg wrap-anywhere" [class.badge-win]="winning.tone === 'win'" [class.badge-loss]="winning.tone === 'loss'" [class.badge-draw]="winning.tone === 'draw'">{{ winning.text.key | transloco: winning.text.params }}</span>
+                </p>
+                }
+                <div id="actions" class="flex w-full max-w-xl flex-col items-center justify-center gap-3">
+                    @if (canAsk()) {
+                    <!-- On a narrow table, an error takes three lines -->
+                    <form class="flex w-full flex-wrap items-start justify-center gap-3 rounded-xl bg-app-surface-raised p-3 pb-8 text-app-text @xl:pb-3" (submit)="$event.preventDefault(); ask()">
+                        <app-text-field class="min-w-0 flex-1" [field]="questionForm.text" [label]="t('question.label')" />
+                        <button class="mt-2" mat-flat-button type="submit">{{ t('question.submit') }}</button>
+                    </form>
+                    }
+                    @if (canVote()) {
+                    <!-- A ballot picked may be changed until it is sealed -->
+                    <div class="flex w-full items-center justify-center gap-3">
+                        <fieldset class="m-0 flex min-w-0 gap-3 border-0 p-0" aria-labelledby="question-text">
+                            <button class="ballot ballot-yes ballot-pick" type="button" [attr.aria-pressed]="picked() === votes.YES" (click)="picked.set(votes.YES)">{{ t('vote.yes') }}</button>
+                            <button class="ballot ballot-no ballot-pick" type="button" [attr.aria-pressed]="picked() === votes.NO" (click)="picked.set(votes.NO)">{{ t('vote.no') }}</button>
+                        </fieldset>
+                        <button class="shrink-0" mat-flat-button type="button" [class.action-pulse]="picked() !== null" [disabled]="picked() === null" (click)="vote()">{{ t('vote.submit') }}</button>
+                    </div>
+                    }
+                    @let sealedVote = currentSession.myVote();
+                    @if (sealedVote !== null && !held) {
+                    <p class="m-0 text-center font-medium">{{ t('vote.sealed', { vote: sealedVote }) }}</p>
+                    }
+                    @if (out()) {
+                    <p class="m-0 text-center">{{ t('eliminated') }}</p>
+                    }
+                    @if (canRematch()) {
+                    <button class="action-pulse" mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
+                    }
+                </div>
+            </div>
+        </div>
+        }
+
+        <!-- The setup of the next game -->
+        @if (currentSession.canStart()) {
+        <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
+            <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variantOptions" />
+            <app-choice-field [field]="setupForm.voteTime" [label]="t('start.voteTime')" [options]="voteTimes()" />
+            <button class="action-pulse" mat-flat-button type="submit">{{ t('action.start') }}</button>
+        </form>
         }
     </div>
 
-    <!-- The question in progress, the count of the last vote, then the standings: each line keeps its place, empty -->
-    @let shown = question();
-    @let count = lastCountText();
-    @if (game()) {
-    <div id="question" appSteadyHeight class="flex flex-col items-center gap-2 p-4 rounded-2xl border border-app-border bg-app-surface-raised text-center">
-        <h2 class="m-0 min-h-lh mat-title-medium">
-            @if (shown) {
-            {{ shown.title.key | transloco: shown.title.params }}
-            }
-        </h2>
-        <p id="question-text" class="m-0 min-h-[2lh] text-lg font-medium break-words">
-            @if (shown?.text; as asked) {
-            {{ t('question.text', { question: asked }) }}
-            }
-        </p>
-        <p id="last-vote" class="m-0 min-h-lh muted-note">
-            @if (count) {
-            {{ count.key | transloco: count.params }}
-            }
-        </p>
-        @if (winners(); as winning) {
-        <p id="winners" class="m-0"><span class="badge badge-win">{{ winning.key | transloco: winning.params }}</span></p>
-        }
-        @if (standings().length > 0) {
-        <table id="standings" class="w-full max-w-xl text-left text-sm">
+    @if (standings().length > 0) {
+    <div class="overflow-x-auto rounded-xl border border-app-border bg-app-surface-raised">
+        <table id="standings" class="w-full text-left text-sm">
             <caption class="sr-only">{{ t('standings.caption') }}</caption>
             <thead>
                 <tr>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.place') }}</th>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.player') }}</th>
-                    <th class="py-1 pr-2 font-medium" scope="col">{{ t('standings.outcome') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.place') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.player') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.outcome') }}</th>
                     @if (withStakes()) {
-                    <th class="py-1 text-right font-medium" scope="col">{{ t('standings.balance') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.balance') }}</th>
                     }
                 </tr>
             </thead>
             <tbody>
                 @for (row of standings(); track $index) {
                 <tr>
-                    <td class="py-1 pr-2 font-bold">{{ row.place.key | transloco: row.place.params }}</td>
-                    <td class="py-1 pr-2">{{ row.name }}</td>
-                    <td class="py-1 pr-2">{{ row.detail.key | transloco: row.detail.params }}</td>
+                    <td class="px-3 py-1 font-bold">{{ row.place.key | transloco: row.place.params }}</td>
+                    <td class="px-3 py-1 wrap-anywhere">{{ row.name }}</td>
+                    <td class="px-3 py-1">{{ row.detail.key | transloco: row.detail.params }}</td>
                     @if (row.balance; as balance) {
-                    <td class="py-1 text-right tabular-nums">{{ balance.key | transloco: balance.params }}</td>
+                    <td class="px-3 py-1 text-right font-bold tabular-nums" [class.text-app-win]="row.won" [class.text-app-loss]="!row.won">{{ balance.key | transloco: balance.params }}</td>
                     }
                 </tr>
                 }
             </tbody>
         </table>
-        }
     </div>
     }
 
-    <!-- The setup of the next game, apart from the actions of the game: their height holds the game only -->
-    @if (currentSession.canStart()) {
-    <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
-        <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variants" />
-        <app-choice-field [field]="setupForm.voteTime" [label]="t('start.voteTime')" [options]="voteTimes()" />
-        <button mat-flat-button type="submit">{{ t('action.start') }}</button>
-    </form>
-    }
-
-    <div id="actions" appSteadyHeight class="flex flex-wrap items-start justify-center gap-3">
-        @if (currentSession.canAsk()) {
-        <form class="flex w-full max-w-xl flex-wrap items-start justify-center gap-3" (submit)="$event.preventDefault(); ask()">
-            <app-text-field class="min-w-0 flex-1" [field]="questionForm.text" [label]="t('question.label')" />
-            <button class="mt-2" mat-flat-button type="submit">{{ t('question.submit') }}</button>
-        </form>
-        }
-        @if (currentSession.canVote()) {
-        <button mat-flat-button type="button" (click)="vote(votes.YES)">{{ t('vote.yes') }}</button>
-        <button mat-flat-button type="button" (click)="vote(votes.NO)">{{ t('vote.no') }}</button>
-        }
-        @let sealedVote = currentSession.myVote();
-        @if (sealedVote !== null) {
-        <p class="m-0 font-medium">{{ t('vote.sealed', { vote: sealedVote }) }}</p>
-        }
-        @if (currentSession.eliminated() && !currentSession.over()) {
-        <p class="m-0 muted-note">{{ t('eliminated') }}</p>
-        }
-        @if (canRematch()) {
-        <button mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
-        }
-    </div>
-
-    @let seats = currentSession.tableSeats;
-    @let left = clock.text();
-    <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
+    <!-- The seats left free show while they may be taken only -->
+    @let locked = held || (currentSession.started() && !currentSession.over());
+    <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
         @for (view of otherSeats(); track view.seat) {
+        @if (!locked || view.name !== null) {
         <app-minority-seat
             [seat]="view.seat" [name]="view.name" [awaited]="view.awaited" [sealed]="view.sealed" [absent]="view.absent" [asker]="view.asker"
-            [eliminated]="view.eliminated" [vote]="view.vote" [points]="view.points" [standing]="view.standing" [winning]="view.winning"
-            [clock]="view.awaited ? left : null" [clockLow]="clock.low()"
-            [canTake]="seats.canTake(view.seat)" [canRelease]="seats.canRelease(view.seat)"
+            [eliminated]="view.eliminated" [points]="view.points" [gain]="view.gain" [standing]="view.standing" [winning]="view.winning"
+            [canTake]="!held && seats.canTake(view.seat)" [canRelease]="!held && seats.canRelease(view.seat)"
             (take)="takeSeat(view.seat)" (release)="release(view.seat)" />
+        }
         }
         <!-- The seat of the local player, else the first free seat; the first seat once every seat is taken, the host may free -->
         @let mine = bottomSeat();
-        <app-minority-seat class="col-span-2 lg:col-span-4"
+        @if (!locked || mine.name !== null) {
+        <app-minority-seat class="col-span-2 @3xl:col-span-4"
             [seat]="mine.seat" [name]="mine.name" [awaited]="mine.awaited" [sealed]="mine.sealed" [absent]="mine.absent" [asker]="mine.asker"
-            [eliminated]="mine.eliminated" [vote]="mine.vote" [points]="mine.points" [standing]="mine.standing" [winning]="mine.winning"
-            [clock]="mine.awaited ? left : null" [clockLow]="clock.low()"
-            [canTake]="seats.canTake(mine.seat)" [canLeave]="seats.canLeave()" [canRelease]="seats.canRelease(mine.seat)"
+            [eliminated]="mine.eliminated" [points]="mine.points" [gain]="mine.gain" [standing]="mine.standing" [winning]="mine.winning"
+            [canTake]="!held && seats.canTake(mine.seat)" [canLeave]="!held && seats.canLeave()" [canRelease]="!held && seats.canRelease(mine.seat)"
             (take)="takeSeat(mine.seat)" (leave)="leaveSeat()" (release)="release(mine.seat)" />
+        }
     </div>
 </section>

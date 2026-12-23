@@ -8,6 +8,12 @@ import { MinorityVariant, Vote } from '../classes/rules/minority-rules';
 /** A count of the votes of a question */
 export type CountedEvent = Extract<MinorityEvent, { kind: MinorityEventKind.COUNTED }>;
 
+/** The latest count among events, none without a count */
+export function lastCounted(events: ReadonlyArray<Readonly<MinorityEvent>>): Readonly<CountedEvent> | undefined {
+    const counts: ReadonlyArray<Readonly<CountedEvent>> = events.filter((event: Readonly<MinorityEvent>): event is Readonly<CountedEvent> => event.kind === MinorityEventKind.COUNTED);
+    return counts.at(-1);
+}
+
 /** The text of a question as the local player reads it: its offensive words masked, while the setting hides them */
 export type Mask = (text: string) => string;
 

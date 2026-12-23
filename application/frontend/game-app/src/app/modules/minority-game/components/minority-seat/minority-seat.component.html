@@ -1,28 +1,21 @@
 <ng-container *transloco="let t; prefix: 'minority.table.seat'">
-    <span class="min-w-0 truncate font-medium" [class.opacity-50]="eliminated()">{{ name() ?? t('free') }}</span>
+    <!-- On one line, a long name cut short for the rest, and as high as its button: the seat keeps its height as they come and go. On a phone, a state too long for the name to show goes under it -->
+    <span class="flex max-w-full min-w-0 grow items-center gap-x-2 max-sm:flex-wrap">
+        <span class="player min-w-0 truncate leading-10 font-medium max-sm:leading-7" [class.opacity-50]="eliminated()" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
+        <!-- A single state: the place at the end, else out of the game, late, or its vote sealed -->
+        @if (standing(); as text) {
+        <span class="badge shrink-0" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
+        } @else if (eliminated()) {
+        <span class="badge badge-loss shrink-0">{{ t('eliminated') }}</span>
+        } @else if (sealed()) {
+        <span class="badge badge-draw shrink-0">{{ t('sealed') }}</span>
+        } @else if (absent()) {
+        <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
+        }
+    </span>
     @if (asker()) {
-    <span class="badge badge-draw">{{ t('asks') }}</span>
-    }
-    @if (eliminated()) {
-    <span class="badge badge-draw">{{ t('eliminated') }}</span>
-    }
-    @if (vote(); as cast) {
-    <span class="badge badge-draw">{{ t('vote', { vote: cast }) }}</span>
-    }
-    @if (points() !== null) {
-    <span class="muted-note text-sm">{{ t('points', { count: points() }) }}</span>
-    }
-    @if (sealed()) {
-    <span class="badge badge-draw">{{ t('sealed') }}</span>
-    }
-    @if (absent()) {
-    <span class="badge badge-draw">{{ t('absent') }}</span>
-    }
-    @if (standing(); as text) {
-    <span class="badge" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
-    }
-    @if (clock(); as left) {
-    <span class="ml-auto text-sm font-bold tabular-nums" [class.text-app-clock-low]="clockLow()">{{ left.key | transloco: left.params }}</span>
+    <!-- On the border of the seat: it moves nothing as the asker changes -->
+    <span class="badge badge-draw absolute -top-2.5 right-3">{{ t('asks') }}</span>
     }
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
@@ -32,5 +25,15 @@
     }
     @if (canRelease()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
+    }
+    @let total = points();
+    @if (total !== null) {
+    <span class="flex w-full items-center gap-x-2 text-sm">
+        <span class="font-bold tabular-nums">{{ t('points', { count: total }) }}</span>
+        @let scored = gain();
+        @if (scored !== 0) {
+        <span class="badge" [class.badge-win]="scored > 0" [class.badge-loss]="scored < 0">{{ t('gain', signed(scored)) }}</span>
+        }
+    </span>
     }
 </ng-container>

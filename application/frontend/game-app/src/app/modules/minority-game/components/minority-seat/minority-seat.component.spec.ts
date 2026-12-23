@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { Vote } from '../../classes/rules/minority-rules';
 import { MinoritySeatComponent } from './minority-seat.component';
 
 describe('MinoritySeatComponent', () => {
@@ -37,29 +36,44 @@ describe('MinoritySeatComponent', () => {
         expect(take).toHaveBeenCalledOnce();
     });
 
-    test('should show its player and what the game tells of it', async () => {
+    test('should show its player, the asker, and what the last question gave it', async () => {
         // When
-        await show({
-            name: 'bob', awaited: true, sealed: true, absent: true, asker: true, vote: Vote.NO, points: 7,
-            clock: { key: 'rooms.table.clock', params: { minutes: 0, seconds: '04' } }, clockLow: true, standing: { key: 'minority.table.result.winner' }, winning: true,
-        });
+        await show({ name: 'bob', awaited: true, asker: true, points: 7, gain: 3 });
 
         // Then
-        expect(shown()).toEqual(['bob', 'Asks', 'No', '7 points', 'Sealed', 'Skipped', 'Winner', '0:04']);
-        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('Winner');
-        expect(host().querySelector('.tabular-nums')?.classList).toContain('text-app-clock-low');
+        expect(shown()).toEqual(['bob', 'Asks', '7 points+3']);
+        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('+3');
         expect(host().classList).toContain('outline-2');
+
+        // When it withheld its vote
+        await show({ awaited: false, asker: false, points: 4, gain: -3 });
+
+        // Then
+        expect(shown()).toEqual(['bob', '4 points−3']);
+        expect(host().querySelector('.badge-loss')?.textContent?.trim()).toEqual('−3');
+        expect(host().classList).not.toContain('outline-2');
     });
 
-    test('should fade an eliminated player, its standing in the neutral colors', async () => {
+    test('should tell a single state: the place at the end, else out, its vote sealed, or late', async () => {
+        const states: string[] = [];
+        const state = async (inputs: Record<string, unknown>): Promise<void> => {
+            await show(inputs);
+            states.push(host().querySelector('.badge')?.textContent?.trim() ?? '');
+        };
+
         // When
-        await show({ name: 'carol', eliminated: true, standing: { key: 'minority.table.result.place', params: { place: 3 } } });
+        await show({ name: 'carol' });
+        await state({ absent: true });
+        await state({ sealed: true });
+        await state({ eliminated: true });
+        await state({ standing: { key: 'minority.table.result.place', params: { place: 3 } } });
+        await state({ standing: { key: 'minority.table.result.winner' }, winning: true });
 
         // Then
-        expect(shown()).toEqual(['carol', 'Eliminated', 'Place 3']);
+        expect(states).toEqual(['Skipped', 'Sealed', 'Eliminated', 'Place 3', 'Winner']);
+        expect(host().querySelectorAll('.badge')).toHaveLength(1);
+        expect(host().querySelector('.badge')?.classList).toContain('badge-win');
         expect(host().querySelector('.opacity-50')?.textContent?.trim()).toEqual('carol');
-        expect(host().querySelector('.badge-win')).toBeNull();
-        expect(host().classList).not.toContain('outline-2');
     });
 
     test('should let its player leave it, and another player free it', async () => {

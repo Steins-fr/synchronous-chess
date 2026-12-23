@@ -61,6 +61,10 @@
       "rematch": "Rejouer",
       "start": "Lancer la partie"
     },
+    "camp": {
+      "majority": "Majorité",
+      "minority": "Minorité"
+    },
     "eliminated": "Vous êtes éliminé : suivez la suite de la partie et le tchat.",
     "game": "Partie {number} :",
     "history": "Coups de la partie",
@@ -111,12 +115,12 @@
       "asks": "Pose",
       "eliminated": "Éliminé",
       "free": "Place libre",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Quitter la place",
       "points": "{count, plural, one {# point} other {# points}}",
       "release": "Libérer la place",
       "sealed": "Scellé",
-      "take": "S'asseoir",
-      "vote": "{vote, select, yes {Oui} other {Non}}"
+      "take": "S'asseoir"
     },
     "spectators": "{count, plural, one {# spectateur} other {# spectateurs}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "En attente des votes de {names}.",
       "waitingStart": "{count, plural, one {# joueur assis} other {# joueurs assis}} : en attente que l'un d'eux lance la partie."
     },
+    "urn": {
+      "sealed": "Votes scellés : {count}/{voters}"
+    },
     "vote": {
       "no": "Non",
       "sealed": "Votre vote, {vote, select, yes {oui} other {non}}, est scellé",
+      "submit": "Voter",
       "yes": "Oui"
     }
   }

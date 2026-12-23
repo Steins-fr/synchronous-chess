@@ -61,6 +61,10 @@
       "rematch": "Play again",
       "start": "Start the game"
     },
+    "camp": {
+      "majority": "Majority",
+      "minority": "Minority"
+    },
     "eliminated": "You are eliminated: follow the rest of the game and the chat.",
     "game": "Game {number}:",
     "history": "Moves of the game",
@@ -111,12 +115,12 @@
       "asks": "Asks",
       "eliminated": "Eliminated",
       "free": "Free seat",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Leave",
       "points": "{count, plural, one {# point} other {# points}}",
       "release": "Free the seat",
       "sealed": "Sealed",
-      "take": "Sit here",
-      "vote": "{vote, select, yes {Yes} other {No}}"
+      "take": "Sit here"
     },
     "spectators": "{count, plural, one {# spectator} other {# spectators}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "Waiting for the votes of {names}.",
       "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
     },
+    "urn": {
+      "sealed": "Sealed votes: {count}/{voters}"
+    },
     "vote": {
       "no": "No",
       "sealed": "Your vote, {vote, select, yes {yes} other {no}}, is sealed",
+      "submit": "Vote",
       "yes": "Yes"
     }
   }

@@ -1,0 +1,76 @@
+@use '@angular/material' as mat;
+
+// The vote waiting for a ballot stays readable: Material dims a button for a page, not for the cloth
+#actions {
+    @include mat.button-overrides((
+        filled-disabled-container-color: var(--app-felt-inset),
+        filled-disabled-label-text-color: color-mix(in srgb, var(--app-on-color) 60%, transparent),
+    ));
+}
+
+// The ballot of a vote to cast: the one picked rises, ringed, the other one stays as clear
+.ballot-pick {
+    width: 7rem;
+    min-width: 0;
+    height: 4rem;
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform var(--app-motion-fast) ease-out;
+
+    &:hover {
+        transform: translateY(-0.125rem);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--app-on-color);
+        outline-offset: 2px;
+    }
+
+    &[aria-pressed='true'] {
+        transform: translateY(-0.375rem);
+        box-shadow: 0 0 0 3px var(--app-felt), 0 0 0 6px var(--app-pocket-hit);
+    }
+}
+
+// The majority loses: its ballots fade with the verdict
+.camp-majority .ballot {
+    opacity: 0.6;
+    transition: opacity var(--app-motion-medium);
+}
+
+.camp-minority {
+    box-shadow: 0 0 0 2px var(--app-pocket-hit);
+}
+
+// A ballot leaves the urn, turning over, the camps on both sides of it
+.ballot-drawn {
+    animation: ballot-drawn var(--app-motion-fast) ease-out;
+}
+
+#camp-yes {
+    --from: 6rem;
+}
+
+#camp-no {
+    --from: -6rem;
+}
+
+@keyframes ballot-drawn {
+    from {
+        opacity: 0;
+        transform: translate(var(--from), -1.5rem) rotateY(90deg);
+    }
+}
+
+.verdict-shown {
+    animation: verdict-shown var(--app-motion-fast) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes verdict-shown {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+}

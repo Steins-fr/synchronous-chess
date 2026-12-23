@@ -61,6 +61,10 @@
       "rematch": "Zagraj ponownie",
       "start": "Rozpocznij partię"
     },
+    "camp": {
+      "majority": "Większość",
+      "minority": "Mniejszość"
+    },
     "eliminated": "Odpadasz: śledź resztę gry i czat.",
     "game": "Partia {number}:",
     "history": "Ruchy partii",
@@ -111,12 +115,12 @@
       "asks": "Pyta",
       "eliminated": "Odpadł",
       "free": "Wolne miejsce",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Zwolnij miejsce",
       "points": "{count, plural, one {# punkt} few {# punkty} many {# punktów} other {# punktu}}",
       "release": "Usuń z miejsca",
       "sealed": "Zapieczętowano",
-      "take": "Usiądź",
-      "vote": "{vote, select, yes {Tak} other {Nie}}"
+      "take": "Usiądź"
     },
     "spectators": "{count, plural, one {# widz} few {# widzów} many {# widzów} other {# widza}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "Czekamy na głosy: {names}.",
       "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
     },
+    "urn": {
+      "sealed": "Zapieczętowane głosy: {count}/{voters}"
+    },
     "vote": {
       "no": "Nie",
       "sealed": "Twój głos, {vote, select, yes {tak} other {nie}}, jest zapieczętowany",
+      "submit": "Głosuj",
       "yes": "Tak"
     }
   }
