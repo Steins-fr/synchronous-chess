@@ -290,6 +290,8 @@ Claude writes the translations of every new or changed key, into every language:
 | lot (of cards) | lot | lote | lote | lote | Los | лот | lot | lot | pakiet | lotto |
 | bid | enchère / enchérir | puja / pujar | lance / dar um lance | licitação / licitar | Gebot / bieten | ставка | teklif | tawaran | oferta / licytować | offerta |
 | auction | enchères | subasta | leilão | leilão | Auktion | аукцион | açık artırma | lelang | licytacja | asta |
+| envelope (of a bid) | enveloppe | sobre | envelope | envelope | Umschlag | конверт | zarf | amplop | koperta | busta |
+| sold / unsold (a lot) | adjugé / invendu | adjudicado / sin vender | arrematado / não vendido | adjudicado / não vendido | verkauft / unverkauft | продано / не продано | satıldı / satılmadı | terjual / tak terjual | sprzedano / niesprzedane | aggiudicato / invenduto |
 | catalogue (of the lots) | catalogue | catálogo | catálogo | catálogo | Katalog | каталог | katalog | katalog | katalog | catalogo |
 | dealing session | séance de distribution | ronda de reparto | rodada de distribuição | ronda de distribuição | Verteilungsrunde | раунд раздачи | dağıtım turu | sesi pembagian | runda rozdania | sessione di distribuzione |
 | change session | séance d'échange | ronda de cambio | rodada de troca | ronda de troca | Tauschrunde | раунд обмена | değişim turu | sesi tukar | runda wymiany | sessione di cambio |
