@@ -5,22 +5,24 @@ import { RouletteGame, RouletteResult, RouletteRules } from '../rules/roulette-g
 import { otherSeat, RouletteSeat, SeatPair } from '../rules/roulette-seat';
 
 /**
- * A game of the room: its rules, its cylinder once both seats are taken, and its result, final once the cylinder is
+ * A game of the room: its rules, its cylinder once both players are ready, and its result, final once the cylinder is
  * checked. A former game keeps its own: its players may disclose their keys once the next game started.
  */
 export class PlayedGame {
     public readonly game: RouletteGame;
     private readonly _cylinder = signal<Cylinder | null>(null);
-    /** The cylinder of the players of the seats, a new one when they change before the game started */
+    /** The cylinder of the game, once both players are ready */
     public readonly cylinder: Signal<Cylinder | null> = this._cylinder.asReadonly();
     private readonly _withheld = signal<RouletteSeat | null>(null);
     /** The player who did not disclose its key once its time was over */
     public readonly withheld: Signal<RouletteSeat | null> = this._withheld.asReadonly();
 
-    /** The players of the cylinder: the ones of the seats, final once the game started */
+    /** The players of the cylinder: the ones of the seats as the game started */
     public readonly players: Signal<SeatPair<string | null>> = computed((): SeatPair<string | null> => this._cylinder()?.players ?? [null, null]);
-    /** A player gave its key: the seats are final until the game is over */
-    public readonly started: Signal<boolean> = computed((): boolean => (this._cylinder()?.progress() ?? 0) > 0);
+    /** Both players were ready: the seats are final until the game is over */
+    public readonly started: Signal<boolean> = computed((): boolean => this._cylinder() !== null);
+    /** The game started, no player loaded its bullets yet: its start may still be cancelled */
+    public readonly unloaded: Signal<boolean> = computed((): boolean => this._cylinder()?.progress() === 0);
     /** A spin that is not a cylinder, or a chamber not holding 0 to 2 bullets: the game stops */
     public readonly broken: Signal<boolean> = computed((): boolean => this._cylinder()?.phase() === CylinderPhase.BROKEN);
     /** The game is over, or stopped by a broken cylinder */
@@ -69,10 +71,15 @@ export class PlayedGame {
         this.game = new RouletteGame(rules);
     }
 
-    /** The cylinder of the players of the seats, before the game started: the former one is dropped */
-    public prepare(cylinder: Cylinder | null): void {
-        this._cylinder()?.destroy();
+    /** The game starts with the cylinder of its players */
+    public start(cylinder: Cylinder): void {
         this._cylinder.set(cylinder);
+    }
+
+    /** The start is cancelled, no player having loaded its bullets */
+    public cancel(): void {
+        this._cylinder()?.destroy();
+        this._cylinder.set(null);
     }
 
     /** The player late once the game is over: it did not disclose its key */

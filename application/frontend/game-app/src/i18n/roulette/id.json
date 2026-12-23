@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Setiap pemain diam-diam mengisi 3 peluru ke kamar pilihannya: satu kamar bisa berisi satu peluru dari tiap pemain.",
+      "ready": "Permainan dimulai begitu kedua pemain siap: lalu mereka mengisi silinder.",
       "spin": "Lalu setiap pemain memutar silinder secara bergiliran: tidak ada yang tahu kamar mana yang berikutnya, tetapi peluru tiap pemain tetap menjaga jaraknya. Undian menentukan siapa yang bermain pertama.",
       "title": "Silinder"
     },

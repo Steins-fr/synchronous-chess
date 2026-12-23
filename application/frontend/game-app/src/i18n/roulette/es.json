@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Cada jugador carga 3 balas en las recámaras que elige, en secreto: una recámara puede tener una bala de cada jugador.",
+      "ready": "La partida empieza cuando los dos jugadores están listos: entonces cargan el tambor.",
       "spin": "Luego cada jugador gira el tambor por turnos: nadie sabe qué recámara viene después, pero las balas de cada jugador mantienen su separación. Un sorteo decide quién juega primero.",
       "title": "El tambor"
     },

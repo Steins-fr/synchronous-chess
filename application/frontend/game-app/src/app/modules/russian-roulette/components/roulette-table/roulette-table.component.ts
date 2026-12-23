@@ -10,6 +10,8 @@ import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-s
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
 import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
 import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
@@ -117,7 +119,7 @@ interface MovePlay {
     selector: 'app-roulette-table',
     templateUrl: './roulette-table.component.html',
     styleUrl: './roulette-table.component.scss',
-    imports: [ChipFlightsComponent, ChipStackComponent, MatButtonModule, RouletteCylinderComponent, RouletteRevolverComponent, RouletteSeatComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
+    imports: [ChipFlightsComponent, ChipStackComponent, MatButtonModule, MatchSetupComponent, RouletteCylinderComponent, RouletteRevolverComponent, RouletteSeatComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
     host: { class: 'block max-w-[720px] mx-auto px-4' },
 })
 export class RouletteTableComponent implements OnDestroy {
@@ -224,7 +226,7 @@ export class RouletteTableComponent implements OnDestroy {
 
     private readonly _stamp = signal<Readonly<PassStamp> | null>(null);
 
-    /** The chambers the local player picks for its bullets, none for a new cylinder: a new game, or other players */
+    /** The chambers the local player picks for its bullets, none for a new cylinder: a new game */
     protected readonly selected: WritableSignal<ReadonlyArray<number>> = linkedSignal<Cylinder | null, ReadonlyArray<number>>({
         source: () => this.session().cylinder(),
         computation: (): ReadonlyArray<number> => [],
@@ -298,8 +300,12 @@ export class RouletteTableComponent implements OnDestroy {
         const session: RussianRouletteSession = this.session();
         const cylinder: Cylinder | null = session.cylinder();
 
-        if (cylinder === null || (session.seats().includes(null) && !session.over())) {
+        if (session.seats().includes(null) && !session.over()) {
             return { key: this.key(marker('table.status.seats', undefined, 'roulette')) };
+        }
+        // The game starts as both players are ready
+        if (cylinder === null) {
+            return startText(session.matchStart);
         }
         if (session.broken()) {
             return { key: this.key(marker('table.status.broken', undefined, 'roulette')) };
@@ -830,7 +836,7 @@ export class RouletteTableComponent implements OnDestroy {
 
         switch (cylinder.phase()) {
             case CylinderPhase.KEYS:
-                return session.started()
+                return cylinder.keys() > 0
                     ? { key: this.key(marker('table.status.placeOther', undefined, 'roulette')), params: { name } }
                     : { key: this.key(marker('table.status.placing', undefined, 'roulette')) };
             case CylinderPhase.LOADING:

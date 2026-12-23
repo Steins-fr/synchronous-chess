@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Each player loads 3 bullets in the chambers of their choice, in secret: a chamber may hold a bullet of each player.",
+      "ready": "The game starts once both players are ready: then they load the cylinder.",
       "spin": "Then each player spins the cylinder in turn: no one knows which chamber comes next, but the bullets of each player keep their spacing. A draw tells who plays first.",
       "title": "The cylinder"
     },

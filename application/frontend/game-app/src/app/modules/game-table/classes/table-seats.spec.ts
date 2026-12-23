@@ -14,15 +14,16 @@ describe('TableSeats', () => {
     let rooms: Map<string, Room<Payloads>>;
     let open: WritableSignal<boolean>;
     let sending: WritableSignal<boolean>;
-    /** What each page told of the messages of the seats it applied */
-    let applied: Array<[string, string, boolean]>;
+    /** Whether each page freed the seat of each request it applied */
+    let applied: Array<[string, boolean]>;
+    let releasable: (() => boolean) | undefined;
 
     /** A participant on the page of the table, applying the messages of the seats in the order of the chain */
     function page(name: string, count: number = 2): TableSeats<'seat', 'unseat'> {
         const room: Room<Payloads> = hub.room(name);
-        const seats = new TableSeats(room, { count, types: { seat: 'seat', unseat: 'unseat' }, open, sending });
-        room.messenger('seat').subscribe((message) => applied.push([name, message.type, seats.onSeat(message)]));
-        room.messenger('unseat').subscribe((message) => applied.push([name, message.type, seats.onUnseat(message)]));
+        const seats = new TableSeats(room, { count, types: { seat: 'seat', unseat: 'unseat' }, open, releasable, sending });
+        room.messenger('seat').subscribe((message) => seats.onSeat(message));
+        room.messenger('unseat').subscribe((message) => applied.push([name, seats.onUnseat(message)]));
         rooms.set(name, room);
         return seats;
     }
@@ -33,6 +34,7 @@ describe('TableSeats', () => {
         open = signal(true);
         sending = signal(false);
         applied = [];
+        releasable = undefined;
     });
 
     test('should seat the first participant asking for a free seat, each one on a single seat, with its salt', () => {
@@ -99,7 +101,6 @@ describe('TableSeats', () => {
 
         // Then
         expect(alice.seats()).toEqual([null, null]);
-        expect(applied).toEqual([['alice', 'seat', true], ['alice', 'seat', true], ['alice', 'seat', true], ['alice', 'seat', false]]);
     });
 
     test('should keep the seats while they are closed', () => {
@@ -164,7 +165,7 @@ describe('TableSeats', () => {
 
         // Then
         expect(carol.seats()).toEqual(['alice', null]);
-        expect(applied.filter(([name, type]) => name === 'carol' && type === 'unseat').map(([, , freed]) => freed)).toEqual([false, true]);
+        expect(applied.filter(([name]) => name === 'carol').map(([, freed]) => freed)).toEqual([false, true]);
     });
 
     test('should let the host, a spectator, free the seat of a lone player away while the seats are open', () => {
@@ -189,7 +190,7 @@ describe('TableSeats', () => {
 
         // Then
         expect(dave.seats()).toEqual([null, null]);
-        expect(applied.filter(([name, type]) => name === 'dave' && type === 'unseat').map(([, , freed]) => freed)).toEqual([false, true]);
+        expect(applied.filter(([name]) => name === 'dave').map(([, freed]) => freed)).toEqual([false, true]);
     });
 
     test('should apply a decision of the host alike on a page replaying the chain after a handover', () => {
@@ -208,7 +209,7 @@ describe('TableSeats', () => {
 
         // Then
         expect(dave.seats()).toEqual([null, null]);
-        expect(applied.filter(([name]) => name === 'dave')).toEqual([['dave', 'seat', true], ['dave', 'unseat', true]]);
+        expect(applied.filter(([name]) => name === 'dave')).toEqual([['dave', true]]);
 
         // When Carol, no longer the host, frees the seat of Dave away
         dave.takeSeat(ONE);
@@ -230,7 +231,25 @@ describe('TableSeats', () => {
 
         // Then
         expect(carol.seats()).toEqual([null, null]);
-        expect(applied).toEqual([['carol', 'unseat', false]]);
+        expect(applied).toEqual([['carol', false]]);
+    });
+
+    test('should free the seat of a player away once the seats are closed, when the game lets it', () => {
+        // Given
+        releasable = () => true;
+        const alice = page('alice');
+        const bob = page('bob');
+        alice.takeSeat(ONE);
+        bob.takeSeat(TWO);
+        open.set(false);
+        hub.leave(rooms.get('bob') as Room<Payloads>);
+        expect([alice.canRelease(TWO), alice.canLeave()]).toEqual([true, false]);
+
+        // When
+        alice.unseat(TWO);
+
+        // Then
+        expect(alice.seats()).toEqual(['alice', null]);
     });
 
     test('should free no seat its player left meanwhile, nor while the seats are closed', () => {
@@ -309,7 +328,7 @@ describe('TableSeats', () => {
 
             // Then
             expect(alice.mySeat()).toBeNull();
-            expect(applied).toEqual([['alice', 'seat', false]]);
+            expect(alice.seatsTaken()).toEqual(0);
         });
 
         test('should let any other seated player, or the host, free the seat of a player away', () => {
@@ -336,7 +355,7 @@ describe('TableSeats', () => {
 
             // Then
             expect(dave.seats()).toEqual(['alice', null, null, null, null, null, 'carol', null]);
-            expect(applied.filter(([name, type]) => name === 'dave' && type === 'unseat').map(([, , freed]) => freed)).toEqual([false, true]);
+            expect(applied.filter(([name]) => name === 'dave').map(([, freed]) => freed)).toEqual([false, true]);
         });
     });
 });

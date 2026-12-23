@@ -26,6 +26,8 @@ export enum SeatShot {
 export class RouletteSeatComponent {
     /** The player of the seat, null for a free seat */
     public readonly name = input.required<string | null>();
+    /** Its player is ready for the next game */
+    public readonly ready = input<boolean>(false);
     public readonly chips = input.required<number>();
     /** The chambers fired with a bullet on the player */
     public readonly deaths = input<number>(0);

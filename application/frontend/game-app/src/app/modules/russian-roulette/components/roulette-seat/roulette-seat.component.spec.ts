@@ -31,6 +31,26 @@ describe('RouletteSeatComponent', () => {
         expect(fixture.nativeElement.querySelector('.text-app-death')?.textContent).toEqual('3 deaths');
     });
 
+    test('should show the player ready, until it withdraws', async () => {
+        // Given
+        const badge = (): string | undefined => fixture.nativeElement.querySelector('.ready')?.textContent.trim();
+        expect(badge()).toBeUndefined();
+
+        // When
+        fixture.componentRef.setInput('ready', true);
+        await fixture.whenStable();
+
+        // Then
+        expect(badge()).toEqual('Ready');
+
+        // When
+        fixture.componentRef.setInput('ready', false);
+        await fixture.whenStable();
+
+        // Then
+        expect(badge()).toBeUndefined();
+    });
+
     test('should show the clock of the player the game waits for', async () => {
         // When
         fixture.componentRef.setInput('acting', true);

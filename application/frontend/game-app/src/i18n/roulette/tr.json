@@ -22,6 +22,7 @@
   "rules": {
     "cylinder": {
       "load": "Her oyuncu seçtiği haznelere gizlice 3 mermi doldurur: bir hazne her oyuncudan birer mermi alabilir.",
+      "ready": "Oyun, iki oyuncu da hazır olunca başlar: o zaman tamburu doldururlar.",
       "spin": "Ardından her oyuncu sırayla tamburu çevirir: kimse sıradaki hazneyi bilmez, ama her oyuncunun mermileri aralarındaki mesafeyi korur. Kimin önce oynayacağını kura belirler.",
       "title": "Tambur"
     },

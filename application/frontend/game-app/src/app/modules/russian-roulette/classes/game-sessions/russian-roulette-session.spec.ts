@@ -4,6 +4,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -48,14 +49,36 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
         return session;
     }
 
-    /** Alice on the first seat, Bob on the second one, Carol watching */
+    /** Alice on the first seat, Bob on the second one, every page showing them */
+    async function seated(alice: RussianRouletteSession, bob: RussianRouletteSession): Promise<void> {
+        alice.takeSeat(ONE);
+        bob.takeSeat(TWO);
+        await settled(sessions, (session: RussianRouletteSession) => session.matchStart.players().length === 2);
+    }
+
+    /** Both players seated get ready: the game starts with its cylinder, to load */
+    async function bothReady(): Promise<void> {
+        getReady(sessions);
+        await settled(sessions, (session: RussianRouletteSession) => session.cylinder() !== null);
+    }
+
+    /** The player gave its key, on every page: the other one is awaited alone */
+    async function keyGiven(): Promise<void> {
+        await settled(sessions, (session: RussianRouletteSession) => session.cylinder()?.keys() === 1);
+    }
+
+    /** The players who left the room, their pages receiving nothing more */
+    function leave(...names: ReadonlyArray<string>): void {
+        names.forEach((name: string) => hub.leave(rooms.get(name) as Room<RoulettePayloads>));
+    }
+
+    /** Alice on the first seat, Bob on the second one, both ready: the players load the cylinder, Carol watching */
     async function table(tampers: { bob?: Tamper } = {}, rules?: RouletteRules): Promise<[RussianRouletteSession, RussianRouletteSession, RussianRouletteSession]> {
         const alice: RussianRouletteSession = page('alice', rules);
         const bob: RussianRouletteSession = page('bob', rules, tampers.bob);
         const carol: RussianRouletteSession = page('carol', rules);
-        alice.takeSeat(ONE);
-        bob.takeSeat(TWO);
-        await settled(sessions, (session: RussianRouletteSession) => session.cylinder() !== null);
+        await seated(alice, bob);
+        await bothReady();
         return [alice, bob, carol];
     }
 
@@ -124,7 +147,7 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
     });
 
     test('should route the game and its cylinder to the chain of the roulette', () => {
-        expect(Object.values(rouletteBlockChains)).toEqual(Array.from({ length: 11 }, () => BlockChainName.ROULETTE));
+        expect(Object.values(rouletteBlockChains)).toEqual(Array.from({ length: 12 }, () => BlockChainName.ROULETTE));
         expect(Object.keys(rouletteBlockChains)).toEqual([...Object.values(RRGameSessionType), ...Object.values(CylinderMessageType)]);
     });
 
@@ -172,35 +195,88 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             expect(alice.played().players()).toEqual([null, null]);
         });
 
-        test('should prepare the cylinder of the players of both seats, a new one when a seat changes', async () => {
+        test('should tell the seated players who left the room', async () => {
             // Given
-            const [alice] = await table();
-            const prepared: Cylinder = alice.cylinder() as Cylinder;
-
-            // Then
-            expect(prepared.players).toEqual(['alice', 'bob']);
-            expect(prepared.id).toMatch(/^[0-9a-f]{32}:[0-9a-f]{32}:0$/);
-            expect(alice.canLoad()).toBe(true);
-            expect(sessions[2].canLoad()).toBe(false);
-            expect(alice.awaited()).toEqual([]);
+            await table();
 
             // When
-            alice.leaveSeat();
-            page('dave').takeSeat(ONE);
-            await settled(sessions, (session: RussianRouletteSession) => session.seats()[ONE] === 'dave');
+            leave('bob');
 
             // Then
-            expect(alice.cylinder()?.players).toEqual(['dave', 'bob']);
-            expect(alice.cylinder()).not.toBe(prepared);
+            expect(sessions[0].awayPlayers()).toEqual(['bob']);
+        });
+    });
+
+    describe('start', () => {
+        test('should start the game with the cylinder of the players of both seats once both are ready', async () => {
+            // Given
+            const alice: RussianRouletteSession = page('alice');
+            const bob: RussianRouletteSession = page('bob');
+            const carol: RussianRouletteSession = page('carol');
+
+            // When Alice alone is ready
+            alice.takeSeat(ONE);
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.players().length === 1);
+            alice.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.ready().length === 1);
+
+            // Then
+            expect([carol.cylinder(), carol.started()]).toEqual([null, false]);
+
+            // When Bob sits
+            bob.takeSeat(TWO);
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.players().length === 2);
+
+            // Then the game waits for him, its seats open
+            expect(carol.matchStart.waitingFor()).toEqual(['bob']);
+            expect([carol.cylinder(), carol.started(), carol.seatsOpen()]).toEqual([null, false, true]);
+            expect([alice.canLoad(), alice.inMatch(), carol.awaited()]).toEqual([false, false, []]);
+
+            // When
+            bob.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.started());
+
+            // Then
+            expect(carol.cylinder()?.players).toEqual(['alice', 'bob']);
+            expect(carol.cylinder()?.id).toMatch(/^[0-9a-f]{32}:[0-9a-f]{32}:0$/);
+            expect(new Set(sessions.map((session: RussianRouletteSession) => session.cylinder()?.id)).size).toEqual(1);
+            expect(sessions.map((session: RussianRouletteSession) => session.canLoad())).toEqual([true, true, false]);
+            expect(sessions.map((session: RussianRouletteSession) => session.matchStart.ready())).toEqual([[], [], []]);
+            // Both players are awaited, to load their bullets themselves
+            expect(carol.awaited()).toEqual([{ seat: ONE, own: true }, { seat: TWO, own: true }]);
         });
 
-        test('should keep the seats once a player loaded its bullets', async () => {
+        test('should wait for both players again once one of them left its seat', async () => {
+            // Given Alice ready
+            const [alice, bob, carol] = [page('alice'), page('bob'), page('carol')];
+            await seated(alice, bob);
+            alice.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.ready().length === 1);
+
+            // When Bob gives his seat to Carol, ready
+            bob.leaveSeat();
+            carol.takeSeat(TWO);
+            await settled(sessions, (session: RussianRouletteSession) => session.seats()[TWO] === 'carol');
+            carol.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.ready().includes('carol'));
+
+            // Then
+            expect(bob.matchStart.waitingFor()).toEqual(['alice']);
+            expect(bob.cylinder()).toBeNull();
+
+            // When
+            alice.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.started());
+
+            // Then
+            expect(bob.cylinder()?.players).toEqual(['alice', 'carol']);
+        });
+
+        test('should keep the seats once both players are ready', async () => {
             // Given
             const [alice, bob, carol] = await table();
 
             // When
-            alice.load(LOADS['alice']);
-            await settled(sessions, (session: RussianRouletteSession) => session.started());
             bob.leaveSeat();
             carol.takeSeat(TWO);
             await flush();
@@ -210,10 +286,175 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             expect(carol.players()).toEqual(['alice', 'bob']);
             expect(carol.seatsOpen()).toBe(false);
             expect([alice, bob, carol].map((session: RussianRouletteSession) => session.inMatch())).toEqual([true, true, false]);
+
+            // When
+            alice.load(LOADS['alice']);
+            await keyGiven();
+
+            // Then the second player is awaited, to load its bullets itself
             expect(alice.canLoad()).toBe(false);
             expect(bob.canLoad()).toBe(true);
-            // The second player is awaited, to load its bullets itself
             expect(carol.awaited()).toEqual([{ seat: TWO, own: true }]);
+        });
+
+        test('should ignore a player ready while a game is in progress, or once it is over', async () => {
+            // Given
+            const [alice, bob, carol] = await table();
+            const cylinder: Cylinder = carol.cylinder() as Cylinder;
+            const ready = async (): Promise<void> => {
+                // The revisions of the table: the one of the page, and any other one
+                [alice, bob].forEach((session: RussianRouletteSession) => session.matchStart.toggle());
+                [0, 1, 2, 3].forEach((revision: number) => ['alice', 'bob'].forEach((name: string) =>
+                    rooms.get(name)?.transmitMessage(RRGameSessionType.READY, { ready: true, revision })));
+                await flush();
+            };
+
+            // When the players load
+            await ready();
+
+            // Then
+            expect([carol.cylinder(), carol.matchStart.ready(), alice.matchStart.canToggle()]).toEqual([cylinder, [], false]);
+
+            // Given a game over, both seats taken
+            await loaded(alice, bob);
+            const late: RouletteSeat = carol.game().toAct() as RouletteSeat;
+            sessions[1 - late].claimTimeout();
+            await settled(sessions, (session: RussianRouletteSession) => session.settled());
+            sessions[late].takeSeat(late);
+            await settled(sessions, (session: RussianRouletteSession) => !session.seats().includes(null));
+
+            // When
+            await ready();
+
+            // Then the result stays, until a player clears the table
+            expect([carol.cylinder(), carol.matchStart.ready(), alice.matchStart.canToggle()]).toEqual([cylinder, [], false]);
+            expect(carol.played().result()?.winner).toEqual(1 - late);
+            expect(carol.pastGames()).toEqual([]);
+        });
+
+        test('should cancel the start when the other player frees the seat of a player away, until both are ready again', async () => {
+            // Given Bob gone as he loads his bullets, his key not in the chain
+            const [alice, bob, carol] = await table();
+            const cancelled: Cylinder = alice.cylinder() as Cylinder;
+            hub.hold('bob');
+            bob.load(LOADS['bob']);
+            await eventually(() => expect(hub.held.map(({ type }) => type)).toEqual([CylinderMessageType.KEY]));
+            leave('bob');
+            expect(alice.tableSeats.canRelease(TWO)).toBe(true);
+            expect(carol.tableSeats.canRelease(TWO)).toBe(false);
+
+            // When
+            alice.unseat(TWO);
+            await settled([alice, carol], (session: RussianRouletteSession) => session.seats()[TWO] === null);
+
+            // Then
+            expect(carol.seats()).toEqual(['alice', null]);
+            expect([carol.cylinder(), carol.started(), carol.seatsOpen(), carol.awaited(), carol.matchStart.ready()]).toEqual([null, false, true, [], []]);
+            expect([alice.inMatch(), alice.canLoad(), alice.sending()]).toEqual([false, false, false]);
+
+            // When Bob is back, his key coming late
+            hub.back(rooms.get('bob') as Room<RoulettePayloads>);
+            hub.release();
+            expect(messagesOf(CylinderMessageType.KEY, 'bob')).toHaveLength(1);
+            await settled(sessions, (session: RussianRouletteSession) => session.seats()[TWO] === null && !session.sending());
+            await flush();
+
+            // Then
+            sessions.forEach((session: RussianRouletteSession) => expect([session.cylinder(), session.step(), session.loads()]).toEqual([null, 0, 0]));
+            expect(cancelled.keys()).toEqual(0);
+
+            // When Bob sits again
+            bob.takeSeat(TWO);
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.players().length === 2);
+            bob.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.ready().length === 1);
+
+            // Then Alice has to be ready again
+            expect([carol.matchStart.waitingFor(), carol.cylinder()]).toEqual([['alice'], null]);
+
+            // When
+            alice.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.started());
+
+            // Then the game is played with another cylinder
+            expect(carol.cylinder()?.id).not.toEqual(cancelled.id);
+            await loaded(alice, bob);
+            expect(hub.reports).toEqual([]);
+
+            // When Dave joins late, replaying the chain
+            const dave: RussianRouletteSession = page('dave');
+            hub.replay(rooms.get('dave') as Room<RoulettePayloads>);
+
+            // Then
+            await settled([dave], (session: RussianRouletteSession) => session.game().toAct() !== null);
+            expect(dave.cylinder()?.id).toEqual(carol.cylinder()?.id);
+        });
+
+        test('should let the host, a spectator, free the seats of both players gone right after their ready', async () => {
+            // Given
+            hub.sequencer.set('carol');
+            const [, , carol] = await table();
+            const dave: RussianRouletteSession = page('dave');
+            hub.replay(rooms.get('dave') as Room<RoulettePayloads>);
+            await settled([dave], (session: RussianRouletteSession) => session.started());
+            leave('alice', 'bob');
+            expect([ONE, TWO].map((seat: RouletteSeat) => carol.tableSeats.canRelease(seat))).toEqual([true, true]);
+            expect([ONE, TWO].map((seat: RouletteSeat) => dave.tableSeats.canRelease(seat))).toEqual([false, false]);
+
+            // When another spectator asks for it
+            dave.unseat(ONE);
+            await flush();
+
+            // Then
+            expect([carol.seats(), carol.started()]).toEqual([['alice', 'bob'], true]);
+
+            // When
+            carol.unseat(ONE);
+            await settled([carol, dave], (session: RussianRouletteSession) => session.seats()[ONE] === null);
+
+            // Then the start is cancelled, the other seat still to free
+            expect([dave.cylinder(), dave.seatsOpen(), dave.seats()]).toEqual([null, true, [null, 'bob']]);
+
+            // When
+            carol.unseat(TWO);
+            await settled([carol, dave], (session: RussianRouletteSession) => session.seats()[TWO] === null);
+            carol.takeSeat(ONE);
+            dave.takeSeat(TWO);
+            await settled([carol, dave], (session: RussianRouletteSession) => session.matchStart.players().length === 2);
+            getReady([carol, dave]);
+
+            // Then the spectators play
+            await settled([carol, dave], (session: RussianRouletteSession) => session.started());
+            expect(dave.cylinder()?.players).toEqual(['carol', 'dave']);
+        });
+
+        test('should free no seat once a player loaded its bullets, its key before the request in the chain', async () => {
+            // Given
+            hub.sequencer.set('carol');
+            const [alice, , carol] = await table();
+            const cylinder: Cylinder = carol.cylinder() as Cylinder;
+            hub.hold('alice');
+            hub.hold('carol');
+            alice.load(LOADS['alice']);
+            await eventually(() => expect(hub.held.map(({ type }) => type)).toEqual([CylinderMessageType.KEY]));
+
+            // When the key of Alice and the request of the host cross
+            leave('bob');
+            expect(carol.tableSeats.canRelease(TWO)).toBe(true);
+            carol.unseat(TWO);
+            hub.release();
+            await settled([alice, carol], (session: RussianRouletteSession) => session.cylinder()?.keys() === 1 && !session.sending());
+
+            // Then
+            expect([carol.seats(), carol.cylinder()]).toEqual([['alice', 'bob'], cylinder]);
+            expect([alice.tableSeats.canRelease(TWO), carol.tableSeats.canRelease(TWO)]).toEqual([false, false]);
+
+            // When Alice claims the time of Bob
+            alice.claimTimeout();
+
+            // Then
+            await settled([alice, carol], (session: RussianRouletteSession) => session.game().forfeited() === TWO);
+            expect(carol.settled()).toBe(true);
         });
 
         test('should load nothing for a participant who can not', async () => {
@@ -227,17 +468,6 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             // Then
             expect(carol.sending()).toBe(false);
             expect(messagesOf(CylinderMessageType.KEY)).toHaveLength(0);
-        });
-
-        test('should tell the seated players who left the room', async () => {
-            // Given
-            await table();
-
-            // When
-            hub.leave(rooms.get('bob') as Room<RoulettePayloads>);
-
-            // Then
-            expect(sessions[0].awayPlayers()).toEqual(['bob']);
         });
     });
 
@@ -406,7 +636,7 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             // Given
             const [alice, , carol] = await table();
             alice.load(LOADS['alice']);
-            await settled(sessions, (session: RussianRouletteSession) => session.started());
+            await keyGiven();
 
             // When
             alice.claimTimeout();
@@ -436,7 +666,7 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             // Given
             const [alice, bob, carol] = await table();
 
-            // When before the game
+            // When both players are awaited
             alice.claimTimeout();
             await flush();
 
@@ -575,9 +805,8 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             const alice: RussianRouletteSession = page('alice', LIGHT, reverse);
             const bob: RussianRouletteSession = page('bob', LIGHT, reverse);
             const carol: RussianRouletteSession = page('carol');
-            alice.takeSeat(ONE);
-            bob.takeSeat(TWO);
-            await settled(sessions, (session: RussianRouletteSession) => session.cylinder() !== null);
+            await seated(alice, bob);
+            await bothReady();
             await loaded(alice, bob);
 
             // When
@@ -630,7 +859,7 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             await settled(sessions, (session: RussianRouletteSession) => session.over() && session.played().verification() === CylinderVerification.FAIR);
         }
 
-        test('should start a new game on the first request of a seated player, with a cylinder of a new id', async () => {
+        test('should clear the table on the first request of a seated player, a new game starting once both are ready, with a cylinder of a new id', async () => {
             // Given
             const [alice, bob, carol] = await table();
             await overOnTime(alice, bob);
@@ -642,15 +871,31 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             // When
             alice.rematch();
             bob.rematch();
-            await settled(sessions, (session: RussianRouletteSession) => session.pastGames().length === 1 && session.cylinder() !== null);
+            await settled(sessions, (session: RussianRouletteSession) => session.pastGames().length === 1 && !session.sending());
 
-            // Then
+            // Then the table waits for both players
             expect(carol.pastGames()).toEqual([former]);
-            expect(carol.cylinder()?.id).toMatch(/:1$/);
+            expect([carol.cylinder(), carol.started(), carol.awaited(), carol.matchStart.ready()]).toEqual([null, false, [], []]);
             expect(carol.game().result()).toBeNull();
             expect(carol.step()).toEqual(0);
             expect(carol.seatsOpen()).toBe(true);
             expect(former.result()?.winner).toEqual(1 - late);
+
+            // When Alice alone is ready
+            alice.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.matchStart.ready().length === 1);
+
+            // Then
+            expect([carol.matchStart.waitingFor(), carol.cylinder()]).toEqual([['bob'], null]);
+
+            // When
+            bob.matchStart.toggle();
+            await settled(sessions, (session: RussianRouletteSession) => session.started());
+
+            // Then
+            expect(carol.cylinder()?.id).toMatch(/:1$/);
+            expect(carol.seatsOpen()).toBe(false);
+            await loaded(alice, bob);
         });
 
         test('should keep the seats and the game until the keys of the game over are disclosed', async () => {
@@ -761,7 +1006,7 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
             // Given
             const [alice, bob, carol] = await table();
             alice.load(LOADS['alice']);
-            await settled(sessions, (session: RussianRouletteSession) => session.started());
+            await keyGiven();
 
             // When during the game
             alice.unseat(TWO);
@@ -822,9 +1067,8 @@ describe('RussianRouletteSession', { timeout: 30_000 }, () => {
         const rules: RouletteRules = { ...RUSSIAN_ROULETTE_RULES, chambers: 6, bullets: 1 };
         const alice: RussianRouletteSession = page('alice', rules);
         const bob: RussianRouletteSession = page('bob', rules);
-        alice.takeSeat(ONE);
-        bob.takeSeat(TWO);
-        await settled(sessions, (session: RussianRouletteSession) => session.cylinder() !== null);
+        await seated(alice, bob);
+        await bothReady();
 
         // When
         alice.load([0]);
