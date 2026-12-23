@@ -1,0 +1,21 @@
+.paradise-lost {
+    animation: paradise-lost var(--app-motion-medium) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes paradise-lost {
+    from {
+        opacity: 0;
+        scale: 2.5;
+    }
+}
+
+.gain-shown {
+    animation: gain-shown var(--app-motion-fast) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes gain-shown {
+    from {
+        opacity: 0;
+        transform: translateY(0.75rem);
+    }
+}

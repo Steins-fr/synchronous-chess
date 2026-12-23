@@ -1,0 +1,25 @@
+<ng-container *transloco="let t; prefix: 'eden.table'">
+    <h3 class="m-0 flex min-h-8 items-center gap-1 px-1.5 text-sm font-bold @xl:px-3 @xl:text-base">
+        <app-eden-apple class="size-4 @xl:size-5" [apple]="apple()" />
+        <span class="min-w-0 truncate">{{ t('apple', { apple: apple() }) }}</span>
+        <span class="basket-count ml-auto tabular-nums">{{ fallen().length }}</span>
+    </h3>
+    <p class="m-0 min-h-6 px-1.5 text-center @xl:px-3">
+        @if (gain(); as won) {
+        <!-- The amount alone holds in a basket of a phone -->
+        <span class="badge whitespace-nowrap tabular-nums" [class.badge-win]="won.sign === 'plus'" [class.badge-loss]="won.sign === 'minus'" [class.badge-draw]="won.sign === 'zero'" animate.enter="gain-shown">
+            <span aria-hidden="true">{{ t('basket.gain', won) }}</span>
+            <span class="sr-only">{{ t('seat.gain', won) }}</span>
+        </span>
+        }
+    </p>
+    <ul class="m-0 grid flex-1 list-none grid-cols-1 content-start px-1 py-1 min-h-[calc(var(--players)*1.5rem+0.5rem)] @3xl:grid-cols-2 @3xl:min-h-[calc(round(up,var(--players)/2)*1.5rem+0.5rem)] @xl:px-3" [style.--players]="players()">
+        @for (cast of fallen(); track cast.player) {
+        <li class="flex h-6 min-w-0 items-center gap-1 rounded-full px-0.5 text-sm" [class.lone]="cast.lone && gain() !== null" [title]="cast.name" animate.enter="apple-falls">
+            <app-eden-apple class="size-4" [apple]="apple()" />
+            <span class="min-w-0 truncate">{{ cast.name }}</span>
+        </li>
+        }
+    </ul>
+    <div class="wicker" aria-hidden="true"></div>
+</ng-container>

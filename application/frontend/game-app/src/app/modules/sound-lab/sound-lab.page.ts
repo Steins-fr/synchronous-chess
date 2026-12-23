@@ -93,6 +93,12 @@ const GROUPS: ReadonlyArray<Readonly<LabGroup>> = [
         ],
     },
     {
+        title: 'Garden of Eden',
+        sounds: [
+            sound(SoundEffect.APPLE_FALL, 'Apple fallen', 'The apples of a round falling in their basket: the gold ones, the silver ones, then each red one'),
+        ],
+    },
+    {
         title: 'Every game',
         sounds: [
             sound(SoundEffect.SEAT_TAKEN, 'Seat taken', 'A participant taking a seat, on every page'),

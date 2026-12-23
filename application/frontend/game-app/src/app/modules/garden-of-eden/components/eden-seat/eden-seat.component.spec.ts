@@ -1,17 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { Apple } from '../../classes/rules/eden-rules';
 import { Sign } from '@app/modules/commit-reveal/helpers/table-texts.helper';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { ParadiseRisk } from '../../helpers/paradise-margin';
 import { EdenSeatComponent } from './eden-seat.component';
 
 describe('EdenSeatComponent', () => {
     let fixture: ComponentFixture<EdenSeatComponent>;
 
     const host = (): HTMLElement => fixture.nativeElement;
-    const textsOf = (elements: Iterable<Element>): string[] => Array.from(elements, (child: Element) => child.textContent?.trim() ?? '');
-    /** The texts of the first row, then of the second one, a row of its own */
-    const shown = (): string[] => [...textsOf(Array.from(host().children).filter((child: Element) => !child.classList.contains('w-full'))),
-        ...textsOf(host().querySelector('.w-full')?.children ?? [])];
+    /** What it shows, each part apart */
+    const shown = (): string[] => Array.from(host().querySelectorAll('.player, .state, button, .money, .gain, .gauge'), (part: Element) => part.textContent?.trim() ?? '')
+        .filter((part: string) => part !== '');
+    /** The filled part of its gauge, null without one */
+    const gauge = (): HTMLElement | null => host().querySelector<HTMLElement>('.gauge [aria-hidden]');
     const button = (label: string): HTMLButtonElement | undefined =>
         Array.from(host().querySelectorAll<HTMLButtonElement>('button')).find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label);
 
@@ -40,30 +41,55 @@ describe('EdenSeatComponent', () => {
         expect(take).toHaveBeenCalledOnce();
     });
 
-    test('should show its player, its apple of the round before, what it won and its balance', async () => {
+    test('should show its player, its balance, what the last round gave it and its margin over the loss of paradise', async () => {
         // When
         await show({
-            name: 'bob', awaited: true, sealed: true, absent: true, apple: Apple.SILVER, gain: { sign: Sign.PLUS, amount: 200 },
-            balance: { sign: Sign.MINUS, amount: 300 }, clock: { key: 'rooms.table.clock', params: { minutes: 0, seconds: '04' } }, clockLow: true,
-            standing: { key: 'eden.table.result.winner' }, winning: true,
+            name: 'bob', awaited: true, sealed: true, gain: { sign: Sign.PLUS, amount: 200 }, balance: { sign: Sign.PLUS, amount: 700 },
+            margin: { amount: 1200, part: 0.8, risk: ParadiseRisk.NONE },
         });
 
         // Then
-        expect(shown()).toEqual(['bob', 'Sealed', 'Late', 'Winner', '0:04', 'Silver', '+200 million', 'Balance: −300 million']);
-        expect(host().querySelector('app-eden-apple')?.classList).toContain('text-app-apple-silver');
-        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('Winner');
+        expect(shown()).toEqual(['bob', 'Sealed', 'Balance: +700 million', '+200 million', '1,200 million before the loss of paradise']);
+        expect(host().querySelector('.gain')?.classList).toContain('badge-win');
+        expect(gauge()?.style.width).toEqual('80%');
+        expect(gauge()?.classList).toContain('bg-app-win');
         expect(host().classList).toContain('outline-2');
     });
 
-    test('should fade a player out of paradise, its balance without apple nor gain', async () => {
+    test.each([
+        [ParadiseRisk.LONE_RED, 'bg-app-eden-risk'],
+        [ParadiseRisk.HIGH, 'bg-app-loss'],
+    ])('should warn a balance close to the loss of paradise, %s, its player late', async (risk: ParadiseRisk, color: string) => {
         // When
-        await show({ name: 'carol', out: true, balance: { sign: Sign.ZERO, amount: 0 }, standing: { key: 'eden.table.result.place', params: { place: 3 } } });
+        await show({ name: 'bob', absent: true, gain: { sign: Sign.MINUS, amount: 100 }, balance: { sign: Sign.MINUS, amount: 400 }, margin: { amount: 100, part: 0.1, risk } });
 
         // Then
-        expect(shown()).toEqual(['carol', 'Out', 'Place 3', 'Balance: 0 million']);
-        expect(host().querySelector('app-eden-apple')).toBeNull();
-        expect(host().querySelector('span')?.classList).toContain('opacity-50');
+        expect(shown()).toEqual(['bob', 'Late', 'Balance: −400 million', '−100 million', '100 million before the loss of paradise']);
+        expect(host().querySelector('.gain')?.classList).toContain('badge-loss');
+        expect(gauge()?.classList).toContain(color);
+    });
+
+    test('should fade a player out of paradise, without gauge, then tell its place at the end', async () => {
+        // When
+        await show({ name: 'carol', out: true, absent: true, balance: { sign: Sign.ZERO, amount: 0 } });
+
+        // Then
+        expect(shown()).toEqual(['carol', 'Out', 'Balance: 0 million']);
+        expect(gauge()).toBeNull();
+        expect(host().querySelector('.player')?.classList).toContain('opacity-50');
+
+        // When
+        await show({ standing: { key: 'eden.table.result.place', params: { place: 3 } } });
+
+        // Then
+        expect(shown()).toEqual(['carol', 'Place 3', 'Balance: 0 million']);
         expect(host().querySelector('.badge-draw')).not.toBeNull();
+
+        // When
+        await show({ standing: { key: 'eden.table.result.winner' }, winning: true });
+
+        // Then
+        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('Winner');
     });
 
     test('should let its player leave, and free the seat of a player away', async () => {

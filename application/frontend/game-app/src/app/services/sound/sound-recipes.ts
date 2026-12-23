@@ -67,6 +67,12 @@ export const SOUND_RECIPES: Readonly<Record<SynthesizedSoundEffect, ReadonlyArra
     ].flatMap(([at, gain]: ReadonlyArray<number>) => tap(at, gain)),
     // The hammer struck twice on its block
     [SoundEffect.AUCTION_HAMMER]: [...knock(190, 0.7), ...delayed(0.17, knock(160, 0.9))],
+    // An apple landing in the wicker: a dull thud, the twigs rustling under it
+    [SoundEffect.APPLE_FALL]: [
+        tone({ wave: 'sine', frequency: 170, to: 95, duration: 0.12, gain: 0.7, attack: 0.002 }),
+        noise({ filter: 'lowpass', frequency: 700, q: 1, duration: 0.06, gain: 0.5, attack: 0.002 }),
+        noise({ filter: 'bandpass', frequency: 2400, q: 2, at: 0.03, duration: 0.09, gain: 0.12 }),
+    ],
     // A soft pop, rising
     [SoundEffect.SEAT_TAKEN]: [
         tone({ wave: 'sine', frequency: 440, to: 660, duration: 0.12, gain: 0.3, attack: 0.005 }),

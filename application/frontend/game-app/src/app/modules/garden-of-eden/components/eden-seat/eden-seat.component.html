@@ -1,20 +1,20 @@
 <ng-container *transloco="let t; prefix: 'eden.table.seat'">
-    <span class="min-w-0 truncate font-medium" [class.opacity-50]="out()">{{ name() ?? t('free') }}</span>
-    @if (out()) {
-    <span class="badge badge-draw">{{ t('out') }}</span>
-    }
-    @if (sealed()) {
-    <span class="badge badge-draw">{{ t('sealed') }}</span>
-    }
-    @if (absent()) {
-    <span class="badge badge-draw">{{ t('absent') }}</span>
-    }
-    @if (standing(); as text) {
-    <span class="badge" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
-    }
-    @if (clock(); as left) {
-    <span class="ml-auto text-sm font-bold tabular-nums" [class.text-app-clock-low]="clockLow()">{{ left.key | transloco: left.params }}</span>
-    }
+    <!-- On one line, a long name cut short for the rest, and as high as its button: the seat keeps its height as they come and go. On a phone, the state keeps a line of its own under the name -->
+    <span class="flex max-w-full min-w-0 grow items-center gap-x-2" [class.max-sm:flex-wrap]="balance() !== null">
+        <span class="player min-w-0 truncate leading-10 font-medium max-sm:leading-7" [class.max-sm:w-full]="balance() !== null" [class.opacity-50]="out()" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
+        <!-- A single state: the place at the end, else out of paradise, late, or its apple sealed -->
+        <span class="state inline-flex min-h-6 shrink-0 items-center">
+            @if (standing(); as text) {
+            <span class="badge" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
+            } @else if (out()) {
+            <span class="badge badge-loss" animate.enter="paradise-lost">{{ t('out') }}</span>
+            } @else if (sealed()) {
+            <span class="badge badge-draw">{{ t('sealed') }}</span>
+            } @else if (absent()) {
+            <span class="badge badge-loss">{{ t('absent') }}</span>
+            }
+        </span>
+    </span>
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }
@@ -25,14 +25,19 @@
     <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
     }
     @if (balance(); as money) {
-    <span class="flex w-full flex-wrap items-center gap-2 text-sm">
-        @if (apple(); as cast) {
-        <span class="badge badge-draw inline-flex items-center gap-1"><app-eden-apple class="size-4" [apple]="cast" />{{ t('apple', { apple: cast }) }}</span>
+    <span class="money w-full text-sm font-bold tabular-nums max-sm:min-h-[2lh] @3xl:min-h-[2lh] @4xl:min-h-lh">{{ t('balance', money) }}</span>
+    @if (gain(); as won) {
+    <!-- On the border of the seat: it moves nothing as it comes and goes -->
+    <span class="gain badge absolute -top-2.5 right-3 whitespace-nowrap tabular-nums" [class.badge-win]="won.sign === 'plus'" [class.badge-loss]="won.sign === 'minus'" animate.enter="gain-shown">{{ t('gain', won) }}</span>
+    }
+    @let left = margin();
+    <!-- The gauge of paradise, empty at its floor -->
+    <span class="gauge block h-1.5 w-full overflow-hidden rounded-full" [class.bg-app-border]="left !== null" [title]="left === null ? '' : t('margin', { amount: left.amount })">
+        @if (left) {
+        <span class="block h-full rounded-full transition-[width,background-color] duration-(--app-motion-slow)" aria-hidden="true" [style.width.%]="left.part * 100"
+            [class.bg-app-win]="left.risk === 'none'" [class.bg-app-eden-risk]="left.risk === 'loneRed'" [class.bg-app-loss]="left.risk === 'high'"></span>
+        <span class="sr-only">{{ t('margin', { amount: left.amount }) }}</span>
         }
-        @if (gain(); as won) {
-        <span class="muted-note tabular-nums">{{ t('gain', won) }}</span>
-        }
-        <span class="ml-auto font-bold tabular-nums">{{ t('balance', money) }}</span>
     </span>
     }
 </ng-container>

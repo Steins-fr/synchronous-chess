@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Una mela è sigillata: la pagina invia il suo hash con un sale casuale, poi la rivela quando tutti i giocatori hanno sigillato la propria. Una mela rivelata diversa da quella sigillata viene segnalata. Una pagina ricaricata conserva la sua mela, salvo se la sua memoria è bloccata.",
       "public": "Le mele rivelate e i saldi sono pubblici, mentre il film dava solo i conteggi. Nessun denaro passa da un giocatore all'altro: gli accordi restano parole nella chat.",
-      "sealed": "Una mela è sigillata: la pagina invia il suo hash con un sale casuale, poi la rivela quando tutti i giocatori hanno scelto. Una mela rivelata diversa da quella sigillata viene segnalata. Una pagina ricaricata conserva la sua mela, salvo se la sua memoria è bloccata.",
       "title": "Gioco leale"
     },
     "gains": {
@@ -57,9 +57,9 @@
       "title": "Le vincite"
     },
     "missed": {
-      "reveal": "Una mela scelta e non rivelata entro 15 secondi, o rivelata diversa da quella sigillata, perde 1000 milioni e non conta: quanto una mela rossa da sola, così trattenerla non salva mai un traditore che ha visto le altre.",
       "title": "Mele mancate",
-      "vote": "Un giocatore ancora in gioco che non ha scelto una mela allo scadere del voto perde 100 milioni, e la sua mela non conta. Il voto attende tutti i giocatori in gioco, anche uno assente."
+      "unsealed": "Un giocatore ancora in gioco che non ha sigillato una mela allo scadere del voto perde 100 milioni, e la sua mela non conta. Il voto attende tutti i giocatori in gioco, anche uno assente.",
+      "withheld": "Una mela sigillata e non rivelata entro 15 secondi, o rivelata diversa da quella sigillata, perde 1000 milioni e non conta: quanto una mela rossa da sola, così trattenerla non salva mai un traditore che ha visto le altre."
     },
     "paradise": {
       "end": "La partita finisce dopo 13 manche, o appena restano meno di 2 giocatori in paradiso.",
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "La partita dura 13 manche. In ogni manche, ogni giocatore ancora in paradiso sceglie una mela: d'oro, d'argento o rossa, la mela della verità.",
-      "sealed": "Le mele si scelgono nello stesso momento, sigillate: nessuno vede una mela prima che tutti i giocatori abbiano scelto, poi vengono rivelate a tutti. Nessuno è tenuto a mantenere la parola, e la chat serve per accordarsi, o per tradire.",
+      "picked": "Le mele si scelgono nello stesso momento, poi si sigillano: una mela si può cambiare finché non è sigillata, nessuno ne vede una prima che tutti i giocatori abbiano sigillato la propria, poi vengono rivelate a tutti. Nessuno è tenuto a mantenere la parola, e la chat serve per accordarsi, o per tradire.",
       "title": "Una manche"
     },
     "setup": {
@@ -89,6 +89,10 @@
     "action": {
       "rematch": "Gioca ancora",
       "start": "Avvia la partita"
+    },
+    "apple": "{apple, select, gold {Oro} silver {Argento} other {Rossa}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
     },
     "game": "Partita {number}:",
     "history": "Mosse della partita",
@@ -117,6 +121,7 @@
     "pastGames": "Partite giocate",
     "pastNoWinner": "Nessun vincitore",
     "result": {
+      "everyone": "Tutti i giocatori vincono",
       "in": "In paradiso",
       "noWinner": "Nessun vincitore: tutti i giocatori hanno perso il paradiso",
       "out": "Espulso alla manche {round}",
@@ -124,13 +129,16 @@
       "winner": "Vincitore",
       "winners": "{count, plural, one {Vincitore: {names}} other {Vincitori: {names}}}"
     },
+    "rounds": {
+      "caption": "Mele di ogni manche"
+    },
     "seat": {
       "absent": "In ritardo",
-      "apple": "{apple, select, gold {Oro} silver {Argento} other {Rossa}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, one {# milione} other {# milioni}}} minus {−{amount, plural, one {# milione} other {# milioni}}} other {0 milioni}}",
       "free": "Posto libero",
       "gain": "{sign, select, plus {+{amount, plural, one {# milione} other {# milioni}}} minus {−{amount, plural, one {# milione} other {# milioni}}} other {0 milioni}}",
       "leave": "Lascia il posto",
+      "margin": "{amount, plural, one {# milione} other {# milioni}} prima della perdita del paradiso",
       "out": "Espulso",
       "release": "Libera il posto",
       "sealed": "Sigillato",
@@ -154,19 +162,23 @@
       "drawing": "La partita inizia: in attesa di {names}.",
       "hurry": "Sbrigati: il tempo sta per scadere!",
       "over": "La partita è finita.",
+      "pick": "Scegli la tua mela, d'oro, d'argento o rossa, poi sigillala.",
       "revealing": "Le mele vengono rivelate…",
       "sealed": "La tua mela è sigillata: in attesa di {names}.",
       "seats": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: la partita inizia con almeno {min}.",
       "start": "Scegli la durata del voto e il capitale iniziale, poi avvia la partita.",
-      "vote": "Scegli la tua mela, sigillata: d'oro, d'argento o rossa.",
       "voting": "In attesa delle mele di {names}.",
       "waitingStart": "{count, plural, one {# giocatore seduto: in attesa che avvii la partita.} other {# giocatori seduti: in attesa che uno di loro avvii la partita.}}"
+    },
+    "tree": {
+      "sealed": "Mele sigillate: {count}/{voters}"
     },
     "vote": {
       "gold": "Mela d'oro",
       "red": "Mela rossa",
       "sealed": "La tua mela, {apple, select, gold {d'oro} silver {d'argento} other {rossa}}, è sigillata",
-      "silver": "Mela d'argento"
+      "silver": "Mela d'argento",
+      "submit": "Sigilla"
     }
   }
 }

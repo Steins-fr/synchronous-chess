@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Apel disegel: halaman mengirim hash-nya dengan salt acak, lalu membukanya setelah semua pemain menyegel apelnya. Apel yang dibuka berbeda dari yang disegel dilaporkan. Halaman yang dimuat ulang tetap menyimpan apelnya, kecuali penyimpanannya diblokir.",
       "public": "Apel yang dibuka dan saldo bersifat publik, sementara film hanya menyebut hitungannya. Tidak ada uang yang berpindah antar pemain: kesepakatan tetap berupa kata-kata di obrolan.",
-      "sealed": "Apel disegel: halaman mengirim hash-nya dengan salt acak, lalu membukanya setelah semua pemain memilih. Apel yang dibuka berbeda dari yang disegel dilaporkan. Halaman yang dimuat ulang tetap menyimpan apelnya, kecuali penyimpanannya diblokir.",
       "title": "Permainan adil"
     },
     "gains": {
@@ -57,9 +57,9 @@
       "title": "Perolehan"
     },
     "missed": {
-      "reveal": "Apel yang dipilih dan tidak dibuka dalam 15 detik, atau dibuka berbeda dari yang disegel, kehilangan 1.000 juta dan tidak dihitung: sebanyak satu apel merah sendirian, jadi menahannya tidak pernah menyelamatkan pengkhianat yang sudah melihat apel lain.",
       "title": "Apel yang terlewat",
-      "vote": "Pemain yang masih bermain dan belum memilih apel saat waktu pemungutan suara habis kehilangan 100 juta, dan apelnya tidak dihitung. Pemungutan suara menunggu semua pemain yang masih bermain, termasuk pemain yang sedang pergi."
+      "unsealed": "Pemain yang masih bermain dan belum menyegel apel saat waktu pemungutan suara habis kehilangan 100 juta, dan apelnya tidak dihitung. Pemungutan suara menunggu semua pemain yang masih bermain, termasuk pemain yang sedang pergi.",
+      "withheld": "Apel yang disegel dan tidak dibuka dalam 15 detik, atau dibuka berbeda dari yang disegel, kehilangan 1.000 juta dan tidak dihitung: sebanyak satu apel merah sendirian, jadi menahannya tidak pernah menyelamatkan pengkhianat yang sudah melihat apel lain."
     },
     "paradise": {
       "end": "Permainan selesai setelah 13 ronde, atau begitu kurang dari 2 pemain masih di surga.",
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Permainan berlangsung 13 ronde. Di setiap ronde, setiap pemain yang masih di surga memilih apel: emas, perak, atau merah, apel kebenaran.",
-      "sealed": "Apel dipilih bersamaan, disegel: tidak ada yang melihat apel sebelum semua pemain memilih, lalu apel dibuka untuk semua. Tidak ada yang wajib menepati janji, dan obrolan ada untuk bersepakat, atau berkhianat.",
+      "picked": "Apel dipilih bersamaan, lalu disegel: apel bisa diganti sampai disegel, tidak ada yang melihat apel sebelum semua pemain menyegel apelnya, lalu apel dibuka untuk semua. Tidak ada yang wajib menepati janji, dan obrolan ada untuk bersepakat, atau berkhianat.",
       "title": "Satu ronde"
     },
     "setup": {
@@ -89,6 +89,10 @@
     "action": {
       "rematch": "Main lagi",
       "start": "Mulai permainan"
+    },
+    "apple": "{apple, select, gold {Emas} silver {Perak} other {Merah}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
     },
     "game": "Permainan {number}:",
     "history": "Langkah permainan",
@@ -117,6 +121,7 @@
     "pastGames": "Permainan yang dimainkan",
     "pastNoWinner": "Tanpa pemenang",
     "result": {
+      "everyone": "Semua pemain menang",
       "in": "Di surga",
       "noWinner": "Tidak ada pemenang: semua pemain kehilangan surga",
       "out": "Terusir di ronde {round}",
@@ -124,16 +129,19 @@
       "winner": "Pemenang",
       "winners": "{count, plural, other {Pemenang: {names}}}"
     },
+    "rounds": {
+      "caption": "Apel setiap ronde"
+    },
     "seat": {
       "absent": "Terlambat",
-      "apple": "{apple, select, gold {Emas} silver {Perak} other {Merah}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, other {# juta}}} minus {−{amount, plural, other {# juta}}} other {0 juta}}",
       "free": "Kursi kosong",
       "gain": "{sign, select, plus {+{amount, plural, other {# juta}}} minus {−{amount, plural, other {# juta}}} other {0 juta}}",
       "leave": "Tinggalkan kursi",
+      "margin": "{amount, plural, other {# juta}} sebelum kehilangan surga",
       "out": "Terusir",
       "release": "Kosongkan kursi",
-      "sealed": "Tertutup",
+      "sealed": "Tersegel",
       "take": "Duduk"
     },
     "spectators": "{count, plural, other {# penonton}}",
@@ -154,19 +162,23 @@
       "drawing": "Permainan dimulai: menunggu {names}.",
       "hurry": "Cepat: waktu Anda hampir habis!",
       "over": "Permainan selesai.",
+      "pick": "Pilih apel Anda, emas, perak, atau merah, lalu segel.",
       "revealing": "Apel sedang dibuka…",
       "sealed": "Apel Anda disegel: menunggu {names}.",
       "seats": "{count, plural, other {# pemain duduk}}: permainan dimulai dengan paling sedikit {min} pemain.",
       "start": "Pilih waktu pemungutan suara dan modal awal, lalu mulai permainan.",
-      "vote": "Pilih apel Anda, disegel: emas, perak, atau merah.",
       "voting": "Menunggu apel dari {names}.",
       "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
+    },
+    "tree": {
+      "sealed": "Apel tersegel: {count}/{voters}"
     },
     "vote": {
       "gold": "Apel emas",
       "red": "Apel merah",
       "sealed": "Apel Anda, {apple, select, gold {emas} silver {perak} other {merah}}, disegel",
-      "silver": "Apel perak"
+      "silver": "Apel perak",
+      "submit": "Segel"
     }
   }
 }

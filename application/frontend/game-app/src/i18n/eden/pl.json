@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Jabłko jest zapieczętowane: strona wysyła jego hash z losową solą i odkrywa je, gdy wszyscy gracze zapieczętują swoje. Jabłko odkryte inaczej, niż zostało zapieczętowane, jest zgłaszane. Przeładowana strona zachowuje swoje jabłko, chyba że jej pamięć jest zablokowana.",
       "public": "Odkryte jabłka i salda są jawne, podczas gdy film podawał tylko liczby głosów. Pieniądze nie przechodzą między graczami: umowy pozostają słowami na czacie.",
-      "sealed": "Jabłko jest zapieczętowane: strona wysyła jego hash z losową solą i odkrywa je, gdy wszyscy gracze wybiorą. Jabłko odkryte inaczej, niż zostało zapieczętowane, jest zgłaszane. Przeładowana strona zachowuje swoje jabłko, chyba że jej pamięć jest zablokowana.",
       "title": "Uczciwa gra"
     },
     "gains": {
@@ -57,9 +57,9 @@
       "title": "Wygrane"
     },
     "missed": {
-      "reveal": "Wybrane jabłko, nieodkryte w ciągu 15 sekund lub odkryte inaczej, niż zostało zapieczętowane, traci 1000 milionów i się nie liczy: tyle, ile samotne czerwone jabłko, więc zatajenie nigdy nie ratuje zdrajcy, który zobaczył pozostałe.",
       "title": "Pominięte jabłka",
-      "vote": "Gracz wciąż w grze, który nie wybrał jabłka do końca głosowania, traci 100 milionów, a jego jabłko się nie liczy. Głosowanie czeka na wszystkich graczy w grze, także na nieobecnego."
+      "unsealed": "Gracz wciąż w grze, który nie zapieczętował jabłka do końca głosowania, traci 100 milionów, a jego jabłko się nie liczy. Głosowanie czeka na wszystkich graczy w grze, także na nieobecnego.",
+      "withheld": "Zapieczętowane jabłko, nieodkryte w ciągu 15 sekund lub odkryte inaczej, niż zostało zapieczętowane, traci 1000 milionów i się nie liczy: tyle, ile samotne czerwone jabłko, więc zatajenie nigdy nie ratuje zdrajcy, który zobaczył pozostałe."
     },
     "paradise": {
       "end": "Gra kończy się po 13 rundach lub gdy w raju zostaje mniej niż 2 graczy.",
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Gra trwa 13 rund. W każdej rundzie każdy gracz, który wciąż jest w raju, wybiera jabłko: złote, srebrne lub czerwone — jabłko prawdy.",
-      "sealed": "Jabłka wybiera się jednocześnie, zapieczętowane: nikt nie widzi jabłka, zanim wszyscy gracze nie wybiorą, potem odkrywa się je wszystkim. Nikt nie musi dotrzymać słowa, a czat służy do umawiania się — albo do zdrady.",
+      "picked": "Jabłka wybiera się jednocześnie, a potem pieczętuje: jabłko można zmienić, dopóki nie jest zapieczętowane, nikt nie widzi żadnego, zanim wszyscy gracze nie zapieczętują swoich, potem odkrywa się je wszystkim. Nikt nie musi dotrzymać słowa, a czat służy do umawiania się — albo do zdrady.",
       "title": "Runda"
     },
     "setup": {
@@ -89,6 +89,10 @@
     "action": {
       "rematch": "Zagraj ponownie",
       "start": "Rozpocznij partię"
+    },
+    "apple": "{apple, select, gold {Złote} silver {Srebrne} other {Czerwone}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
     },
     "game": "Partia {number}:",
     "history": "Ruchy partii",
@@ -117,6 +121,7 @@
     "pastGames": "Rozegrane partie",
     "pastNoWinner": "Bez zwycięzcy",
     "result": {
+      "everyone": "Wszyscy gracze wygrywają",
       "in": "W raju",
       "noWinner": "Brak zwycięzcy: wszyscy gracze stracili raj",
       "out": "Wygnany w rundzie {round}",
@@ -124,13 +129,16 @@
       "winner": "Zwycięzca",
       "winners": "{count, plural, one {Zwycięzca: {names}} few {Zwycięzcy: {names}} many {Zwycięzcy: {names}} other {Zwycięzcy: {names}}}"
     },
+    "rounds": {
+      "caption": "Jabłka każdej rundy"
+    },
     "seat": {
       "absent": "Spóźnienie",
-      "apple": "{apple, select, gold {Złote} silver {Srebrne} other {Czerwone}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}} minus {−{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}} other {0 milionów}}",
       "free": "Wolne miejsce",
       "gain": "{sign, select, plus {+{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}} minus {−{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}} other {0 milionów}}",
       "leave": "Zwolnij miejsce",
+      "margin": "{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} do utraty raju",
       "out": "Wygnany",
       "release": "Usuń z miejsca",
       "sealed": "Zapieczętowano",
@@ -154,19 +162,23 @@
       "drawing": "Gra się zaczyna: czekamy na {names}.",
       "hurry": "Pospiesz się: czas się kończy!",
       "over": "Partia się skończyła.",
+      "pick": "Wybierz jabłko, złote, srebrne lub czerwone, i zapieczętuj je.",
       "revealing": "Jabłka są odkrywane…",
       "sealed": "Twoje jabłko jest zapieczętowane: czekamy na {names}.",
       "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia wymaga co najmniej {min} graczy.",
       "start": "Wybierz czas głosowania i kapitał początkowy, a potem rozpocznij grę.",
-      "vote": "Wybierz swoje jabłko, zapieczętowane: złote, srebrne lub czerwone.",
       "voting": "Czekamy na jabłka: {names}.",
       "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
+    },
+    "tree": {
+      "sealed": "Zapieczętowane jabłka: {count}/{voters}"
     },
     "vote": {
       "gold": "Złote jabłko",
       "red": "Czerwone jabłko",
       "sealed": "Twoje jabłko, {apple, select, gold {złote} silver {srebrne} other {czerwone}}, jest zapieczętowane",
-      "silver": "Srebrne jabłko"
+      "silver": "Srebrne jabłko",
+      "submit": "Zapieczętuj"
     }
   }
 }

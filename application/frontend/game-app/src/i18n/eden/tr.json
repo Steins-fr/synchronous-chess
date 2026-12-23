@@ -12,8 +12,8 @@
   },
   "rules": {
     "fair": {
+      "commitment": "Bir elma mühürlüdür: sayfa onun karmasını rastgele bir tuzla gönderir ve tüm oyuncular kendi elmasını mühürleyince açar. Mühürlenenden farklı açılan bir elma bildirilir. Yeniden yüklenen bir sayfa, depolaması engellenmediyse elmasını korur.",
       "public": "Açılan elmalar ve bakiyeler herkese açıktır; filmde ise yalnızca sayımlar söylenirdi. Oyuncular arasında para el değiştirmez: anlaşmalar sohbette söz olarak kalır.",
-      "sealed": "Bir elma mühürlüdür: sayfa onun karmasını rastgele bir tuzla gönderir ve tüm oyuncular seçince açar. Mühürlenenden farklı açılan bir elma bildirilir. Yeniden yüklenen bir sayfa, depolaması engellenmediyse elmasını korur.",
       "title": "Adil oyun"
     },
     "gains": {
@@ -57,9 +57,9 @@
       "title": "Kazançlar"
     },
     "missed": {
-      "reveal": "Seçilip 15 saniye içinde açılmayan ya da mühürlenenden farklı açılan bir elma 1.000 milyon kaybeder ve sayılmaz: tek bir kırmızı elma kadar; böylece elmayı saklamak, diğerlerini gören bir haini asla kurtarmaz.",
       "title": "Kaçırılan elmalar",
-      "vote": "Oylamanın süresi dolduğunda elma seçmemiş, hâlâ oyunda olan bir oyuncu 100 milyon kaybeder ve elması sayılmaz. Oylama, uzaktaki bir oyuncu dahil oyundaki tüm oyuncuları bekler."
+      "unsealed": "Oylamanın süresi dolduğunda elma mühürlememiş, hâlâ oyunda olan bir oyuncu 100 milyon kaybeder ve elması sayılmaz. Oylama, uzaktaki bir oyuncu dahil oyundaki tüm oyuncuları bekler.",
+      "withheld": "Mühürlenip 15 saniye içinde açılmayan ya da mühürlenenden farklı açılan bir elma 1.000 milyon kaybeder ve sayılmaz: tek bir kırmızı elma kadar; böylece elmayı saklamak, diğerlerini gören bir haini asla kurtarmaz."
     },
     "paradise": {
       "end": "Oyun 13 rauntun sonunda ya da cennette 2'den az oyuncu kaldığı anda biter.",
@@ -69,7 +69,7 @@
     },
     "round": {
       "apples": "Oyun 13 raunt sürer. Her rauntta, hâlâ cennette olan her oyuncu bir elma seçer: altın, gümüş ya da kırmızı, yani gerçeğin elması.",
-      "sealed": "Elmalar aynı anda, mühürlü olarak seçilir: tüm oyuncular seçmeden kimse bir elmayı göremez, ardından herkese açılır. Kimse sözünü tutmak zorunda değildir; sohbet anlaşmak ya da ihanet etmek için oradadır.",
+      "picked": "Elmalar aynı anda seçilir, sonra mühürlenir: bir elma mühürlenene kadar değiştirilebilir, tüm oyuncular kendi elmasını mühürlemeden kimse bir elmayı göremez, ardından herkese açılır. Kimse sözünü tutmak zorunda değildir; sohbet anlaşmak ya da ihanet etmek için oradadır.",
       "title": "Bir raunt"
     },
     "setup": {
@@ -89,6 +89,10 @@
     "action": {
       "rematch": "Tekrar oyna",
       "start": "Oyunu başlat"
+    },
+    "apple": "{apple, select, gold {Altın} silver {Gümüş} other {Kırmızı}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
     },
     "game": "Oyun {number}:",
     "history": "Oyunun hamleleri",
@@ -117,6 +121,7 @@
     "pastGames": "Oynanan oyunlar",
     "pastNoWinner": "Kazanan yok",
     "result": {
+      "everyone": "Tüm oyuncular kazandı",
       "in": "Cennette",
       "noWinner": "Kazanan yok: tüm oyuncular cenneti kaybetti",
       "out": "{round}. rauntta kovuldu",
@@ -124,16 +129,19 @@
       "winner": "Kazanan",
       "winners": "{count, plural, one {Kazanan: {names}} other {Kazananlar: {names}}}"
     },
+    "rounds": {
+      "caption": "Her rauntun elmaları"
+    },
     "seat": {
       "absent": "Gecikti",
-      "apple": "{apple, select, gold {Altın} silver {Gümüş} other {Kırmızı}}",
       "balance": "Bakiye: {sign, select, plus {+{amount, plural, one {# milyon} other {# milyon}}} minus {−{amount, plural, one {# milyon} other {# milyon}}} other {0 milyon}}",
       "free": "Boş yer",
       "gain": "{sign, select, plus {+{amount, plural, one {# milyon} other {# milyon}}} minus {−{amount, plural, one {# milyon} other {# milyon}}} other {0 milyon}}",
       "leave": "Yeri bırak",
+      "margin": "Cennetin kaybına {amount, plural, one {# milyon} other {# milyon}}",
       "out": "Kovuldu",
       "release": "Yeri boşalt",
-      "sealed": "Kapalı",
+      "sealed": "Mühürlü",
       "take": "Otur"
     },
     "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",
@@ -154,19 +162,23 @@
       "drawing": "Oyun başlıyor: {names} bekleniyor.",
       "hurry": "Acele edin: süreniz doluyor!",
       "over": "Oyun bitti.",
+      "pick": "Elmanızı seçin, altın, gümüş ya da kırmızı, sonra mühürleyin.",
       "revealing": "Elmalar açılıyor…",
       "sealed": "Elmanız mühürlendi: {names} bekleniyor.",
       "seats": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: oyun en az {min} oyuncuyla başlar.",
       "start": "Oylama süresini ve başlangıç parasını seçin, ardından oyunu başlatın.",
-      "vote": "Elmanızı mühürlü olarak seçin: altın, gümüş ya da kırmızı.",
       "voting": "{names} oyuncularının elmaları bekleniyor.",
       "waitingStart": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: içlerinden birinin başlatması bekleniyor."
+    },
+    "tree": {
+      "sealed": "Mühürlü elmalar: {count}/{voters}"
     },
     "vote": {
       "gold": "Altın elma",
       "red": "Kırmızı elma",
       "sealed": "Elmanız, {apple, select, gold {altın} silver {gümüş} other {kırmızı}}, mühürlendi",
-      "silver": "Gümüş elma"
+      "silver": "Gümüş elma",
+      "submit": "Mühürle"
     }
   }
 }

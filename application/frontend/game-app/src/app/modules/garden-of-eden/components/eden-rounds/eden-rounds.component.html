@@ -1,0 +1,33 @@
+<table *transloco="let t; prefix: 'eden.table'" id="rounds" class="w-full table-fixed border-separate border-spacing-0 rounded-xl border border-app-border bg-app-surface-raised p-1 text-center text-xs tabular-nums @xl:p-2 @xl:text-sm">
+    <caption class="sr-only">{{ t('rounds.caption') }}</caption>
+    <thead>
+        <tr>
+            <td class="p-0"></td>
+            @for (round of rounds(); track $index) {
+            <th class="p-0 font-medium" scope="col" [attr.aria-current]="$index === current() ? 'step' : null">
+                <span class="inline-block min-w-5 rounded-full leading-5 @xl:min-w-6 @xl:leading-6" [class]="$index === current() ? 'bg-app-accent font-bold text-app-on-color' : 'text-app-text-muted'">{{ $index + 1 }}</span>
+            </th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @for (apple of apples; track apple) {
+        <tr>
+            <th class="p-0" scope="row"><app-eden-apple class="size-4 align-middle @xl:size-5" [apple]="apple" /><span class="sr-only">{{ t('apple', { apple }) }}</span></th>
+            @for (round of rounds(); track $index) {
+            <td class="h-6 p-0">
+                @if (round) {
+                @let count = round[apple];
+                @if (count > 0) {
+                <span class="mx-auto block size-5 rounded-full border-2 bg-app-card-face leading-4 font-bold text-app-card-ink"
+                    [class.border-app-apple-gold]="apple === colors.GOLD" [class.border-app-apple-silver]="apple === colors.SILVER" [class.border-app-apple-red]="apple === colors.RED">{{ count }}</span>
+                } @else {
+                <span class="text-app-text-muted">0</span>
+                }
+                }
+            </td>
+            }
+        </tr>
+        }
+    </tbody>
+</table>
