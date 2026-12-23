@@ -57,9 +57,9 @@
       "title": "Las ganancias"
     },
     "missed": {
-      "reveal": "Una manzana elegida y no revelada en 15 segundos, o revelada distinta de la sellada, pierde 1000 millones y no cuenta: tanto como una manzana roja sola, así que retenerla nunca salva a un traidor que ha leído las demás.",
       "title": "Manzanas perdidas",
-      "vote": "Un jugador que sigue en juego y no ha elegido manzana al acabar el tiempo del voto pierde 100 millones, y su manzana no cuenta. El voto espera a todos los jugadores en juego, incluido uno ausente."
+      "unsealed": "Un jugador que sigue en juego y no ha sellado una manzana al acabar el tiempo del voto pierde 100 millones, y su manzana no cuenta. El voto espera a todos los jugadores en juego, incluido uno ausente.",
+      "withheld": "Una manzana sellada y no revelada en 15 segundos, o revelada distinta de la sellada, pierde 1000 millones y no cuenta: tanto como una manzana roja sola, así que retenerla nunca salva a un traidor que ha leído las demás."
     },
     "paradise": {
       "end": "La partida termina tras 13 rondas, o en cuanto quedan menos de 2 jugadores en el paraíso.",
@@ -90,6 +90,10 @@
       "rematch": "Jugar otra vez",
       "start": "Empezar la partida"
     },
+    "apple": "{apple, select, gold {Oro} silver {Plata} other {Roja}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
+    },
     "game": "Partida {number}:",
     "history": "Jugadas de la partida",
     "info": {
@@ -117,6 +121,7 @@
     "pastGames": "Partidas jugadas",
     "pastNoWinner": "Ningún ganador",
     "result": {
+      "everyone": "Todos los jugadores ganan",
       "in": "En el paraíso",
       "noWinner": "Sin ganador: todos los jugadores perdieron el paraíso",
       "out": "Expulsado en la ronda {round}",
@@ -124,13 +129,16 @@
       "winner": "Ganador",
       "winners": "{count, plural, one {Ganador: {names}} other {Ganadores: {names}}}"
     },
+    "rounds": {
+      "caption": "Manzanas de cada ronda"
+    },
     "seat": {
       "absent": "Tarde",
-      "apple": "{apple, select, gold {Oro} silver {Plata} other {Roja}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, one {# millón} other {# millones}}} minus {−{amount, plural, one {# millón} other {# millones}}} other {0 millones}}",
       "free": "Puesto libre",
       "gain": "{sign, select, plus {+{amount, plural, one {# millón} other {# millones}}} minus {−{amount, plural, one {# millón} other {# millones}}} other {0 millones}}",
       "leave": "Dejar el puesto",
+      "margin": "{amount, plural, one {# millón} other {# millones}} antes de la pérdida del paraíso",
       "out": "Expulsado",
       "release": "Liberar el puesto",
       "sealed": "Sellado",
@@ -154,19 +162,23 @@
       "drawing": "La partida empieza: esperando a {names}.",
       "hurry": "Date prisa: ¡se te acaba el tiempo!",
       "over": "La partida ha terminado.",
+      "pick": "Elige tu manzana, de oro, de plata o roja, y séllala.",
       "revealing": "Se revelan las manzanas…",
       "sealed": "Tu manzana está sellada: esperando a {names}.",
       "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza con {min} como mínimo.",
       "start": "Elige la duración del voto y el dinero inicial, y empieza la partida.",
-      "vote": "Elige tu manzana, sellada: de oro, de plata o roja.",
       "voting": "Esperando las manzanas de {names}.",
       "waitingStart": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: esperando a que uno de ellos la empiece."
+    },
+    "tree": {
+      "sealed": "Manzanas selladas: {count}/{voters}"
     },
     "vote": {
       "gold": "Manzana de oro",
       "red": "Manzana roja",
       "sealed": "Tu manzana, {apple, select, gold {de oro} silver {de plata} other {roja}}, está sellada",
-      "silver": "Manzana de plata"
+      "silver": "Manzana de plata",
+      "submit": "Sellar"
     }
   }
 }

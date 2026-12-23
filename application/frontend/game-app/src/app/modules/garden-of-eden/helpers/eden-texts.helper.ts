@@ -9,6 +9,16 @@ import { Apple, EdenRules } from '../classes/rules/eden-rules';
 /** A count of the apples of a round */
 export type CountedEvent = Extract<EdenEvent, { kind: EdenEventKind.COUNTED }>;
 
+/** The counts of the apples among events, in the order of the rounds */
+export function countsOf(events: ReadonlyArray<Readonly<EdenEvent>>): ReadonlyArray<Readonly<CountedEvent>> {
+    return events.filter((event: Readonly<EdenEvent>): event is Readonly<CountedEvent> => event.kind === EdenEventKind.COUNTED);
+}
+
+/** The last count of the apples among events, null without any */
+export function lastCounted(events: ReadonlyArray<Readonly<EdenEvent>>): Readonly<CountedEvent> | null {
+    return countsOf(events).at(-1) ?? null;
+}
+
 const key = (text: string): string => scopedKey(TranslationScope.EDEN, text);
 
 /** The names of players, joined */

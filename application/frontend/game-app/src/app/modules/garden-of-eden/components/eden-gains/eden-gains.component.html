@@ -1,0 +1,47 @@
+<table *transloco="let t; prefix: 'eden.rules.gains'" class="w-full border-collapse bg-app-surface-raised">
+    <caption class="sr-only">{{ t('caption') }}</caption>
+    <thead>
+        <tr>
+            <th class="rule-cell bg-app-surface font-bold" scope="col">{{ t('apples') }}</th>
+            <th class="rule-cell bg-app-surface font-bold" scope="col">{{ t('red') }}</th>
+            <th class="rule-cell bg-app-surface font-bold" scope="col">{{ t('others') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr [attr.aria-current]="outcome() === outcomes.ALL_RED || null" [class]="outcome() === outcomes.ALL_RED ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('allRed.apples') }}</td>
+            <td class="rule-cell">{{ t('allRed.red') }}</td>
+            <td class="rule-cell">{{ t('none') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.MIXED || null" [class]="outcome() === outcomes.MIXED ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('mixed.apples') }}</td>
+            <td class="rule-cell">{{ t('mixed.red') }}</td>
+            <td class="rule-cell">{{ t('mixed.others') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.LONE_RED || null" [class]="outcome() === outcomes.LONE_RED ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('loneRed.apples') }}</td>
+            <td class="rule-cell">{{ t('loneRed.red') }}</td>
+            <td class="rule-cell">{{ t('loneRed.others') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.LONE_APPLE || null" [class]="outcome() === outcomes.LONE_APPLE ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('loneApple.apples') }}</td>
+            <td class="rule-cell">{{ t('loneApple.red') }}</td>
+            <td class="rule-cell">{{ t('loneApple.others') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.MAJORITY || null" [class]="outcome() === outcomes.MAJORITY ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('majority.apples') }}</td>
+            <td class="rule-cell">{{ t('none') }}</td>
+            <td class="rule-cell">{{ t('majority.others') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.ONE_COLOR || null" [class]="outcome() === outcomes.ONE_COLOR ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('oneColor.apples') }}</td>
+            <td class="rule-cell">{{ t('none') }}</td>
+            <td class="rule-cell">{{ t('oneColor.others') }}</td>
+        </tr>
+        <tr [attr.aria-current]="outcome() === outcomes.TIE || null" [class]="outcome() === outcomes.TIE ? 'bg-app-draw-surface font-bold text-app-draw' : ''">
+            <td class="rule-cell">{{ t('tie.apples') }}</td>
+            <td class="rule-cell">{{ t('none') }}</td>
+            <td class="rule-cell">{{ t('tie.others') }}</td>
+        </tr>
+    </tbody>
+</table>

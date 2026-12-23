@@ -3,17 +3,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { SignedAmount } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { TranslatableText } from '@app/types/translatable-text.type';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
-import { Apple } from '../../classes/rules/eden-rules';
-import { EdenAppleComponent } from '../eden-apple/eden-apple.component';
+import { ParadiseMargin } from '../../helpers/paradise-margin';
 
 /**
- * A seat of the table: its player, its balance, the apple it revealed on the round before and what it won or lost. The
- * seat the game waits for is outlined; an apple sealed is told, never its color. A player out of paradise shows faded
+ * A seat of the table: its player, what became of it, its balance, what the last round gave it or took from it, and what
+ * parts it from the loss of paradise. The seat the game waits for is outlined; an apple sealed is told, never its color.
+ * A player out of paradise shows faded
  */
 @Component({
     selector: 'app-eden-seat',
     templateUrl: './eden-seat.component.html',
-    imports: [EdenAppleComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
+    styleUrl: './eden-seat.component.scss',
+    imports: [MatButtonModule, TranslocoDirective, TranslocoPipe],
     host: {
         class: 'table-seat',
         '[id]': '"seat-" + seat()',
@@ -33,15 +34,12 @@ export class EdenSeatComponent {
     public readonly absent = input<boolean>(false);
     /** Its player lost paradise */
     public readonly out = input<boolean>(false);
-    /** The apple its player revealed on the round before */
-    public readonly apple = input<Apple | null>(null);
     /** What its player won or lost on the round before */
     public readonly gain = input<Readonly<SignedAmount> | null>(null);
     /** The millions of its player, once the game started */
     public readonly balance = input<Readonly<SignedAmount> | null>(null);
-    /** The time left to its player */
-    public readonly clock = input<TranslatableText | null>(null);
-    public readonly clockLow = input<boolean>(false);
+    /** What parts its balance from the loss of paradise, none once out */
+    public readonly margin = input<Readonly<ParadiseMargin> | null>(null);
     /** The end of the game for its player */
     public readonly standing = input<TranslatableText | null>(null);
     /** Its player won: the standing of the others shows in the neutral colors */

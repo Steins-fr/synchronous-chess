@@ -57,9 +57,9 @@
       "title": "Les gains"
     },
     "missed": {
-      "reveal": "Une pomme choisie et non révélée dans les 15 secondes, ou révélée autrement que scellée, perd 1 000 millions, et ne compte pas : autant qu'une pomme rouge seule, si bien que la retenir ne sauve jamais un traître qui a lu les autres.",
       "title": "Les pommes manquées",
-      "vote": "Un joueur encore en jeu qui n'a pas choisi de pomme à la fin du vote perd 100 millions, et sa pomme ne compte pas. Le vote attend tous les joueurs encore en jeu, un joueur absent compris."
+      "unsealed": "Un joueur encore en jeu qui n'a pas scellé de pomme à la fin du vote perd 100 millions, et sa pomme ne compte pas. Le vote attend tous les joueurs encore en jeu, un joueur absent compris.",
+      "withheld": "Une pomme scellée et non révélée dans les 15 secondes, ou révélée autrement que scellée, perd 1 000 millions, et ne compte pas : autant qu'une pomme rouge seule, si bien que la retenir ne sauve jamais un traître qui a lu les autres."
     },
     "paradise": {
       "end": "La partie se termine après 13 manches, ou dès qu'il reste moins de 2 joueurs au paradis.",
@@ -90,6 +90,10 @@
       "rematch": "Rejouer",
       "start": "Lancer la partie"
     },
+    "apple": "{apple, select, gold {Or} silver {Argent} other {Rouge}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
+    },
     "game": "Partie {number} :",
     "history": "Coups de la partie",
     "info": {
@@ -117,6 +121,7 @@
     "pastGames": "Parties jouées",
     "pastNoWinner": "Aucun gagnant",
     "result": {
+      "everyone": "Tous les joueurs gagnent",
       "in": "Au paradis",
       "noWinner": "Aucun gagnant : tous les joueurs ont perdu le paradis",
       "out": "Exclu à la manche {round}",
@@ -124,13 +129,16 @@
       "winner": "Gagnant",
       "winners": "{count, plural, one {Gagnant : {names}} other {Gagnants : {names}}}"
     },
+    "rounds": {
+      "caption": "Pommes de chaque manche"
+    },
     "seat": {
       "absent": "En retard",
-      "apple": "{apple, select, gold {Or} silver {Argent} other {Rouge}}",
       "balance": "Solde : {sign, select, plus {+{amount, plural, one {# million} other {# millions}}} minus {−{amount, plural, one {# million} other {# millions}}} other {0 million}}",
       "free": "Place libre",
       "gain": "{sign, select, plus {+{amount, plural, one {# million} other {# millions}}} minus {−{amount, plural, one {# million} other {# millions}}} other {0 million}}",
       "leave": "Quitter la place",
+      "margin": "{amount, plural, one {# million} other {# millions}} avant la perte du paradis",
       "out": "Exclu",
       "release": "Libérer la place",
       "sealed": "Scellé",
@@ -154,19 +162,23 @@
       "drawing": "La partie commence : en attente de {names}.",
       "hurry": "Vite : votre temps s'écoule !",
       "over": "La partie est terminée.",
+      "pick": "Choisissez votre pomme, d'or, d'argent ou rouge, puis scellez-la.",
       "revealing": "Les pommes sont révélées…",
       "sealed": "Votre pomme est scellée : en attente de {names}.",
       "seats": "{count, plural, one {# joueur assis} other {# joueurs assis}} : la partie commence à {min} au moins.",
       "start": "Choisissez la durée du vote et les fonds de départ, puis lancez la partie.",
-      "vote": "Choisissez votre pomme, scellée : d'or, d'argent ou rouge.",
       "voting": "En attente des pommes de {names}.",
       "waitingStart": "{count, plural, one {# joueur assis} other {# joueurs assis}} : en attente que l'un d'eux lance la partie."
+    },
+    "tree": {
+      "sealed": "Pommes scellées : {count}/{voters}"
     },
     "vote": {
       "gold": "Pomme d'or",
       "red": "Pomme rouge",
       "sealed": "Votre pomme, {apple, select, gold {d'or} silver {d'argent} other {rouge}}, est scellée",
-      "silver": "Pomme d'argent"
+      "silver": "Pomme d'argent",
+      "submit": "Sceller"
     }
   }
 }

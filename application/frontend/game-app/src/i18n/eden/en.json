@@ -57,9 +57,9 @@
       "title": "The gains"
     },
     "missed": {
-      "reveal": "An apple picked and not revealed within 15 seconds, or revealed otherwise than sealed, loses 1,000 million, and does not count: as much as a lone red apple, so withholding never saves a traitor who read the others.",
       "title": "Missed apples",
-      "vote": "A player still in who has not picked an apple when the time of the vote is over loses 100 million, and its apple does not count. The vote waits for every player still in, a player away included."
+      "unsealed": "A player still in who has not sealed an apple when the time of the vote is over loses 100 million, and its apple does not count. The vote waits for every player still in, a player away included.",
+      "withheld": "An apple sealed and not revealed within 15 seconds, or revealed otherwise than sealed, loses 1,000 million, and does not count: as much as a lone red apple, so withholding never saves a traitor who read the others."
     },
     "paradise": {
       "end": "The game is over after 13 rounds, or as soon as fewer than 2 players are still in paradise.",
@@ -90,6 +90,10 @@
       "rematch": "Play again",
       "start": "Start the game"
     },
+    "apple": "{apple, select, gold {Gold} silver {Silver} other {Red}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
+    },
     "game": "Game {number}:",
     "history": "Moves of the game",
     "info": {
@@ -117,6 +121,7 @@
     "pastGames": "Games played",
     "pastNoWinner": "No winner",
     "result": {
+      "everyone": "Every player wins",
       "in": "In paradise",
       "noWinner": "No winner: every player lost paradise",
       "out": "Out at round {round}",
@@ -124,13 +129,16 @@
       "winner": "Winner",
       "winners": "{count, plural, one {Winner: {names}} other {Winners: {names}}}"
     },
+    "rounds": {
+      "caption": "Apples of each round"
+    },
     "seat": {
       "absent": "Late",
-      "apple": "{apple, select, gold {Gold} silver {Silver} other {Red}}",
       "balance": "Balance: {sign, select, plus {+{amount, plural, one {# million} other {# million}}} minus {−{amount, plural, one {# million} other {# million}}} other {0 million}}",
       "free": "Free seat",
       "gain": "{sign, select, plus {+{amount, plural, one {# million} other {# million}}} minus {−{amount, plural, one {# million} other {# million}}} other {0 million}}",
       "leave": "Leave",
+      "margin": "{amount, plural, one {# million} other {# million}} before the loss of paradise",
       "out": "Out",
       "release": "Free the seat",
       "sealed": "Sealed",
@@ -154,19 +162,23 @@
       "drawing": "The game starts: waiting for {names}.",
       "hurry": "Hurry: your time runs out!",
       "over": "The game is over.",
+      "pick": "Pick your apple, gold, silver or red, then seal it.",
       "revealing": "The apples are revealed…",
       "sealed": "Your apple is sealed: waiting for {names}.",
       "seats": "{count, plural, one {# player seated} other {# players seated}}: the game starts with {min} at least.",
       "start": "Pick the time to vote and the starting money, then start the game.",
-      "vote": "Pick your apple, sealed: gold, silver or red.",
       "voting": "Waiting for the apples of {names}.",
       "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
+    },
+    "tree": {
+      "sealed": "Sealed apples: {count}/{voters}"
     },
     "vote": {
       "gold": "Gold apple",
       "red": "Red apple",
       "sealed": "Your apple, {apple, select, gold {gold} silver {silver} other {red}}, is sealed",
-      "silver": "Silver apple"
+      "silver": "Silver apple",
+      "submit": "Seal"
     }
   }
 }

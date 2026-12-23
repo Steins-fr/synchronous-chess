@@ -57,9 +57,9 @@
       "title": "Die Gewinne"
     },
     "missed": {
-      "reveal": "Ein gewählter Apfel, der nicht innerhalb von 15 Sekunden aufgedeckt oder anders als versiegelt aufgedeckt wird, verliert 1.000 Millionen und zählt nicht: so viel wie ein einzelner roter Apfel, sodass Zurückhalten nie einen Verräter rettet, der die anderen gesehen hat.",
       "title": "Verpasste Äpfel",
-      "vote": "Ein Spieler, der noch im Spiel ist und bei Ablauf der Abstimmung keinen Apfel gewählt hat, verliert 100 Millionen, und sein Apfel zählt nicht. Die Abstimmung wartet auf alle Spieler im Spiel, auch auf einen abwesenden."
+      "unsealed": "Ein Spieler, der noch im Spiel ist und bei Ablauf der Abstimmung keinen Apfel versiegelt hat, verliert 100 Millionen, und sein Apfel zählt nicht. Die Abstimmung wartet auf alle Spieler im Spiel, auch auf einen abwesenden.",
+      "withheld": "Ein versiegelter Apfel, der nicht innerhalb von 15 Sekunden aufgedeckt oder anders als versiegelt aufgedeckt wird, verliert 1.000 Millionen und zählt nicht: so viel wie ein einzelner roter Apfel, sodass Zurückhalten nie einen Verräter rettet, der die anderen gesehen hat."
     },
     "paradise": {
       "end": "Das Spiel endet nach 13 Durchgängen oder sobald weniger als 2 Spieler im Paradies sind.",
@@ -90,6 +90,10 @@
       "rematch": "Nochmal spielen",
       "start": "Spiel starten"
     },
+    "apple": "{apple, select, gold {Gold} silver {Silber} other {Rot}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
+    },
     "game": "Spiel {number}:",
     "history": "Züge des Spiels",
     "info": {
@@ -117,6 +121,7 @@
     "pastGames": "Gespielte Spiele",
     "pastNoWinner": "Kein Gewinner",
     "result": {
+      "everyone": "Alle Spieler gewinnen",
       "in": "Im Paradies",
       "noWinner": "Kein Sieger: Alle Spieler haben das Paradies verloren",
       "out": "Verbannt in Durchgang {round}",
@@ -124,13 +129,16 @@
       "winner": "Gewinner",
       "winners": "{count, plural, one {Gewinner: {names}} other {Gewinner: {names}}}"
     },
+    "rounds": {
+      "caption": "Äpfel jedes Durchgangs"
+    },
     "seat": {
       "absent": "Verspätet",
-      "apple": "{apple, select, gold {Gold} silver {Silber} other {Rot}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, one {# Million} other {# Millionen}}} minus {−{amount, plural, one {# Million} other {# Millionen}}} other {0 Millionen}}",
       "free": "Freier Platz",
       "gain": "{sign, select, plus {+{amount, plural, one {# Million} other {# Millionen}}} minus {−{amount, plural, one {# Million} other {# Millionen}}} other {0 Millionen}}",
       "leave": "Platz verlassen",
+      "margin": "{amount, plural, one {# Million} other {# Millionen}} bis zum Verlust des Paradieses",
       "out": "Verbannt",
       "release": "Platz freigeben",
       "sealed": "Verdeckt",
@@ -154,19 +162,23 @@
       "drawing": "Das Spiel beginnt: Warten auf {names}.",
       "hurry": "Beeil dich: Deine Zeit läuft ab!",
       "over": "Das Spiel ist vorbei.",
+      "pick": "Wähle deinen Apfel, golden, silbern oder rot, und versiegle ihn.",
       "revealing": "Die Äpfel werden aufgedeckt…",
       "sealed": "Dein Apfel ist versiegelt: Warten auf {names}.",
       "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Das Spiel startet mit mindestens {min}.",
       "start": "Wähle die Abstimmungszeit und das Startgeld, dann starte das Spiel.",
-      "vote": "Wähle deinen Apfel, versiegelt: golden, silbern oder rot.",
       "voting": "Warten auf die Äpfel von {names}.",
       "waitingStart": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Warte, bis einer von ihnen startet."
+    },
+    "tree": {
+      "sealed": "Versiegelte Äpfel: {count}/{voters}"
     },
     "vote": {
       "gold": "Goldener Apfel",
       "red": "Roter Apfel",
       "sealed": "Dein Apfel, {apple, select, gold {golden} silver {silbern} other {rot}}, ist versiegelt",
-      "silver": "Silberner Apfel"
+      "silver": "Silberner Apfel",
+      "submit": "Versiegeln"
     }
   }
 }

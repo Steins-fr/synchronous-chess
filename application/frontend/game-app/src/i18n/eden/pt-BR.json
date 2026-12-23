@@ -57,9 +57,9 @@
       "title": "Os ganhos"
     },
     "missed": {
-      "reveal": "Uma maçã escolhida e não revelada em 15 segundos, ou revelada diferente da selada, perde 1.000 milhões e não conta: tanto quanto uma maçã vermelha sozinha, então retê-la nunca salva um traidor que leu as outras.",
       "title": "Maçãs perdidas",
-      "vote": "Um jogador ainda em jogo que não escolheu uma maçã quando o tempo da votação acaba perde 100 milhões, e a maçã dele não conta. A votação espera todos os jogadores em jogo, inclusive um ausente."
+      "unsealed": "Um jogador ainda em jogo que não selou uma maçã quando o tempo da votação acaba perde 100 milhões, e a maçã dele não conta. A votação espera todos os jogadores em jogo, inclusive um ausente.",
+      "withheld": "Uma maçã selada e não revelada em 15 segundos, ou revelada diferente da selada, perde 1.000 milhões e não conta: tanto quanto uma maçã vermelha sozinha, então retê-la nunca salva um traidor que leu as outras."
     },
     "paradise": {
       "end": "A partida termina depois de 13 rodadas, ou assim que restam menos de 2 jogadores no paraíso.",
@@ -90,6 +90,10 @@
       "rematch": "Jogar de novo",
       "start": "Iniciar a partida"
     },
+    "apple": "{apple, select, gold {Ouro} silver {Prata} other {Vermelha}}",
+    "basket": {
+      "gain": "{sign, select, plus {+{amount, number}} minus {−{amount, number}} other {0}}"
+    },
     "game": "Partida {number}:",
     "history": "Jogadas da partida",
     "info": {
@@ -117,6 +121,7 @@
     "pastGames": "Partidas jogadas",
     "pastNoWinner": "Nenhum vencedor",
     "result": {
+      "everyone": "Todos os jogadores vencem",
       "in": "No paraíso",
       "noWinner": "Nenhum vencedor: todos os jogadores perderam o paraíso",
       "out": "Expulso na rodada {round}",
@@ -124,13 +129,16 @@
       "winner": "Vencedor",
       "winners": "{count, plural, one {Vencedor: {names}} other {Vencedores: {names}}}"
     },
+    "rounds": {
+      "caption": "Maçãs de cada rodada"
+    },
     "seat": {
       "absent": "Atrasado",
-      "apple": "{apple, select, gold {Ouro} silver {Prata} other {Vermelha}}",
       "balance": "Saldo: {sign, select, plus {+{amount, plural, one {# milhão} other {# milhões}}} minus {−{amount, plural, one {# milhão} other {# milhões}}} other {0 milhão}}",
       "free": "Lugar livre",
       "gain": "{sign, select, plus {+{amount, plural, one {# milhão} other {# milhões}}} minus {−{amount, plural, one {# milhão} other {# milhões}}} other {0 milhão}}",
       "leave": "Deixar o lugar",
+      "margin": "{amount, plural, one {# milhão} other {# milhões}} antes da perda do paraíso",
       "out": "Expulso",
       "release": "Liberar o lugar",
       "sealed": "Lacrado",
@@ -154,19 +162,23 @@
       "drawing": "A partida começa: aguardando {names}.",
       "hurry": "Rápido: seu tempo está acabando!",
       "over": "A partida terminou.",
+      "pick": "Escolha sua maçã, de ouro, de prata ou vermelha, e sele-a.",
       "revealing": "As maçãs são reveladas…",
       "sealed": "Sua maçã está selada: aguardando {names}.",
       "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com pelo menos {min}.",
       "start": "Escolha a duração da votação e o dinheiro inicial, depois inicie a partida.",
-      "vote": "Escolha sua maçã, selada: de ouro, de prata ou vermelha.",
       "voting": "Aguardando as maçãs de {names}.",
       "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: aguardando que um deles inicie."
+    },
+    "tree": {
+      "sealed": "Maçãs seladas: {count}/{voters}"
     },
     "vote": {
       "gold": "Maçã de ouro",
       "red": "Maçã vermelha",
       "sealed": "Sua maçã, {apple, select, gold {de ouro} silver {de prata} other {vermelha}}, está selada",
-      "silver": "Maçã de prata"
+      "silver": "Maçã de prata",
+      "submit": "Selar"
     }
   }
 }
