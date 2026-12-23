@@ -1,0 +1,20 @@
+.paper {
+    fill: var(--app-card-face);
+    stroke: var(--app-card-edge);
+    stroke-width: 1;
+
+    &.gold {
+        fill: var(--app-gold-light);
+    }
+}
+
+// The bid comes out of its envelope
+.slip {
+    animation: slip-out var(--app-motion-fast) ease-out;
+}
+
+@keyframes slip-out {
+    from {
+        transform: translateY(1.5rem);
+    }
+}

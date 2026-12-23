@@ -71,6 +71,9 @@
       "keep": "Tieni le carte",
       "submit": "Scarta {count, plural, one {# carta} other {# carte}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Sigillato} none {Nessuna offerta} bid {Offerta: {count, plural, one {# moneta} other {# monete}}} void {Offerta non contata} other {Non ancora sigillato}}"
+    },
     "game": "Partita {number}:",
     "hand": {
       "none": "Non hai nessuna carta: comprane 5 dagli scarti degli altri per formare una mano, altrimenti finirai come maiale.",

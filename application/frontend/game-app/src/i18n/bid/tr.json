@@ -71,6 +71,9 @@
       "keep": "Kartlarımı koru",
       "submit": "{count, plural, one {# kart at} other {# kart at}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Kapalı} none {Teklif yok} bid {Teklif: {count, plural, one {# jeton} other {# jeton}}} void {Teklif sayılmadı} other {Henüz kapatılmadı}}"
+    },
     "game": "Oyun {number}:",
     "hand": {
       "none": "Hiç kartınız yok: el oluşturmak için diğerlerinin attığı kartlardan 5 tane satın alın, yoksa domuz olarak bitirirsiniz.",

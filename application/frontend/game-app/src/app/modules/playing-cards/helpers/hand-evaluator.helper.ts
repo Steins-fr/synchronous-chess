@@ -33,6 +33,7 @@ export interface HandValue {
 export const HAND_SIZE: number = 5;
 
 const RANKS: ReadonlyArray<CardRank> = Object.values(CardRank);
+const SUITS: ReadonlyArray<CardSuit> = Object.values(CardSuit);
 const CATEGORIES: ReadonlyArray<HandCategory> = Object.values(HandCategory);
 /** The value of the lowest rank, the two */
 const LOWEST: number = 2;
@@ -140,10 +141,14 @@ export interface BestHand {
 
 type Cards = ReadonlyArray<Readonly<SuitedCard>>;
 
+/** The order of the cards shown sorted: the highest rank first, a rank by suit */
+export const compareCards = (one: Readonly<SuitedCard>, other: Readonly<SuitedCard>): number =>
+    rankValue(other.rank) - rankValue(one.rank) || SUITS.indexOf(one.suit) - SUITS.indexOf(other.suit);
+
 /** The cards of each value, the highest value first */
 function byValue(cards: Cards): Map<number, Readonly<SuitedCard>[]> {
     const values = new Map<number, Readonly<SuitedCard>[]>();
-    [...cards].sort((one: Readonly<SuitedCard>, other: Readonly<SuitedCard>) => rankValue(other.rank) - rankValue(one.rank))
+    [...cards].sort(compareCards)
         .forEach((card: Readonly<SuitedCard>) => values.set(rankValue(card.rank), [...values.get(rankValue(card.rank)) ?? [], card]));
     return values;
 }

@@ -71,6 +71,9 @@
       "keep": "Manter as cartas",
       "submit": "{count, plural, one {Descartar # carta} other {Descartar # cartas}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Fechado} none {Sem licitação} bid {Licitação: {count, plural, one {# moeda} other {# moedas}}} void {Licitação não contada} other {Ainda por fechar}}"
+    },
     "game": "Partida {number}:",
     "hand": {
       "none": "Não tem nenhuma carta: compre 5 dos descartes dos outros para formar uma mão, caso contrário termina como porco.",

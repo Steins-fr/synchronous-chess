@@ -71,6 +71,9 @@
       "keep": "Manter minhas cartas",
       "submit": "{count, plural, one {Descartar # carta} other {Descartar # cartas}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Lacrado} none {Sem lance} bid {Lance: {count, plural, one {# moeda} other {# moedas}}} void {Lance não contado} other {Ainda não lacrado}}"
+    },
     "game": "Partida {number}:",
     "hand": {
       "none": "Você não tem nenhuma carta: compre 5 dos descartes dos outros para formar uma mão, senão terminará como porco.",

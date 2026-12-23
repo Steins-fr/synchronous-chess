@@ -1,0 +1,17 @@
+.pile {
+    position: relative;
+    width: 1.125rem;
+    height: 100%;
+}
+
+// A gold coin seen from above, lying on the others: its face, and its edge below it
+.coin {
+    position: absolute;
+    bottom: calc(var(--level) * 0.2rem);
+    width: 100%;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 1px solid var(--app-gold-front);
+    background: radial-gradient(closest-side, var(--app-gold-light), var(--app-gold) 60%, var(--app-gold-side));
+    box-shadow: 0 0.15rem 0 var(--app-gold-front);
+}

@@ -71,6 +71,9 @@
       "keep": "Keep my cards",
       "submit": "Discard {count, plural, one {# card} other {# cards}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Sealed} none {No bid} bid {Bid: {count, plural, one {# coin} other {# coins}}} void {Bid not counted} other {Not sealed yet}}"
+    },
     "game": "Game {number}:",
     "hand": {
       "none": "You hold no card: buy 5 from the discards of the others to make a hand, else you end as a pig.",

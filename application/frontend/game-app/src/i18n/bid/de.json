@@ -71,6 +71,9 @@
       "keep": "Karten behalten",
       "submit": "{count, plural, one {# Karte abwerfen} other {# Karten abwerfen}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Verdeckt} none {Kein Gebot} bid {Gebot: {count, plural, one {# Münze} other {# Münzen}}} void {Gebot nicht gezählt} other {Noch nicht verdeckt abgegeben}}"
+    },
     "game": "Spiel {number}:",
     "hand": {
       "none": "Du hast keine Karte: Kaufe 5 aus den abgeworfenen Karten der anderen, um eine Hand zu bilden, sonst endest du als Schwein.",
