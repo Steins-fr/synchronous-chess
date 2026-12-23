@@ -84,11 +84,11 @@
                     </p>
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <app-stake-field [field]="packForm.amount" [label]="t('pack.label')" [step]="10" />
-                        <span class="flex gap-1" role="group" [attr.aria-label]="t('pack.label')">
+                        <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('pack.label')">
                             @for (amount of quickAmounts; track amount) {
                             <button class="quick-amount" type="button" [disabled]="amount > trunkMax()" (click)="pick(packForm.amount, amount)">{{ amount }}</button>
                             }
-                        </span>
+                        </fieldset>
                     </div>
                     <button class="action-pulse" mat-flat-button type="submit">{{ t('pack.submit') }}</button>
                 </form>
@@ -114,11 +114,11 @@
                     @if (variant() === variants.CLASSIC) {
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <app-stake-field [field]="doubtForm.amount" [label]="t('doubt.label')" [step]="10" />
-                        <span class="flex gap-1" role="group" [attr.aria-label]="t('doubt.label')">
+                        <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('doubt.label')">
                             @for (amount of quickAmounts; track amount) {
                             <button class="quick-amount" type="button" [disabled]="amount > trunkMax()" (click)="pick(doubtForm.amount, amount)">{{ amount }}</button>
                             }
-                        </span>
+                        </fieldset>
                     </div>
                     }
                     <div class="grid w-full grid-cols-2 gap-3">
