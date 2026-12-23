@@ -1,7 +1,17 @@
+import { Component, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { middle } from '../../helpers/table-point.helper';
 import { ChipFlightsComponent } from './chip-flights.component';
+
+@Component({
+    selector: 'app-bank-stub',
+    template: '<app-chip-flights><ng-template #money let-amount><b>{{ amount }} notes</b></ng-template></app-chip-flights>',
+    imports: [ChipFlightsComponent],
+})
+class BankStubComponent {
+    public readonly flights = viewChild.required(ChipFlightsComponent);
+}
 
 describe('ChipFlightsComponent', () => {
     let fixture: ComponentFixture<ChipFlightsComponent>;
@@ -57,6 +67,20 @@ describe('ChipFlightsComponent', () => {
 
         // Then
         expect(flights()).toEqual([]);
+    });
+
+    test('should fly the money of its table rather than chips', async () => {
+        // Given
+        const bank: ComponentFixture<BankStubComponent> = TestBed.createComponent(BankStubComponent);
+        await bank.whenStable();
+
+        // When
+        bank.componentInstance.flights().launch([{ amount: 40, from: { x: 0, y: 0 }, to: { x: 1, y: 1 } }]);
+        await bank.whenStable();
+
+        // Then
+        expect(bank.nativeElement.querySelector('.chip-flight').textContent.trim()).toEqual('40 notes');
+        expect(bank.nativeElement.querySelector('app-chip-stack')).toBeNull();
     });
 
     test('should find the middle of a box of the table, from its top left corner', () => {
