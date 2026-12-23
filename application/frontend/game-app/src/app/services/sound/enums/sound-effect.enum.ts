@@ -24,6 +24,8 @@ export enum SoundEffect {
     ROULETTE_SHOT = 'roulette-shot',
     // The ball of the fixed roulette revealed, bouncing in its pocket
     FIXED_BALL_DROP = 'fixed-ball-drop',
+    // The hammer of the auctioneer of the bid poker, a lot sold
+    AUCTION_HAMMER = 'auction-hammer',
     // A participant taking a seat, at every game
     SEAT_TAKEN = 'seat-taken',
     // Chips moving on a table: a bet, a pass, a pot, the chips of the table taken

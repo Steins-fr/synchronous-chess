@@ -59,7 +59,7 @@ The code lives in `application/frontend/game-app/src/app/modules/fixed-roulette`
 | `eventText`, `resultText` | `helpers/fixed-texts.helper.ts` | The lines of the history: a game over, the result of a match |
 | `betTransfers`, `settlementTransfers`, `voidTransfers` | `helpers/chip-transfers.helper.ts` | The chips a bet, a settlement or a game void moves, from a place of the table to another one |
 | `tableSounds` | `helpers/table-sound.helper.ts` | The sounds of a change of the table |
-| `ChoiceFieldComponent`, `NumberFieldComponent`, `FormErrorComponent` | `modules/form` | The time of the bets and the pocket of the ball, picked as toggle buttons; the chips on each pocket; the error of the bets as a whole, under their fields |
+| `ChoiceFieldComponent`, `StakeFieldComponent`, `FormErrorComponent` | `modules/form` | The time of the bets and the pocket of the ball, picked as toggle buttons; the chips on each pocket; the error of the bets as a whole, under their fields |
 | `ChipFlightsComponent` | `modules/game-table/components/chip-flights` | The chips moved flying from a stack to a pocket, from a pocket to a stack or to the bank |
 
 ## Rules

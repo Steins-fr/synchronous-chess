@@ -65,6 +65,8 @@ export const SOUND_RECIPES: Readonly<Record<SynthesizedSoundEffect, ReadonlyArra
         [1.08, 0.12], [1.32, 0.14], [1.5, 0.16], [1.64, 0.18], [1.75, 0.2], [1.84, 0.22],
         [1.95, 0.55], [2.3, 0.3], [2.45, 0.14],
     ].flatMap(([at, gain]: ReadonlyArray<number>) => tap(at, gain)),
+    // The hammer struck twice on its block
+    [SoundEffect.AUCTION_HAMMER]: [...knock(190, 0.7), ...delayed(0.17, knock(160, 0.9))],
     // A soft pop, rising
     [SoundEffect.SEAT_TAKEN]: [
         tone({ wave: 'sine', frequency: 440, to: 660, duration: 0.12, gain: 0.3, attack: 0.005 }),

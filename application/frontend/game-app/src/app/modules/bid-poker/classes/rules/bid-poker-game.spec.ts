@@ -1,6 +1,6 @@
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { BID_POKER_RULES, BidPokerRules } from './bid-poker-rules';
-import { BidEventKind, BidPokerGame, BidPokerPhase, MissedReason } from './bid-poker-game';
+import { BidEventKind, BidPokerGame, BidPokerPhase, ClosedLot, MissedReason } from './bid-poker-game';
 import { describe, expect, test } from 'vitest';
 
 /** One change session: the specs play a game to its end quickly */
@@ -372,6 +372,54 @@ describe('BidPokerGame', () => {
         // Then
         expect([bidPoker.session(), bidPoker.phase()]).toEqual([3, BidPokerPhase.DISCARDING]);
         expect(bidPoker.events().filter(({ kind }) => kind === BidEventKind.NO_DISCARD)).toHaveLength(2);
+    });
+
+    test('should keep the table as it was before each lot closed, then after it', () => {
+        // Given
+        const bidPoker: BidPokerGame = game();
+
+        // When the bid of the fourth player does not match its commitment
+        [2, 0, 1, 3].forEach((player: number) => bidPoker.commitBid(player));
+        bidPoker.refuse(3);
+        [12, 0, 30].forEach((amount: number, player: number) => bidPoker.revealBid(player, amount));
+
+        // Then
+        const [sold]: ReadonlyArray<Readonly<ClosedLot>> = bidPoker.closed();
+        expect(bidPoker.closed()).toHaveLength(1);
+        expect(bidPoker.events()).toContain(sold.event);
+        expect(sold.bids).toEqual([{ player: 2, amount: 30 }, { player: 0, amount: 12 }, { player: 1, amount: 0 }]);
+        expect(sold.before).toMatchObject({ session: 0, lotIndex: 0, committed: [2, 0, 1, 3], coins: [300, 300, 300, 300], bank: 0, holdings: [[], [], [], []] });
+        expect(sold.after).toMatchObject({ session: 0, lotIndex: 0, committed: [2, 0, 1, 3], coins: [300, 300, 270, 300], bank: 30, holdings: [[], [], CATALOGUE[0], []] });
+
+        // When nobody bids on the next lot
+        auction(bidPoker, [0, 0, 0, 0]);
+
+        // Then
+        expect(bidPoker.closed()).toHaveLength(2);
+        expect(bidPoker.closed()[1]).toMatchObject({ event: { kind: BidEventKind.UNSOLD, lot: 1 }, bids: [0, 1, 2, 3].map((player: number) => ({ player, amount: 0 })) });
+        expect(bidPoker.closed()[1].after.holdings).toEqual(bidPoker.closed()[1].before.holdings);
+    });
+
+    test('should keep the lots of a session once its last lot closed it, and the bank before the debts of the end', () => {
+        // Given
+        const bidPoker: BidPokerGame = dealt();
+
+        // Then the next session cleared the lots
+        expect([bidPoker.session(), bidPoker.lots().length]).toEqual([1, 0]);
+        const dealing: Readonly<ClosedLot> = bidPoker.closed()[2];
+        expect([dealing.after.session, dealing.after.lots.length, dealing.after.lotIndex, dealing.after.bank]).toEqual([0, 3, 2, 30]);
+
+        // When the last lot of the game goes back to its seller
+        discard(bidPoker, [[0], [], [], []]);
+        auction(bidPoker, [undefined, 0, 0, 0]);
+
+        // Then the bank gets the debts at the end only
+        const last: Readonly<ClosedLot> = bidPoker.closed()[3];
+        expect(bidPoker.phase()).toEqual(BidPokerPhase.OVER);
+        expect([last.after.session, last.after.lots.length, last.after.bank]).toEqual([1, 1, 30]);
+        expect(last.before.holdings[0]).toEqual([1, 2, 3, 4]);
+        expect(last.after.holdings[0]).toEqual([1, 2, 3, 4, 0]);
+        expect(bidPoker.bank()).toBeGreaterThan(30);
     });
 
     test('should wait for every player again once every one it would wait for is absent', () => {

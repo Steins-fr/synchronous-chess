@@ -1,7 +1,7 @@
 import { translated } from '@testing/translatable-text.helper';
 import { describe, expect, test } from 'vitest';
-import { BidEvent, BidEventKind, BidPokerPhase, MissedReason } from '../classes/rules/bid-poker-game';
-import { eventText } from './bid-texts.helper';
+import { BidEvent, BidEventKind, BidPokerPhase, LotEvent, MissedReason } from '../classes/rules/bid-poker-game';
+import { eventText, lastLotText } from './bid-texts.helper';
 
 const NAMES: ReadonlyArray<string> = ['alice', 'bob', 'carol', 'dave'];
 
@@ -41,5 +41,17 @@ describe('eventText', () => {
         },
     ])('should tell $line', ({ event, line }) => {
         expect(translated(eventText(event, NAMES))).toEqual(line);
+    });
+});
+
+describe('lastLotText', () => {
+    const sold: LotEvent = { kind: BidEventKind.SOLD, session: 0, lot: 0, winner: 1, price: 30, tied: [], bids: [{ player: 1, amount: 30 }, { player: 0, amount: 1 }] };
+
+    test.each<{ event: LotEvent; line: string }>([
+        { event: sold, line: 'Lot A: bob wins for 30 coins' },
+        { event: { ...sold, tied: [0, 3] }, line: 'Lot A: bob wins for 30 coins, the first of 3 equal bids' },
+        { event: { kind: BidEventKind.UNSOLD, session: 0, lot: 2, seller: null }, line: 'Lot C: no bid, out of the game' },
+    ])('should tell $line', ({ event, line }) => {
+        expect(translated(lastLotText(event, NAMES))).toEqual(line);
     });
 });

@@ -34,7 +34,7 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 | `BID_POKER_RULES` | `classes/rules/bid-poker-rules.ts` | The rules of the manga: the seats, the coins, the lots, the sessions, the fines and prizes, the times |
 | `drawCatalogue` | `classes/rules/catalogue.ts` | The lots of the dealing session, cut from the deck shuffled by the seed of the draw |
 | `settle` | `classes/rules/standings.ts` | The end of the game: the best hand of each player, the pigs, the places, the prizes, the fines |
-| `BidPokerGame` | `classes/rules/bid-poker-game.ts` | The game in signals: the phases, the auctions, the discards, the coins, the bank, the cards held, the events |
+| `BidPokerGame` | `classes/rules/bid-poker-game.ts` | The game in signals: the phases, the auctions, the discards, the coins, the bank, the cards held, the events, each lot closed with the table before and after it |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A game of the room (`PlayedBidGame` of `bid-poker-session.ts`), without a setup: its players, the id of its secrets, the draw of its deck, then the game |
 | `BidPokerSession` | `classes/game-sessions/bid-poker-session.ts` | The games of the room, built on `CommitRevealSession`: the catalogue drawn, the bids and the discards committed then revealed |
 | `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
@@ -43,8 +43,15 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the values of the local player kept across the reloads of the page |
 | `bestHand`, `compareHands` | `modules/playing-cards/helpers/hand-evaluator.helper.ts` | The best 5 cards of a player, and their ranking |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
-| `BidTableComponent` | `components/bid-table` | Shows the session, turns the clicks into seats, bids and discards, runs the clock of each phase |
-| `BidSeatComponent`, `BidLotComponent` | `components/bid-seat`, `components/bid-lot` | A seat with the cards and the coins of its player; a lot of the catalogue with what became of it |
+| `BidTableComponent` | `components/bid-table` | Shows the session, turns the clicks into seats, bids and discards, runs the clock of each phase, holds the table while a lot is revealed |
+| `BidSeatComponent`, `BidLotComponent` | `components/bid-seat`, `components/bid-lot` | A seat with the cards, their best hand and the coins of its player; a lot of the catalogue with what became of it |
+| `BidEnvelopeComponent`, `CoinStackComponent` | `components/bid-envelope`, `components/coin-stack` | The envelope of a player: missing, sealed, open on its bid, or not counted; the gold coins, decorative |
+| `auctionReveal`, `AUCTION_REVEAL` | `helpers/auction-reveal.ts` | The game as the table shows it while a lot is revealed: the envelopes opened, the hammer, the table before then after the lot; its times |
+| `handHelp` | `helpers/hand-help.ts` | What cards make: their best hand, or the cards missing for one |
+| `eventText`, `lastLotText` | `helpers/bid-texts.helper.ts` | The lines of the history; the lot closed last, in short |
+| `tableSounds` | `helpers/table-sound.helper.ts` | The sounds of a change of the table |
+| `CardTilesComponent` | `modules/playing-cards/components/card-tiles` | Cards as small tiles, their rank and their suit, the best hand outlined |
+| `StakeFieldComponent` | `modules/form/stake-field` | The bid typed |
 
 ## Rules
 
@@ -120,15 +127,40 @@ player it waits for acted.
 
 The table has 8 seats (`TableSeats`). A participant takes a free seat with `Sit here`, leaves it with `Leave`, while the
 seats are open: before the game starts, and once it is over. Another seated player, or the host, frees the seat of a
-player away (`Free the seat`, `BP_unseat`). The table shows every seat, the one of the local player at the bottom, a
-spectator seeing it from the first free seat.
+player away (`Free the seat`, `BP_unseat`). The table shows every seat while they are open, the ones taken only during a
+game, the one of the local player at the bottom, a spectator seeing it from the first free seat.
 
 ## An auction
 
-The status tells the lot and the players the phase waits for. A bidder types its bid and clicks `Bid`, or `No bid`; its
-page seals it, its seat shows `Sealed` to every page, never the amount. Once every bidder committed, the pages reveal the
+The status tells the lot and the players the phase waits for. A bidder types its bid, or raises it by `+1`, `+5`, `+10` or
+`All` its coins, and clicks `Bid`, or `No bid`; its page seals it, its seat shows `Sealed` to every page, never the amount. Once every bidder committed, the pages reveal the
 bids, the lot goes to its winner, the catalogue tells it (`To bob for 12 coins`, `Unsold: out of the game`), and the
 history of the room tells the bids revealed.
+
+The session sells the lot at once, and may go on to the next session, or to the end of the game, with it; each page then
+**holds its table** while it reveals the lot, a matter of display only:
+
+| Time, for n bids | What shows |
+|---|---|
+| 0 to 0.5 s | The envelopes, all sealed |
+| then 0.3 s each | The envelopes open: the ones without a bid or not counted together, then the bids from the lowest |
+| with the last one | The hammer: the lot stamped `Sold`, its coins flying to the bank or to its seller, its cards to its winner; the coins, the cards, the catalogue, the last lot and the history tell it |
+| 1.3 s more | The lot sold is read, then the next one, the discards or the end of the game shows |
+
+A lone bid holds the table 1.8 seconds, 2.1 with players not bidding, 4 bids 2.7 seconds, 8 bids 3.9 seconds.
+
+- Equal highest bids: the first one made, the winner, opens last, and the last lot tells it (`Lot A: alice wins for 10
+  coins, the first of 2 equal bids`).
+- A lot unsold opens every envelope at once, stamped `Unsold`, for 1 second.
+- Until the hammer, nothing tells the outcome: neither the seats, the bank, the history, the sounds, nor the session.
+  `ClosedLot` keeps the table before and after each lot: the last lot of a session clears the lots, the last one of the
+  game collects the debts.
+- The forms, the clock, the status, the seats to take and the end of the game wait for the lot to be read. The clocks are
+  not paused: the reveal takes 3.9 seconds at most of the 30 of the next lot.
+- A page asking for no motion shows the bids and the lot sold at once, the time to read them kept. A hidden page holds
+  nothing, one hidden meanwhile lets go; a page catching up with the history of the room reveals nothing of it. Several
+  lots closed at once, the last one is revealed.
+- The discards revealed hold nothing: their lots show at once.
 
 ## A change session
 
@@ -138,13 +170,15 @@ the coins going to its seller. A session without any discard goes on to the next
 
 A player without a card discards nothing: the session does not wait for it, its status tells it so (`You hold no card,
 nothing to discard: waiting for the discards of alice.`), and its seat shows `No card` to every page. A player lacking
-cards for a hand reads what it may still do below the actions (`#hand-note`), from the first change session to the end:
+cards for a hand reads what it may still do under its cards (`#hand-note`), from the first change session to the end:
 buy the discards of the others, else end as a pig (`You hold no card: buy 5 …`, `3 cards are missing for a hand: …`).
 
 ## End of the game
 
-After the 5th change session, every page settles the game: the standings below the lot (place or `Pig`, the kind of
-hand, the coins at the end), the place of each player on its seat, its best 5 cards outlined.
+After the 5th change session, every page settles the game: the place of the local player on the cloth (`#result`: green with a
+prize, red for a pig, neutral else), a spectator reading who won; the standings under the cloth (place or `Pig`, the kind of
+hand and its 5 cards, the coins at the end), the place of each player on its seat. The best 5
+cards of a player holding more are outlined on its seat, on the cloth for the local player.
 
 ## A new game
 
@@ -193,14 +227,25 @@ same part again. Without session storage, a value sealed is lost: its player wit
 
 ## Interface
 
-- The status line (`<output>`, the `status` role) and the clock of the phase above the cloth; the lot auctioned on the
-  cloth (`#auction`), then the standings once the game is over; the actions of the local player below it (`#actions`),
-  with what a player lacking cards for a hand may still do (`#hand-note`);
-  the catalogue of the session (`#catalogue`); the seats (`#seat-0` to `#seat-7`), the one of the local player at the
-  bottom, full width, its cards larger.
-- The status, the cloth, the actions and the catalogue keep their tallest height (`SteadyHeightDirective`), and a lot
-  keeps the line of its outcome: the page does not jump.
-- The sounds: a seat taken, the deck shuffled into the catalogue, the coins of a lot sold, the cards of a lot
+- The session (`#session`) and the coins of the bank (`#bank`); the status line (`<output>`, the `status` role) with the
+  clock of the phase as a ring (`#bid-clock`), the only one of the table; the lots of the session at a glance (`#lots`,
+  decorative: their letters, with their buyer and price on a wide table).
+- The cloth (`#cloth`), once the game started: the lot auctioned (`#auction`), or the change session, or the result of the
+  local player (`#result`); the envelopes of the players who may bid, or discard (`#bids`); the actions of the local
+  player (`#actions`); its cards (`#my-hand`), the ones to discard picked there; the lot closed last (`#last-lot`, read
+  aloud with the hammer). A spectator has neither actions nor cards.
+- The help to bid, for the local player: the best hand of its cards (`Your hand: One pair`, or `3 cards missing`), and the
+  one they would make with the lot (`#with-lot`, `With this lot: Full house`, marked when better), until the hammer. The
+  seat of each other player tells its best hand too. No advice on the price.
+- Under the cloth, the standings of the game over (`#standings`), the catalogue of the session (`#catalogue`) and the seats
+  (`#seat-0` to `#seat-7`), the one of the local player at the bottom, full width, without its cards. The seats left free
+  show before the game and once it is over only.
+- The cards of the lots and of the other players are tiles, the cards on the cloth full ones: a page of 10 lots and 8 seats
+  stays short.
+- The status, the cloth, the actions and the catalogue keep their tallest height (`SteadyHeightDirective`), each part of
+  the cloth its place, and a lot the line of its outcome: the page does not jump.
+- The layout follows the width of the table (container queries), not of the window: the chat open beside it narrows it.
+- The sounds: a seat taken, the deck shuffled into the catalogue, the envelopes opened, the hammer then the coins of a lot sold, the cards of a lot
   discarded, and the end of the game (won, lost as a pig, or ended without a prize). A page reloaded hears the changes
   from its first live message only.
 
@@ -227,8 +272,9 @@ same part again. Without session storage, a value sealed is lost: its player wit
   the bidding closes naming its lot, the draw timing out), a reload keeping a sealed bid, the seals leaving the tab
   (revealed, refused, withheld, refused by the chain, the game over, a new game), a new game.
 - The table: `bid-table.component.spec.ts`, the clock on fake timers (`setInterval` and `performance` only), a player
-  without a card or lacking cards for a hand; the seat, the lot, the texts of the history and the sounds have their own
-  specs.
+  without a card or lacking cards for a hand, each step of a lot revealed (its timer run by the specs), a page hidden or
+  without motion; the seat, the lot, the envelope, the coins, the hands, the texts and the sounds have their own specs.
 - End to end: `e2e/bid-poker.e2e.ts`, a game to its end watched by a spectator with the chat and a new game, a tie by the
-  order of the chain with the page keeping its place, a lot nobody bids on, a single player holding every card the others
-  buying its discards, a player reloading the page during an auction. A game takes about 15 seconds: no scenario is `SLOW`.
+  order of the chain with the page keeping its place, on a phone too, the envelopes opened then the hammer, a lot nobody bids on, a single player holding every card the others
+  buying its discards, a player reloading the page during an auction. The two scenarios playing the whole
+  catalogue are `SLOW` (about 25 seconds each), their pages asking for no motion.

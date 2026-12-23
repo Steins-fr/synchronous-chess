@@ -1,0 +1,7 @@
+@for (pile of piles(); track $index) {
+<span class="pile">
+    @for (level of pile; track level) {
+    <span class="coin" [style.--level]="level"></span>
+    }
+</span>
+}

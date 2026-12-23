@@ -1,41 +1,34 @@
 <ng-container *transloco="let t; prefix: 'bid.table.seat'">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span class="font-medium">{{ name() ?? t('free') }}</span>
-        @if (coins(); as count) {
-        <app-chip-stack [amount]="count" />
-        }
-        @if (coins() !== null) {
-        <span class="muted-note text-sm">{{ t('coins', { count: coins() }) }}</span>
-        }
-        @if (sealed()) {
-        <span class="badge badge-draw">{{ t('sealed') }}</span>
-        }
-        @if (absent()) {
-        <span class="badge badge-draw">{{ t('absent') }}</span>
-        }
+    <!-- On one line, a long name cut short for the rest, and as high as its button. On a phone, the end of the game goes under it -->
+    <span class="flex max-w-full min-w-0 grow items-center gap-x-2" [class.max-sm:flex-wrap]="standing()">
+        <span class="min-w-0 truncate leading-10 font-medium max-sm:leading-7" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
+        <!-- A single state: the end of the game, else its value sealed, else its absence -->
         @if (standing(); as text) {
-        <span class="badge" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
+        <span class="badge shrink-0" [class.badge-win]="tone() === 'win'" [class.badge-loss]="tone() === 'loss'" [class.badge-draw]="tone() === 'draw'">{{ text.key | transloco: text.params }}</span>
+        } @else if (sealed()) {
+        <span class="badge badge-draw shrink-0">{{ t('sealed') }}</span>
+        } @else if (absent()) {
+        <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
         }
-        @if (clock(); as left) {
-        <span class="ml-auto text-sm font-bold tabular-nums" [class.text-app-clock-low]="clockLow()">{{ left.key | transloco: left.params }}</span>
-        }
-        @if (canTake()) {
-        <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
-        }
-        @if (canLeave()) {
-        <button class="ml-auto" mat-stroked-button type="button" (click)="leave.emit()">{{ t('leave') }}</button>
-        }
-        @if (canRelease()) {
-        <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
-        }
-    </div>
-    @if (cards().length > 0) {
-    <app-card-hand [cards]="cards()" [selectable]="selectable()" [selected]="selected()" (selectedChange)="selected.set($event)"
-        [highlighted]="highlighted()" />
-    } @else if (noCard() && note() === null) {
-    <p class="m-0 text-sm muted-note">{{ t('noCard') }}</p>
+    </span>
+    @if (canTake()) {
+    <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }
-    @if (note(); as text) {
-    <p id="hand-note" class="m-0 text-sm muted-note">{{ text.key | transloco: text.params }}</p>
+    @if (canLeave()) {
+    <button class="ml-auto" mat-stroked-button type="button" (click)="leave.emit()">{{ t('leave') }}</button>
+    }
+    @if (canRelease()) {
+    <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
+    }
+    <!-- On a line of their own: a value sealed beside the name moves nothing -->
+    @let count = coins();
+    @if (count !== null) {
+    <span class="flex w-full items-center gap-1.5 text-sm font-bold tabular-nums">{{ t('coins', { count }) }}<app-coin-stack [amount]="count" /></span>
+    }
+    @if (noCard()) {
+    <p class="muted-note w-full text-sm">{{ t('noCard') }}</p>
+    } @else if (hand(); as text) {
+    <p class="muted-note w-full text-sm">{{ text.key | transloco: text.params }}</p>
+    <app-card-tiles class="w-full" [cards]="cards()" [highlighted]="highlighted()" />
     }
 </ng-container>

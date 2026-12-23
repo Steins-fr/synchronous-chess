@@ -58,6 +58,8 @@
     },
     "bank": "Banca: {coins, plural, one {# moneda} other {# monedas}}",
     "bid": {
+      "all": "Todo",
+      "hint": "Tienes {count, plural, one {# moneda} other {# monedas}}",
       "integer": "Puja monedas enteras",
       "label": "Tu puja",
       "max": "Como mucho tus {max, plural, one {# moneda} other {# monedas}}",
@@ -71,12 +73,23 @@
       "keep": "Conservar mis cartas",
       "submit": "Descartar {count, plural, one {# carta} other {# cartas}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Sellado} none {Sin puja} bid {Puja: {count, plural, one {# moneda} other {# monedas}}} void {Puja no contada} other {Sin sellar}}"
+    },
     "game": "Partida {number}:",
     "hand": {
+      "better": "mejor que tu mano",
+      "mine": "Tu mano:",
+      "missing": "{count, plural, one {Falta # carta} other {Faltan # cartas}}",
       "none": "No tienes ninguna carta: compra 5 de los descartes de los demás para formar una mano, o terminarás como cerdo.",
-      "short": "Te {count, plural, one {falta # carta} other {faltan # cartas}} para una mano: puja por los descartes de los demás, o terminarás como cerdo."
+      "short": "Te {count, plural, one {falta # carta} other {faltan # cartas}} para una mano: puja por los descartes de los demás, o terminarás como cerdo.",
+      "withLot": "Con este lote:"
     },
     "history": "Jugadas de la partida",
+    "last": {
+      "sold": "Lote {letter}: {name} gana por {price, plural, one {# moneda} other {# monedas}}",
+      "soldTie": "Lote {letter}: {name} gana por {price, plural, one {# moneda} other {# monedas}}, la primera de {count} pujas iguales"
+    },
     "lot": {
       "back": "Sin vender: vuelve a su vendedor",
       "bank": "de la banca",
@@ -117,6 +130,10 @@
     },
     "session": "{session, select, 0 {Ronda de reparto} other {Ronda de cambio {session} de {total}}}",
     "spectators": "{count, plural, one {# espectador} other {# espectadores}}",
+    "stamp": {
+      "sold": "Adjudicado",
+      "unsold": "Sin vender"
+    },
     "standings": {
       "caption": "Clasificación de la partida",
       "coins": "Monedas",

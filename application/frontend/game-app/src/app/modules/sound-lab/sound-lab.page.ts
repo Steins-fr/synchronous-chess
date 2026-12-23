@@ -87,6 +87,12 @@ const GROUPS: ReadonlyArray<Readonly<LabGroup>> = [
         ],
     },
     {
+        title: 'Bid poker',
+        sounds: [
+            sound(SoundEffect.AUCTION_HAMMER, 'Hammer', 'The hammer of the auctioneer, struck twice as the envelope of the winner of a lot opens'),
+        ],
+    },
+    {
         title: 'Every game',
         sounds: [
             sound(SoundEffect.SEAT_TAKEN, 'Seat taken', 'A participant taking a seat, on every page'),

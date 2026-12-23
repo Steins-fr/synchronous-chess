@@ -1,8 +1,15 @@
-<span class="font-medium">{{ name().key | transloco: name().params }} · <span class="muted-note">{{ seller().key | transloco: seller().params }}</span></span>
-<app-card-hand [cards]="cards()" />
-<!-- The line of what became of the lot, kept before: a lot auctioned grows nothing -->
-<span class="min-h-lh text-sm">
+<span class="truncate text-sm font-medium" [title]="seller().key | transloco: seller().params">{{ name().key | transloco: name().params }} · <span class="muted-note">{{ seller().key | transloco: seller().params }}</span></span>
+<app-card-tiles class="grow" [cards]="cards()" />
+<!-- The line of what became of the lot, kept before: a lot auctioned grows nothing. A long name gives way to the price -->
+<span class="flex min-h-6 items-center gap-1 text-sm">
     @if (outcome(); as text) {
-    {{ text.key | transloco: text.params }}
+    @if (sale(); as sold) {
+    <span class="sr-only">{{ text.key | transloco: text.params }}</span>
+    <span class="min-w-0 truncate font-medium" aria-hidden="true" [title]="sold.buyer">{{ sold.buyer }}</span>
+    <span class="ml-auto font-bold tabular-nums" aria-hidden="true">{{ sold.price }}</span>
+    <app-coin-stack [amount]="sold.price" />
+    } @else {
+    <span class="muted-note min-w-0 truncate" [title]="text.key | transloco: text.params">{{ text.key | transloco: text.params }}</span>
+    }
     }
 </span>

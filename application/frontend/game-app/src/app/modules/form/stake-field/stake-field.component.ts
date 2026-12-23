@@ -3,7 +3,7 @@ import { FieldState, FieldTree, FormField } from '@angular/forms/signals';
 
 /**
  * A stake typed on the cloth of a table: a compact number input bound to a field of Signal Forms, sunk in the cloth
- * rather than outlined as the number field, its label read by a screen reader only. Two buttons step its value for a
+ * rather than outlined as a text field, its label read by a screen reader only. Two buttons step its value for a
  * pointer, the arrows of the keyboard doing it for the input. It shows no message: the form tells the error of its
  * stakes on a line of its own (the form error), the field only marked
  */

@@ -58,6 +58,8 @@
     },
     "bank": "Banka: {coins, plural, one {# jeton} other {# jeton}}",
     "bid": {
+      "all": "Hepsi",
+      "hint": "{count, plural, one {# jetonunuz} other {# jetonunuz}} var",
       "integer": "Tam jetonla teklif verin",
       "label": "Teklifiniz",
       "max": "En fazla {max, plural, one {sahip olduğunuz # jeton} other {sahip olduğunuz # jeton}}",
@@ -71,12 +73,23 @@
       "keep": "Kartlarımı koru",
       "submit": "{count, plural, one {# kart at} other {# kart at}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Kapalı} none {Teklif yok} bid {Teklif: {count, plural, one {# jeton} other {# jeton}}} void {Teklif sayılmadı} other {Kapatılmadı}}"
+    },
     "game": "Oyun {number}:",
     "hand": {
+      "better": "elinizden daha iyi",
+      "mine": "Eliniz:",
+      "missing": "{count, plural, one {# kart eksik} other {# kart eksik}}",
       "none": "Hiç kartınız yok: el oluşturmak için diğerlerinin attığı kartlardan 5 tane satın alın, yoksa domuz olarak bitirirsiniz.",
-      "short": "Bir el için {count, plural, one {# kart} other {# kart}} eksik: diğerlerinin attığı kartlara teklif verin, yoksa domuz olarak bitirirsiniz."
+      "short": "Bir el için {count, plural, one {# kart} other {# kart}} eksik: diğerlerinin attığı kartlara teklif verin, yoksa domuz olarak bitirirsiniz.",
+      "withLot": "Bu lotla:"
     },
     "history": "Oyunun hamleleri",
+    "last": {
+      "sold": "Lot {letter}: {name} {price, plural, one {# jetona} other {# jetona}} kazanıyor",
+      "soldTie": "Lot {letter}: {name} {price, plural, one {# jetona} other {# jetona}} kazanıyor, {count} eşit teklifin ilki"
+    },
     "lot": {
       "back": "Satılmadı: satıcısına döndü",
       "bank": "bankadan",
@@ -117,6 +130,10 @@
     },
     "session": "{session, select, 0 {Dağıtım turu} other {Değişim turu {session}/{total}}}",
     "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",
+    "stamp": {
+      "sold": "Satıldı",
+      "unsold": "Satılmadı"
+    },
     "standings": {
       "caption": "Oyunun sıralaması",
       "coins": "Jeton",

@@ -46,7 +46,7 @@ npm test             # Vitest in watch mode
 npm run test:ci      # single run with coverage (what CI runs)
 npm run lint         # ESLint (Angular, template, RxJS and stylistic rules)
 npm run e2e          # Playwright end-to-end tests of the rooms (see Browser testing), local only
-npm run e2e:fast     # the e2e scenarios but the slow ones (1.5 minute), e2e:slow for these only (6.5 minutes)
+npm run e2e:fast     # the e2e scenarios but the slow ones (1.5 minute), e2e:slow for these only (7.5 minutes)
 ```
 
 Run some specs: `npx ng test --watch=false --include='src/app/path/to/**/*.spec.ts'`. A plain
@@ -139,7 +139,7 @@ run by the CI.
 - Two suites: `npm run e2e:fast` runs the quick scenarios, `npm run e2e:slow` the ones tagged `SLOW` (`@slow`,
   `e2e/test-room.ts`), which wait for a delay of the room: the joins refused for 20 seconds, a negotiation timing
   out after 15 seconds, the room handed over, the moves of a poker hand or its next deal timing out after 45 seconds, 30
-  more for a player away, a vote of the Minority Game timing out after 30 seconds, its score variant played over 10
+  more for a player away, the whole catalogue of the Bid Poker auctioned, a vote of the Minority Game timing out after 30 seconds, its score variant played over 10
   rounds, a trunk of the Contraband not revealed, claimed after 15 seconds and 15 more for a player away, its matches
   of 10 games and its four calls, each trunk revealed holding the table, the 13 rounds of the Garden of
   Eden, an apple missed after 30 seconds, a punter of the Fixed Roulette not betting in 30 seconds, a ball not revealed,
@@ -280,17 +280,30 @@ run by the CI.
   seated player clicks `Start the game` once 4 players are seated. The pages draw the deck by themselves, then the
   catalogue of the lots shows (`#catalogue app-bid-lot`, 9 or 10 lots of 5 or 6 cards: read their sizes). See
   `documentation/bid-poker-session.md`.
-- A player bids in the number field `Your bid` (role `spinbutton`), then `Bid`, or clicks `No bid`; its seat shows
-  `Sealed` to every page, its page `Your bid of 12 coins is sealed` (`#actions`). In a change session, a player clicks the
-  cards to discard in its seat (`#seat-n app-card-hand button`), then `Discard 2 cards`, or `Keep my cards`; a seller
-  does not bid on its own lot. A player without a card discards nothing (`You hold no card, nothing to discard: …` in its
-  status, `No card` on its seat), and one lacking cards for a hand reads what it may still do in `#hand-note`.
+- A player bids in the number field `Your bid` (role `spinbutton`), or raises it with `+1`, `+5`, `+10` and `All`, then
+  `Bid`, or clicks `No bid`; its seat shows `Sealed` to every page, its page `Your bid of 12 coins is sealed`
+  (`#actions`). In a change session, a player clicks the cards to discard on the cloth (`#my-hand app-card-hand button`),
+  then `Discard 2 cards`, or `Keep my cards`; a seller does not bid on its own lot. A player without a card discards
+  nothing (`You hold no card, nothing to discard: …` in its status, `No card` on its seat), and one lacking cards for a
+  hand reads what it may still do in `#hand-note`, under its cards. A bid refused tells why in the form (`.form-error`).
+- The cards of the local player are in `#my-hand` only (`app-playing-card`, none on its seat), with their best hand and the
+  one they would make with the lot (`#with-lot`, `With this lot: Full house`). The cards of the lots and of the other
+  seats are tiles, images named by their card: `app-card-tiles [role="img"]`. A spectator has neither `#my-hand` nor
+  `#actions`.
+- A lot closed holds the table, on every page (`The bids on lot A are revealed…`): after 0.5 second the envelopes
+  (`#bids app-bid-envelope`, `Sealed`, `No bid`, `Bid: 12 coins`) open every 0.3 second from the lowest bid, the hammer
+  falls with the last one (`Sold`, `#last-lot`, the seats, the bank, the catalogue, the history), then the lot is read for
+  1.3 seconds: 2.7 seconds for 4 bids, 1 for a lot unsold. The next lot, the discards or the end of the game shows after
+  it: wait on the status. A page asking for no motion skips the opening only: `still()` of `e2e/bid-poker.e2e.ts`
+  emulates it for the scenarios playing the whole catalogue.
 - The `status` role (`<output>`) tells what the table waits for (`Lot A on auction: waiting for alice, bob.`), `#session`
-  the session, `#bank` the coins of the bank, `#auction h2` the lot auctioned, `#standings` the standings once the game is
+  the session, `#bank` the coins of the bank, `#auction h2` the lot auctioned, `#last-lot` the lot closed last (`Lot A:
+  alice wins for 12 coins`), `#result` the end for the local player and `#standings` the standings once the game is
   over, then `Play again` starts a new one. The catalogue shows the session in progress only: read a lot sold in the
   history of the room (`Lot A: bob wins for 12 coins (bids: …)`, the latest first).
+- The seats left free show before the game and once it is over only.
 - A phase waits 90 seconds for the first lot, 30 for the others, 45 for the discards: every phase closes as soon as every
-  player acted, a full game takes about 15 seconds when every player acts.
+  player acted, a full game takes about 20 seconds without motion when every player acts.
 
 ### Testing a Minority Game
 

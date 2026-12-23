@@ -1,0 +1,36 @@
+<ng-container *transloco="let t; prefix: 'bid.table.envelope'">
+    @let current = state();
+    <svg viewBox="0 0 64 48" class="h-12 w-16 rounded-sm outline-app-pocket-hit" [class.outline-3]="winning()" aria-hidden="true">
+        @if (current === states.MISSING) {
+        <rect x="3" y="18" width="58" height="28" rx="2" stroke-width="1.5" stroke-dasharray="4 3" class="fill-app-felt-inset stroke-app-pocket-ink" />
+        } @else {
+        <path d="M2 18H62V46H2Z" class="fill-app-card-edge" />
+        @if (current === states.SEALED) {
+        <path d="M2 18L32 36L62 18V46H2Z" class="paper" />
+        <path d="M2 18H62L32 38Z" class="paper" />
+        <circle cx="32" cy="34" r="6" class="fill-app-card-red" />
+        } @else {
+        <path d="M2 18L32 2L62 18Z" class="fill-app-card-edge" />
+        <g class="slip">
+            <rect x="9" y="3" width="46" height="34" rx="1.5" class="paper" [class.gold]="winning()" />
+            <text x="32" y="19" font-size="16" font-weight="700" text-anchor="middle" class="fill-app-card-ink">
+                @switch (current) {
+                @case (states.BID) {
+                {{ amount() }}
+                }
+                @case (states.NONE) {
+                –
+                }
+                @default {
+                ✕
+                }
+                }
+            </text>
+        </g>
+        <path d="M2 18L32 36L62 18V46H2Z" class="paper" />
+        }
+        }
+    </svg>
+    <span class="w-full truncate text-center text-xs leading-5" [title]="name()">{{ name() }}</span>
+    <span class="sr-only">{{ t('state', { state: current, count: amount() }) }}</span>
+</ng-container>

@@ -58,6 +58,8 @@
     },
     "bank": "Banque : {coins, plural, one {# pièce} other {# pièces}}",
     "bid": {
+      "all": "Tout",
+      "hint": "Vous avez {count, plural, one {# pièce} other {# pièces}}",
       "integer": "Enchérissez en pièces entières",
       "label": "Votre enchère",
       "max": "Vous n'avez que {max, plural, one {# pièce} other {# pièces}}",
@@ -71,12 +73,23 @@
       "keep": "Garder mes cartes",
       "submit": "Défausser {count, plural, one {# carte} other {# cartes}}"
     },
+    "envelope": {
+      "state": "{state, select, sealed {Scellé} none {Pas d''enchère} bid {Enchère : {count, plural, one {# pièce} other {# pièces}}} void {Enchère non comptée} other {Non scellé}}"
+    },
     "game": "Partie {number} :",
     "hand": {
+      "better": "mieux que votre main",
+      "mine": "Votre main :",
+      "missing": "{count, plural, one {# carte manquante} other {# cartes manquantes}}",
       "none": "Vous n'avez aucune carte : achetez-en 5 dans les défausses des autres pour former une main, sinon vous finirez cochon.",
-      "short": "{count, plural, one {Il manque # carte} other {Il manque # cartes}} à votre main : enchérissez sur les défausses des autres, sinon vous finirez cochon."
+      "short": "{count, plural, one {Il manque # carte} other {Il manque # cartes}} à votre main : enchérissez sur les défausses des autres, sinon vous finirez cochon.",
+      "withLot": "Avec ce lot :"
     },
     "history": "Coups de la partie",
+    "last": {
+      "sold": "Lot {letter} : {name} l'emporte pour {price, plural, one {# pièce} other {# pièces}}",
+      "soldTie": "Lot {letter} : {name} l'emporte pour {price, plural, one {# pièce} other {# pièces}}, première de {count} enchères égales"
+    },
     "lot": {
       "back": "Invendu : retour à son vendeur",
       "bank": "de la banque",
@@ -117,6 +130,10 @@
     },
     "session": "{session, select, 0 {Séance de distribution} other {Séance d'échange {session} sur {total}}}",
     "spectators": "{count, plural, one {# spectateur} other {# spectateurs}}",
+    "stamp": {
+      "sold": "Adjugé",
+      "unsold": "Invendu"
+    },
     "standings": {
       "caption": "Classement de la partie",
       "coins": "Pièces",
