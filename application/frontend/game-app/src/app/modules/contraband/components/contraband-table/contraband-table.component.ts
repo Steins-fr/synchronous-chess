@@ -1,11 +1,12 @@
 import {
-    afterRenderEffect, Component, computed, effect, ElementRef, inject, InjectionToken, input, linkedSignal, OnDestroy, signal, Signal, untracked, viewChild, WritableSignal,
+    Component, computed, effect, ElementRef, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, viewChild, WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FieldTree, form, max, min, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
+import { HeldReveal, heldReveal } from '@app/modules/commit-reveal/helpers/held-reveal.helper';
 import { SECONDS_PER_MINUTE, setupTimeOptions, signed } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { touchedError } from '@app/modules/form/field-error';
@@ -139,30 +140,11 @@ interface TableView {
     readonly standings: ReadonlyArray<Readonly<StandingView>>;
 }
 
-/** A trunk revealed holding the table: the money moves once it is open, the next game starts once it was read */
-interface Reveal {
-    readonly game: ContrabandGameState;
-    readonly event: Readonly<SettledEvent>;
-    /** The table before the trunk was settled */
-    readonly before: Readonly<TableView>;
-    readonly opened: boolean;
-}
-
-/** The moves of a match the table showed, and what it showed then */
-interface PlayedMoves {
+/** The match as it is, its trunk revealed if any */
+interface LiveTable {
     readonly game: ContrabandGameState | null;
-    readonly events: number;
+    readonly event: Readonly<SettledEvent> | null;
     readonly view: Readonly<TableView>;
-}
-
-/** The moves a render shows for the first time, applied live: the table plays them */
-interface MovesShown {
-    readonly game: ContrabandGameState | null;
-    readonly events: number;
-    /** The last trunk settled the table did not play yet */
-    readonly settled: Readonly<SettledEvent> | undefined;
-    /** The table before it */
-    readonly before: Readonly<TableView>;
 }
 
 /**
@@ -400,31 +382,39 @@ export class ContrabandTableComponent implements OnDestroy {
         };
     });
 
-    /** The trunk revealed holding the table: a new match, or another room, lets it go */
-    private readonly _reveal = signal<Readonly<Reveal> | null>(null);
-    private readonly reveal: Signal<Readonly<Reveal> | null> = computed((): Readonly<Reveal> | null => {
-        const reveal: Readonly<Reveal> | null = this._reveal();
-        return reveal?.game === this.game() ? reveal : null;
+    /** The trunk revealed, opening then read, null once it was: a new match, or another room, lets it go */
+    private readonly held: Signal<Readonly<HeldReveal<Readonly<SettledEvent>>> | null> = heldReveal(this.session, {
+        items: (game: ContrabandGameState): ReadonlyArray<Readonly<ContrabandEvent>> => game.events(),
+        subject: lastSettled,
+        steps: () => 1,
+        waitOf: ({ last }: Readonly<HeldReveal<Readonly<SettledEvent>>>): number => last ? this.trunkReveal.stay : this.trunkReveal.opening,
+        reached: (event: Readonly<SettledEvent>): void => {
+            if (this.busy()) {
+                this.launch(event);
+            }
+        },
+        // The table before the first trunk settled live is the one of the history
+        caughtUp: () => this.before(),
     });
-    private readonly _played = signal<Readonly<PlayedMoves> | null>(null);
     /**
-     * A trunk settled the table did not play yet: it opens once the table is rendered, the render showing it keeps the
-     * table as it was, not the game settled
+     * The table before the trunk revealed was settled, null without any, or for a trunk settled before the table showed its
+     * match, which reveals nothing. Read at each render: it holds the table of the render before
      */
-    private readonly unplayed: Signal<boolean> = computed((): boolean => {
-        const played: Readonly<PlayedMoves> | null = this._played();
-        const game: ContrabandGameState | null = this.game();
-        return played?.game === game && lastSettled((game?.events() ?? []).slice(played.events)) !== undefined;
+    private readonly before: Signal<Readonly<TableView> | null> = linkedSignal({
+        source: (): Readonly<LiveTable> => ({ game: this.game(), event: this.held()?.subject ?? null, view: this.liveView() }),
+        computation: ({ game, event }: Readonly<LiveTable>, previous?: Readonly<{ source: Readonly<LiveTable>; value: Readonly<TableView> | null }>): Readonly<TableView> | null => {
+            if (event === null || previous?.source.game !== game) {
+                return null;
+            }
+            return previous.source.event === event ? previous.value : previous.source.view;
+        },
     });
     /** The table holds the match back while a trunk is revealed: no form of the next game, nor its clock, nor a seat to take */
-    protected readonly busy: Signal<boolean> = computed((): boolean => this.reveal() !== null || this.unplayed());
+    protected readonly busy: Signal<boolean> = computed((): boolean => this.before() !== null);
     /** What the table shows: the game of the trunk revealed until it was read, its money moved once it is open */
     protected readonly view: Signal<Readonly<TableView>> = computed((): Readonly<TableView> => {
-        const reveal: Readonly<Reveal> | null = this.reveal();
-        if (reveal !== null) {
-            return this.revealView(reveal);
-        }
-        return this.unplayed() ? (this._played() as Readonly<PlayedMoves>).view : this.liveView();
+        const before: Readonly<TableView> | null = this.before();
+        return before === null ? this.liveView() : this.revealView(this.held() as Readonly<HeldReveal<Readonly<SettledEvent>>>, before);
     });
     /** The part of the time of the phase left, from 1 to 0, read with the clock shown only */
     protected readonly timeLeft: Signal<number> = computed((): number => Math.min(1, (this.clock.left() as number) / this.session().phaseTime()));
@@ -439,11 +429,9 @@ export class ContrabandTableComponent implements OnDestroy {
     public readonly pastResults: Signal<ReadonlyArray<Readonly<PastResult>>> = pastResultsOf(this.session, this.key(marker('table.match', undefined, 'contraband')),
         (result: ContrabandResult): TranslatableText => this.resultText(result));
 
-    /** The session caught up with the history of the room: the table hears the changes from there, and flies their money */
+    /** The session caught up with the history of the room: the table hears the changes from there */
     private liveSession: ContrabandSession | null = null;
     private heard: Readonly<{ session: ContrabandSession; game: ContrabandGameState | null; table: Readonly<HeardContrabandTable> }> | null = null;
-    /** The moves last shown, with their session, their game, and the table shown */
-    private shown: Readonly<{ session: ContrabandSession; game: ContrabandGameState | null; events: number; view: Readonly<TableView> }> | null = null;
     private readonly heardTable: Signal<Readonly<HeardContrabandTable>> = computed((): Readonly<HeardContrabandTable> => {
         const session: ContrabandSession = this.session();
         return {
@@ -465,7 +453,6 @@ export class ContrabandTableComponent implements OnDestroy {
     ).subscribe((session: ContrabandSession) => {
         this.liveSession = session;
         this.heard = { session, game: session.game(), table: this.heardTable() };
-        this.shown = { session, game: session.game(), events: this.heardTable().events.length, view: this.liveView() };
     });
 
     // A change of the table plays its sounds on every page, a hidden one included: a new match starts from an empty one
@@ -483,55 +470,6 @@ export class ContrabandTableComponent implements OnDestroy {
         }
         const before: Readonly<HeardContrabandTable> = previous.game === game ? previous.table : { ...previous.table, events: [], result: null };
         untracked(() => tableSounds(before, table, session.myTeam(), this.soundTimes()).forEach(({ effect: sound, delay }: TimedSound) => this.soundService.play(sound, delay)));
-    });
-
-    // Once the table shows a trunk settled live, it opens: the table holds the game until the trunk was read. A hidden page,
-    // which nobody reads, shows the game settled at once. The history of the room opens nothing
-    private readonly plays = afterRenderEffect({
-        earlyRead: (): Readonly<MovesShown> => {
-            const session: ContrabandSession = this.session();
-            const game: ContrabandGameState | null = this.game();
-            const events: ReadonlyArray<Readonly<ContrabandEvent>> = this.heardTable().events;
-            const view: Readonly<TableView> = this.liveView();
-            const previous: typeof this.shown = this.shown;
-            this.shown = { session, game, events: events.length, view };
-
-            // Several trunks settled in one render, the page frozen meanwhile: the last one opens
-            return this.liveSession === session && previous?.session === session && previous.game === game
-                ? { game, events: events.length, settled: lastSettled(events.slice(previous.events)), before: previous.view }
-                : { game, events: events.length, settled: undefined, before: view };
-        },
-        write: (shown: Signal<Readonly<MovesShown>>): void => {
-            const { game, events, settled, before } = shown();
-
-            // The moves play once: the signals they write must not play them again
-            untracked(() => {
-                if (settled !== undefined && this.pageVisibility.visible()) {
-                    this.open(game as ContrabandGameState, settled, before);
-                }
-                this._played.set({ game, events, view: this.liveView() });
-            });
-        },
-    });
-
-    // A trunk revealed opens, then is read, each for its time. The page hidden meanwhile shows the match as it is
-    private readonly revealing = effect((onCleanup: (cleanup: () => void) => void) => {
-        const reveal: Readonly<Reveal> | null = this.reveal();
-
-        if (reveal === null) {
-            return;
-        }
-        if (!this.pageVisibility.visible()) {
-            this._reveal.set(null);
-            return;
-        }
-        const timer = setTimeout(() => {
-            this._reveal.set(reveal.opened ? null : { ...reveal, opened: true });
-            if (!reveal.opened) {
-                this.launch(reveal.event);
-            }
-        }, reveal.opened ? this.trunkReveal.stay : this.trunkReveal.opening);
-        onCleanup(() => clearTimeout(timer));
     });
 
     // Each game starts with untouched forms, their values emptied by their models: a form sent, or left touched by a player
@@ -616,18 +554,6 @@ export class ContrabandTableComponent implements OnDestroy {
         this.session().unseat(seat);
     }
 
-    /** The trunk settled opens, holding the table, then moves its money. A page asking for no motion shows it open at once */
-    private open(game: ContrabandGameState, event: Readonly<SettledEvent>, before: Readonly<TableView>): void {
-        const opened: boolean = this.reducedMotion.reduced() || this.trunkReveal.opening === 0;
-
-        if (!opened || this.trunkReveal.stay > 0) {
-            this._reveal.set({ game, event, before, opened });
-        }
-        if (opened) {
-            this.launch(event);
-        }
-    }
-
     /** When a trunk revealed is heard: at once on a page hidden, once open on a page asking for no motion */
     private soundTimes(): RevealTimes {
         if (!this.pageVisibility.visible()) {
@@ -641,7 +567,8 @@ export class ContrabandTableComponent implements OnDestroy {
      * The table while a trunk is revealed: the game it crossed in, its call, then what it holds once open. The money, the
      * line of the game and the history wait for it, the next game and the end of the match for the trunk to be read
      */
-    private revealView({ game, event, before, opened }: Readonly<Reveal>): TableView {
+    private revealView({ subject: event, last: opened }: Readonly<HeldReveal<Readonly<SettledEvent>>>, before: Readonly<TableView>): TableView {
+        const game: ContrabandGameState = this.game() as ContrabandGameState;
         // The table showed the match before a trunk of it was settled
         const customs: Readonly<CustomsView> = before.customs as CustomsView;
         const sealed: TranslatableText = { key: this.key(marker('table.trunk.sealed', undefined, 'contraband')) };
