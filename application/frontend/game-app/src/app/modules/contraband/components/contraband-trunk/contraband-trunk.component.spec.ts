@@ -6,7 +6,8 @@ describe('ContrabandTrunkComponent', () => {
     let fixture: ComponentFixture<ContrabandTrunkComponent>;
 
     const host = (): HTMLElement => fixture.nativeElement;
-    const chips = (): string[] => Array.from(host().querySelectorAll<HTMLElement>('.chip'), (chip: HTMLElement) => chip.dataset['value'] as string);
+    /** The bundles of 10 million it shows, then its loose banknotes */
+    const banknotes = (): number[] => ['.banknotes', '.banknote-loose'].map((selector: string) => host().querySelectorAll(selector).length);
 
     async function show(inputs: Record<string, unknown>): Promise<void> {
         Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
@@ -19,13 +20,13 @@ describe('ContrabandTrunkComponent', () => {
     });
 
     test('should show shut and empty, unseen by a screen reader', () => {
-        expect(host().getAttribute('aria-hidden')).toEqual('true');
+        expect(host().querySelector('.shell')?.getAttribute('aria-hidden')).toEqual('true');
         expect(host().classList).not.toContain('open');
         expect(host().classList).not.toContain('opening');
-        expect(chips()).toEqual([]);
+        expect(banknotes()).toEqual([0, 0]);
     });
 
-    test('should open on its chips, for the time of its opening', async () => {
+    test('should open on its banknotes, for the time of its opening', async () => {
         // When
         await show({ open: true, opening: true, amount: 41 });
 
@@ -33,30 +34,31 @@ describe('ContrabandTrunkComponent', () => {
         expect(host().classList).toContain('open');
         expect(host().classList).toContain('opening');
         expect(host().style.getPropertyValue('--opening')).toEqual('1500ms');
-        expect(chips()).toEqual(['25', '5', '5', '5', '1']);
+        expect(banknotes()).toEqual([4, 1]);
     });
 
-    test('should drop the chips typed in it', async () => {
+    test('should fill with the money typed, a bundle already there staying', async () => {
         // Given
-        await show({ open: true, filling: true, amount: 5 });
+        await show({ open: true, amount: 15 });
+        const bundle: Element | null = host().querySelector('.banknotes');
 
         // When
-        await show({ amount: 30 });
+        await show({ amount: 100 });
 
         // Then
-        expect(chips()).toEqual(['25', '5']);
-        expect(host().querySelector('app-chip-stack')?.classList).not.toContain('still');
+        expect(banknotes()).toEqual([10, 0]);
+        expect(host().querySelector('.banknotes')).toBe(bundle);
     });
 
     test.each([
-        { bar: Bar.GOLD, color: 'bg-app-apple-gold' },
-        { bar: Bar.IRON, color: 'bg-app-steel-light' },
-    ])('should show its $bar bar rather than chips', async ({ bar, color }) => {
+        { bar: Bar.GOLD, metal: 'ingot-gold' },
+        { bar: Bar.IRON, metal: 'ingot-iron' },
+    ])('should show its $bar bar rather than banknotes', async ({ bar, metal }) => {
         // When
         await show({ open: true, bar, amount: 100 });
 
         // Then
-        expect(host().querySelector('.bar')?.classList).toContain(color);
-        expect(host().querySelector('app-chip-stack')).toBeNull();
+        expect(host().querySelector('.ingot')?.classList).toContain(metal);
+        expect(banknotes()).toEqual([0, 0]);
     });
 });

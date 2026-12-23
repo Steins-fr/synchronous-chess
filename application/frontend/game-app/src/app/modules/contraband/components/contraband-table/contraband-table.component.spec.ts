@@ -222,7 +222,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         hub.release();
     });
 
-    test('should seal the trunk the smuggler types, then settle it once called, its chips flying to the players at the customs', async () => {
+    test('should seal the trunk the smuggler types, then settle it once called, its money flying to the players at the customs', async () => {
         // Given
         await started();
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
@@ -305,7 +305,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(conversations().at(-1)?.open).toBe(false);
     });
 
-    test('should let the inspector doubt an amount, half a million moving no chip', async () => {
+    test('should let the inspector doubt an amount, half a million flying too', async () => {
         // Given Carol smuggles in the second game, Alice inspects
         await started();
         await click('Pack the trunk');
@@ -352,8 +352,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         await until(() => session().game()?.crossing() === 2);
         expect(text('#last-crossing')).toEqual('Game 2: alice doubts 1 million of an empty trunk, and pays carol 0.5 million');
         expect(text('#seat-4')).toContain('Account: 100.5 million');
-        expect(launch).toHaveBeenCalledWith([]);
-        expect(play).not.toHaveBeenCalledWith(SoundEffect.CHIPS, expect.anything());
+        expect(launch).toHaveBeenCalledWith([expect.objectContaining({ amount: 0.5 })]);
+        expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
         expect(status()).toEqual('bob packs a trunk…');
     });
 
@@ -805,7 +805,8 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             expect(text('#trunk')).toEqual('Gold bar');
-            expect(trunk().querySelector('.bar')).not.toBeNull();
+            expect(trunk().querySelector('.ingot')?.textContent).toEqual('Au');
+            expect(element().querySelector('.chip-flight .ingot')).not.toBeNull();
             expect(gains()).toEqual(['+100 million']);
 
             // When Carol packs an iron bar, Alice checking it
@@ -818,6 +819,9 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             // Then
             expect(text('#trunk')).toEqual('Iron bar');
             expect(gains()).toEqual(['+100 million', '−100 million']);
+            // The indemnity in banknotes
+            const indemnity: Element | undefined = Array.from(element().querySelectorAll('.chip-flight')).at(-1);
+            expect([indemnity?.querySelector('.ingot'), indemnity?.querySelectorAll('.pile').length]).toEqual([null, 2]);
         });
 
         test('should open the last trunk only, several ones settled in one render', async () => {
@@ -875,7 +879,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
         // Then the trunk fills with the money typed
         expect(stakeFieldInput(element(), 'Trunk (millions)').value).toEqual('50');
-        expect(element().querySelectorAll('app-contraband-trunk .chip')).toHaveLength(2);
+        expect(element().querySelectorAll('app-contraband-trunk .banknotes')).toHaveLength(5);
 
         // When
         await click('Pack the trunk');
@@ -957,7 +961,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         expect(launch).not.toHaveBeenCalled();
     });
 
-    test('should fly the chips of the last game to its smuggler at the customs, gone from its seat before the table shows it', async () => {
+    test('should fly the money of the last game to its smuggler at the customs, gone from its seat before the table shows it', async () => {
         // Given the last game of the match, Dave smuggling 10 million
         await started();
         await click('Pack the trunk');

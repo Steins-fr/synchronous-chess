@@ -123,6 +123,43 @@ html {
     // The countries of the Contraband: a border telling whose player, seat or trunk it is
     --app-country-north: light-dark(#7044b8, #b795f2);
     --app-country-south: light-dark(#a8640a, #dc9a3e);
+    // Its trunk, a cash case: its aluminium, its outlines, the foam it is lined with and its rubber handle
+    --app-case-metal: light-dark(#ced5dd, #aab3be);
+    --app-case-metal-light: light-dark(#f8fafc, #dbe2ea);
+    --app-case-metal-shade: light-dark(#98a3b0, #76818e);
+    --app-case-metal-dark: light-dark(#5f6a77, #475059);
+    --app-case-line: light-dark(#38414b, #20262c);
+    --app-case-foam: #2b2e36;
+    --app-case-foam-light: #434853;
+    --app-case-foam-dark: #15171b;
+    --app-case-grip: #22252b;
+    --app-case-grip-light: #4a4f5a;
+    // Its bundles of banknotes: a note, its print, the edges of the notes under it and the paper band around them
+    --app-note: #dcebc4;
+    --app-note-ink: #5f8a4c;
+    --app-note-edge: #f4f3e2;
+    --app-note-edge-line: #8d9c78;
+    --app-note-band: #fffdf5;
+    --app-note-band-line: #c8553d;
+    // Its bars, of gold and of iron: the light on top, the face, the sides, the front, and the mark engraved
+    --app-gold-light: #fff3b0;
+    --app-gold: #ffd84a;
+    --app-gold-side: #e8a812;
+    --app-gold-front: #b87708;
+    --app-gold-ink: #8a5600;
+    --app-iron-light: #c3c8d0;
+    --app-iron: #858b95;
+    --app-iron-side: #636873;
+    --app-iron-front: #4a4e58;
+    --app-iron-ink: #2b2d33;
+    --app-iron-rust: #a0603c;
+    // The light on its metals, softer on an edge, and the shadows of the case and of its money
+    --app-shine: rgb(255 255 255 / 70%);
+    --app-shine-soft: rgb(255 255 255 / 38%);
+    --app-case-shadow: color-mix(in srgb, var(--app-shadow) 55%, transparent);
+    // The call of its inspector, stamped in red on paper
+    --app-stamp: #a33434;
+    --app-stamp-paper: light-dark(#fffdf7, #efe9dc);
     // The width of a card, larger out of a phone
     --app-card-width: 4.5rem;
 

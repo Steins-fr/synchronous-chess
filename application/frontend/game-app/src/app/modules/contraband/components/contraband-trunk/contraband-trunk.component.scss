@@ -1,82 +1,166 @@
-// The chips typed drop in the trunk at once
-:host {
-    --chip-landing: 0ms;
+// The aluminium of the case, and the foam it is lined with
+.tray {
+    background: linear-gradient(var(--app-case-metal-shade), var(--app-case-metal-light));
 }
 
-.lining,
-.cargo,
-.lid {
+.foam {
+    background: linear-gradient(var(--app-case-foam-light) 0.4rem, var(--app-case-foam-dark) 0.4rem, var(--app-case-foam) 1.4rem);
+    box-shadow: 0 0 0 1px var(--app-case-line);
+}
+
+.front {
+    background: linear-gradient(var(--app-case-metal-shade), var(--app-case-metal-dark));
+    box-shadow: 0 0.3rem 0.5rem var(--app-case-shadow);
+}
+
+// Its rivets, its corners, the light on it, then its ribs. A single circle, in the middle of a tile, makes the four corners:
+// the tiles meet in the middle of the lid
+.ribs {
+    background:
+        radial-gradient(circle, var(--app-case-line) 0.1rem, transparent 0.13rem) -4.94rem -1.38rem / calc(100% - 1rem) calc(100% - 1rem),
+        radial-gradient(circle, var(--app-case-metal-light), var(--app-case-metal-shade) 1.1rem, var(--app-case-line) 1.15rem, transparent 1.2rem) -5.94rem -2.38rem,
+        linear-gradient(112deg, transparent 28%, var(--app-shine) 40%, transparent 41% 45%, var(--app-shine-soft) 50%, transparent 51%),
+        repeating-linear-gradient(90deg, var(--app-case-metal-shade) 0, transparent 0.3rem 1rem, var(--app-case-metal-dark) 1rem 1.06rem, var(--app-case-metal-light) 1.06rem 1.2rem) 0.65rem 0,
+        linear-gradient(var(--app-case-metal-light), var(--app-case-metal) 25%, var(--app-case-metal-shade));
+}
+
+.lip {
+    background: linear-gradient(var(--app-case-metal), var(--app-case-metal-dark));
+}
+
+.lining {
+    border: 0.3rem solid var(--app-case-metal);
+    outline: 1px solid var(--app-case-line);
+    outline-offset: -1px;
+    background: radial-gradient(circle, var(--app-case-foam-light) 1px, transparent 3px) 0 0 / 0.5rem 0.6rem, var(--app-case-foam);
+    transform: rotateX(180deg);
+}
+
+.handle {
+    border: 0.3rem solid var(--app-case-grip);
+    border-top: 0;
+    border-bottom-color: var(--app-case-grip-light);
+    box-shadow: 0 2px 3px var(--app-case-shadow);
+}
+
+.latch {
+    background: linear-gradient(var(--app-case-metal-light) 50%, var(--app-case-line) 50% 56%, var(--app-case-metal-shade) 56%, var(--app-case-metal));
+    box-shadow: 0 1px 2px var(--app-case-shadow);
     transition: transform var(--app-motion-fast) ease-out;
 }
 
-// Shut, the lid hides its inside, and the body what the trunk holds
-.lining {
-    transform: scaleY(0);
+// The lid turns around its hinge, its side facing the player showing
+.lid {
+    transform-origin: 50% 0.5rem;
+    transform-style: preserve-3d;
+    transform: perspective(56rem) rotateX(0deg);
+    transition: transform var(--app-motion-fast) ease-out;
 }
 
-.cargo {
-    transform: translateY(2.75rem);
+.side {
+    backface-visibility: hidden;
+}
+
+// The call lies on the lid while it is shut
+.call {
+    translate: 0 3.1rem;
+    transition: translate var(--app-motion-fast) ease-out;
 }
 
 :host(.open) {
-    .lining,
-    .cargo {
-        transform: none;
+    .lid {
+        transform: perspective(56rem) rotateX(124deg);
     }
 
-    // The lid tips backwards, seen from its edge
-    .lid {
-        transform: translateY(-1.1rem) scaleY(0.4);
+    .latch {
+        transform: translateY(0.5rem) scaleY(0.6);
+    }
+
+    .call {
+        translate: none;
+    }
+
+    // A light runs over the gold, once the lid is lifted: on the same delay after the opening, which would cut it short
+    .glint::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        translate: -100%;
+        background: linear-gradient(110deg, transparent 40%, var(--app-shine) 47% 53%, transparent 60%);
+        animation: glint var(--app-motion-slow) ease-in-out calc(var(--opening) * 0.9);
     }
 }
 
-// Revealed, the trunk rattles in the second third of its opening, then its lid lifts, its contents rising after it
-:host(.opening) {
+// Revealed, the trunk rattles in the second third of its opening, then its latches spring and its lid lifts
+:host(.opening) :is(.shell, .call) {
     animation: rattle calc(var(--opening) / 3) ease-in-out calc(var(--opening) / 3);
+}
 
-    .lining,
+:host(.open.opening) {
     .lid {
-        transition-delay: calc(var(--opening) * 2 / 3);
+        animation: lift calc(var(--opening) * 0.28) ease-in-out calc(var(--opening) * 0.72) backwards;
     }
 
-    .cargo {
-        transition-delay: calc(var(--opening) * 0.76);
-    }
-}
-
-// A trunk brought in already opening, another game settled while the one before was read, lifts its lid from shut too
-@starting-style {
-    :host(.opening) .lining {
-        transform: scaleY(0);
+    .latch {
+        animation: unlatch calc(var(--opening) * 0.07) ease-in calc(var(--opening) * 0.66) backwards;
     }
 
-    :host(.opening) .cargo {
-        transform: translateY(2.75rem);
-    }
-
-    :host(.opening) .lid {
-        transform: none;
+    .call {
+        animation:
+            rattle calc(var(--opening) / 3) ease-in-out calc(var(--opening) / 3),
+            rise calc(var(--opening) * 0.22) ease-out calc(var(--opening) * 0.72) backwards;
     }
 }
 
-.bar {
-    clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+.dropped {
+    animation: drop var(--app-motion-fast) ease-in;
 }
 
 @keyframes rattle {
-    20%,
-    60% {
-        transform: rotate(-3deg);
+    15%,
+    55% {
+        transform: rotate(-2deg) translateY(-2px);
     }
 
-    40%,
-    80% {
-        transform: rotate(3deg) translateY(-2px);
+    35%,
+    75% {
+        transform: rotate(2deg) translateX(2px);
+    }
+}
+
+@keyframes lift {
+    from {
+        transform: perspective(56rem) rotateX(0deg);
+    }
+}
+
+@keyframes unlatch {
+    from {
+        transform: none;
+    }
+}
+
+@keyframes rise {
+    from {
+        translate: 0 3.1rem;
+    }
+}
+
+@keyframes drop {
+    from {
+        opacity: 0;
+        transform: translateY(-1rem);
+    }
+}
+
+@keyframes glint {
+    to {
+        translate: 100%;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    :host(.opening) {
+    :host(.opening) :is(.shell, .call) {
         animation: none;
     }
 }

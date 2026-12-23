@@ -1,4 +1,5 @@
-import { Component, Signal, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, contentChild, Signal, signal, TemplateRef } from '@angular/core';
 import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-stack/chip-stack.component';
 import { TablePoint } from '../../helpers/table-point.helper';
 
@@ -17,16 +18,19 @@ interface FlyingChips extends ChipFlight {
 
 /**
  * The chips moved from a place of a table to another one, flying over it. Its host lays out nothing: the chips fly from
- * the top left corner of the positioned table holding it
+ * the top left corner of the positioned table holding it. A table of another money gives its template (#money), an amount its
+ * implicit value, which flies rather than chips
  */
 @Component({
     selector: 'app-chip-flights',
     templateUrl: './chip-flights.component.html',
     styleUrl: './chip-flights.component.scss',
-    imports: [ChipStackComponent],
+    imports: [ChipStackComponent, NgTemplateOutlet],
     host: { class: 'contents' },
 })
 export class ChipFlightsComponent {
+    /** The money of the table, chips by default */
+    protected readonly money = contentChild<TemplateRef<{ $implicit: number }>>('money');
     private readonly _flights = signal<ReadonlyArray<Readonly<FlyingChips>>>([]);
     /** The chips flying, until they land */
     protected readonly flights: Signal<ReadonlyArray<Readonly<FlyingChips>>> = this._flights.asReadonly();

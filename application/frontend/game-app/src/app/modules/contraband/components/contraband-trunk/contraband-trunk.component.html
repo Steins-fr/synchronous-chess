@@ -1,19 +1,40 @@
-<!-- From the back to the front: the inside of the lid, what the trunk holds, its body hiding it once shut, then its lid -->
-<span class="lining absolute inset-x-1.5 bottom-15 h-10 origin-bottom rounded-t-xl border-2 border-app-pocket-hit bg-app-chamber"></span>
-<span class="cargo absolute inset-x-4 bottom-15 flex h-10 items-end justify-center">
-    @if (bar(); as held) {
-    <span class="bar h-7 w-20 shadow-md" [class.bg-app-apple-gold]="held === bars.GOLD" [class.bg-app-steel-light]="held === bars.IRON"></span>
-    } @else {
-    <app-chip-stack [amount]="amount()" [placed]="filling()" />
-    }
-</span>
-<span class="absolute inset-x-0 bottom-0 h-16 rounded-t-sm rounded-b-lg border-2 border-app-pocket-hit bg-app-grip shadow-lg">
-    <span class="absolute inset-y-0 left-4 w-2.5 bg-app-grip-edge"></span>
-    <span class="absolute inset-y-0 right-4 w-2.5 bg-app-grip-edge"></span>
-    <span class="absolute top-0 left-1/2 h-4 w-5 -translate-x-1/2 rounded-b-md bg-app-pocket-hit"></span>
-</span>
-<span class="lid absolute inset-x-0 bottom-15 h-8 origin-top rounded-t-2xl rounded-b-sm border-2 border-app-pocket-hit bg-app-grip">
-    <span class="absolute inset-y-0 left-4 w-2.5 bg-app-grip-edge"></span>
-    <span class="absolute inset-y-0 right-4 w-2.5 bg-app-grip-edge"></span>
-    <span class="absolute bottom-0 left-1/2 h-2 w-5 -translate-x-1/2 rounded-t-sm bg-app-pocket-hit"></span>
-</span>
+<div class="shell absolute inset-0" aria-hidden="true">
+    <!-- The case itself, its rim seen from above then its front, its foam holding the money -->
+    <div class="tray absolute inset-x-2 top-12.5 h-19.5 rounded-t-lg border border-b-0 border-app-case-line p-1.5 pt-1">
+        <div class="foam flex h-full justify-center rounded px-1.5 pt-1.5">
+            @if (bar(); as held) {
+            @if (held === bars.GOLD) {
+            <!-- The symbols of the metals, as engraved on them: nothing to translate -->
+            <b class="ingot ingot-gold glint">Au</b>
+            } @else {
+            <b class="ingot ingot-iron">Fe</b>
+            }
+            } @else {
+            <div class="grid w-full auto-rows-[1.75rem] grid-cols-5 content-start gap-x-0.5 gap-y-px">
+                @for (slot of slots; track slot) {
+                <span class="rounded-xs bg-app-case-foam-dark">
+                    @if (slot < money().bundles) {
+                    <span class="dropped banknotes block"></span>
+                    } @else if (slot === money().bundles && money().loose) {
+                    <span class="dropped banknote-loose block"></span>
+                    }
+                </span>
+                }
+            </div>
+            }
+        </div>
+    </div>
+    <div class="front absolute inset-x-2 top-32 h-3.5 rounded-b-lg border border-app-case-line"></div>
+    <!-- Its lid, hinged at the back: its outside, then its lining once lifted -->
+    <div class="lid absolute inset-x-2 top-10.5 h-21.5">
+        <div class="side absolute inset-0 overflow-hidden rounded-t-lg rounded-b-sm border border-app-case-line">
+            <div class="ribs absolute inset-x-0 top-0 bottom-2"></div>
+            <div class="lip absolute inset-x-0 bottom-0 h-2 border-t border-app-case-line"></div>
+        </div>
+        <div class="side lining absolute inset-x-0 top-2 bottom-0 rounded-t-lg rounded-b-sm"></div>
+    </div>
+    <div class="handle absolute top-34 left-18 h-4 w-16 rounded-t-xs rounded-b-lg"></div>
+    <div class="latch absolute top-29.5 left-9.5 h-4.5 w-5 rounded-sm border border-app-case-line"></div>
+    <div class="latch absolute top-29.5 right-9.5 h-4.5 w-5 rounded-sm border border-app-case-line"></div>
+</div>
+<div class="call absolute inset-x-0 top-1 flex justify-center"><ng-content /></div>

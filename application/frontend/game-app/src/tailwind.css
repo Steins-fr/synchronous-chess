@@ -71,6 +71,38 @@
     --color-app-pocket-hit: var(--app-pocket-hit);
     --color-app-country-north: var(--app-country-north);
     --color-app-country-south: var(--app-country-south);
+    --color-app-case-metal: var(--app-case-metal);
+    --color-app-case-metal-light: var(--app-case-metal-light);
+    --color-app-case-metal-shade: var(--app-case-metal-shade);
+    --color-app-case-metal-dark: var(--app-case-metal-dark);
+    --color-app-case-line: var(--app-case-line);
+    --color-app-case-foam: var(--app-case-foam);
+    --color-app-case-foam-light: var(--app-case-foam-light);
+    --color-app-case-foam-dark: var(--app-case-foam-dark);
+    --color-app-case-grip: var(--app-case-grip);
+    --color-app-case-grip-light: var(--app-case-grip-light);
+    --color-app-note: var(--app-note);
+    --color-app-note-ink: var(--app-note-ink);
+    --color-app-note-edge: var(--app-note-edge);
+    --color-app-note-edge-line: var(--app-note-edge-line);
+    --color-app-note-band: var(--app-note-band);
+    --color-app-note-band-line: var(--app-note-band-line);
+    --color-app-gold-light: var(--app-gold-light);
+    --color-app-gold: var(--app-gold);
+    --color-app-gold-side: var(--app-gold-side);
+    --color-app-gold-front: var(--app-gold-front);
+    --color-app-gold-ink: var(--app-gold-ink);
+    --color-app-iron-light: var(--app-iron-light);
+    --color-app-iron: var(--app-iron);
+    --color-app-iron-side: var(--app-iron-side);
+    --color-app-iron-front: var(--app-iron-front);
+    --color-app-iron-ink: var(--app-iron-ink);
+    --color-app-iron-rust: var(--app-iron-rust);
+    --color-app-shine: var(--app-shine);
+    --color-app-shine-soft: var(--app-shine-soft);
+    --color-app-case-shadow: var(--app-case-shadow);
+    --color-app-stamp: var(--app-stamp);
+    --color-app-stamp-paper: var(--app-stamp-paper);
 }
 
 /* The bets of the round on the cloth of the poker, in front of each player */
@@ -200,6 +232,60 @@
 /* An amount typed by a click beside a stake field, sunk in the cloth as it */
 @utility quick-amount {
     @apply h-9 min-w-10 cursor-pointer rounded-full border-0 bg-app-felt-inset px-2 text-sm font-bold tabular-nums text-inherit hover:bg-app-felt-glow disabled:cursor-default disabled:opacity-40;
+}
+
+/* Banknotes of the Contraband in a bundle or a pile, seen from above: the note on top, the edges of the notes under it
+   (--edge, their height), a paper band around them. Sized by its text */
+@utility banknotes {
+    --edge: 0.5rem;
+    height: calc(1.25em + var(--edge));
+    border-radius: 0.125em;
+    background:
+        linear-gradient(90deg, transparent 0.3em, var(--app-note-band-line) 0.3em 0.36em, var(--app-note-band) 0.36em 0.7em, var(--app-note-band-line) 0.7em 0.76em, transparent 0.76em),
+        repeating-linear-gradient(var(--app-note-edge-line) 0 0.0625rem, var(--app-note-edge) 0.0625rem 0.1875rem) 0 1.25em / 100% var(--edge) no-repeat,
+        radial-gradient(circle at 1.3em 0.62em, var(--app-note-ink) 0.28em, transparent 0.34em),
+        linear-gradient(var(--app-note), var(--app-note)) center 0.125em / calc(100% - 0.25em) 1em no-repeat,
+        linear-gradient(var(--app-note-ink), var(--app-note-ink)) center 0.0625em / calc(100% - 0.125em) 1.125em no-repeat,
+        var(--app-note);
+    box-shadow: 0 1px 2px var(--app-case-shadow);
+}
+
+/* A few banknotes out of a bundle, askew */
+@utility banknote-loose {
+    height: 1.25em;
+    border-radius: 0.0625em;
+    rotate: -7deg;
+    outline: 1px solid var(--app-note-ink);
+    outline-offset: -0.18em;
+    background: radial-gradient(circle, var(--app-note-ink) 0.3em, transparent 0.36em), var(--app-note);
+    box-shadow: 0.125em 0.19em 0 -0.0625em var(--app-note-edge), 0 1px 3px var(--app-case-shadow);
+}
+
+/* A bar of the Gold Rush, seen from above: its face, bevelled by its borders, its mark engraved. Sized by its text, in the
+   colors of its metal (ingot-gold, ingot-iron) */
+@utility ingot {
+    @apply relative grid place-items-center overflow-hidden border-solid font-serif leading-none font-bold;
+    width: 9em;
+    height: 3.3em;
+    border-width: 0.32em 0.8em 1em;
+    border-radius: 0.19em;
+    text-shadow: 0 1px 0 var(--app-shine-soft);
+    box-shadow: inset 0 0 0 1px var(--app-shine-soft), 0 0.19em 0.3em var(--app-case-shadow);
+}
+
+@utility ingot-gold {
+    border-color: var(--app-gold-light) var(--app-gold-side) var(--app-gold-front);
+    color: var(--app-gold-ink);
+    background: linear-gradient(105deg, var(--app-gold-side) -20%, var(--app-gold) 30%, var(--app-gold-light) 42%, var(--app-gold) 55%);
+}
+
+@utility ingot-iron {
+    border-color: var(--app-iron-light) var(--app-iron-side) var(--app-iron-front);
+    color: var(--app-iron-ink);
+    background:
+        radial-gradient(ellipse 1.6em 0.55em at 88% 92%, var(--app-iron-rust), transparent),
+        radial-gradient(ellipse 1.2em 0.5em at 12% 6%, var(--app-iron-rust), transparent),
+        linear-gradient(100deg, var(--app-iron-side) -20%, var(--app-iron) 40%, var(--app-iron-side) 120%);
 }
 
 /* Typed, the part of a clock left moves smoothly from a second to the next one */

@@ -1,13 +1,18 @@
 @for (flight of flights(); track flight.id) {
-<app-chip-stack
-    class="chip-flight absolute pointer-events-none"
-    [amount]="flight.amount"
-    [placed]="false"
+<span
+    class="chip-flight absolute flex pointer-events-none"
+    aria-hidden="true"
     [style.left.px]="flight.from.x"
     [style.top.px]="flight.from.y"
     [style.--flight-x.px]="flight.to.x - flight.from.x"
     [style.--flight-y.px]="flight.to.y - flight.from.y"
     [style.--flight-delay.ms]="flight.delay ?? 0"
     (animationend)="land(flight.id, $event)"
-    (animationcancel)="land(flight.id, $event)" />
+    (animationcancel)="land(flight.id, $event)">
+    @if (money(); as template) {
+    <ng-container *ngTemplateOutlet="template; context: { $implicit: flight.amount }" />
+    } @else {
+    <app-chip-stack [amount]="flight.amount" [placed]="false" />
+    }
+</span>
 }
