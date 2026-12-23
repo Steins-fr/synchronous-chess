@@ -1,0 +1,6 @@
+<div class="glass">
+    @for (slip of slips(); track slip) {
+    <span class="slip" animate.enter="slip-drops" [style.left.em]="slip.left" [style.bottom.em]="slip.bottom" [style.rotate.deg]="slip.turn"></span>
+    }
+</div>
+<div class="lid"></div>

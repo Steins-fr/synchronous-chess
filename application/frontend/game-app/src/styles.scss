@@ -160,6 +160,9 @@ html {
     // The call of its inspector, stamped in red on paper
     --app-stamp: #a33434;
     --app-stamp-paper: light-dark(#fffdf7, #efe9dc);
+    // The ballots of the Minority Game, on the paper of the cards: the band of a yes and of a no, under no text
+    --app-vote-yes: #1f63c0;
+    --app-vote-no: #d96a10;
     // The width of a card, larger out of a phone
     --app-card-width: 4.5rem;
 

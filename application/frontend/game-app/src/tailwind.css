@@ -103,6 +103,8 @@
     --color-app-case-shadow: var(--app-case-shadow);
     --color-app-stamp: var(--app-stamp);
     --color-app-stamp-paper: var(--app-stamp-paper);
+    --color-app-vote-yes: var(--app-vote-yes);
+    --color-app-vote-no: var(--app-vote-no);
 }
 
 /* The bets of the round on the cloth of the poker, in front of each player */
@@ -286,6 +288,19 @@
         radial-gradient(ellipse 1.6em 0.55em at 88% 92%, var(--app-iron-rust), transparent),
         radial-gradient(ellipse 1.2em 0.5em at 12% 6%, var(--app-iron-rust), transparent),
         linear-gradient(100deg, var(--app-iron-side) -20%, var(--app-iron) 40%, var(--app-iron-side) 120%);
+}
+
+/* A ballot of the Minority Game: its paper, banded in the color of its vote (ballot-yes, ballot-no) */
+@utility ballot {
+    @apply border-0 border-l-6 rounded-sm bg-app-card-face text-app-card-ink font-medium shadow-sm;
+}
+
+@utility ballot-yes {
+    @apply border-l-app-vote-yes;
+}
+
+@utility ballot-no {
+    @apply border-l-app-vote-no;
 }
 
 /* Typed, the part of a clock left moves smoothly from a second to the next one */

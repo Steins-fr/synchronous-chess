@@ -16,8 +16,11 @@ const test = roomTest.extend<{ minorityGame: TestRoom }>({
 const table = (participant: RoomParticipant): Locator => participant.page.locator('app-minority-table');
 const status = (participant: RoomParticipant): Locator => table(participant).getByRole('status');
 
-/** What stays in place on the page of the Minority Game while the game is played: the status, the question, the actions */
-const STEADY: ReadonlyArray<string> = ['app-minority-table output', '#question', '#actions'];
+/** What stays in place on the page of the Minority Game while the game is played: the status, the question, the camps, the actions, the seats */
+const STEADY: ReadonlyArray<string> = ['app-minority-table output', '#question', '#camps', '#actions', '#seat-0'];
+
+/** The longest question a player may ask */
+const LONGEST_QUESTION: string = 'Would you still vote with the majority of this room if every player had to tell the truth tonight, whatever it costs us?';
 
 type Vote = 'Yes' | 'No';
 
@@ -56,10 +59,21 @@ async function asked(players: ReadonlyArray<RoomParticipant>, spectator: RoomPar
     return asker;
 }
 
+/** A player picks its ballot, then seals it */
+async function votes(player: RoomParticipant, vote: Vote): Promise<void> {
+    await table(player).getByRole('button', { name: vote, exact: true }).click();
+    await table(player).getByRole('button', { name: 'Vote', exact: true }).click();
+}
+
+/** Every page asks for no motion: the ballots and the verdict show at once */
+async function still(participants: ReadonlyArray<RoomParticipant>): Promise<void> {
+    await Promise.all(participants.map((participant: RoomParticipant) => participant.page.emulateMedia({ reducedMotion: 'reduce' })));
+}
+
 /** The players vote: the history of the spectator, open, tells the count */
-async function voted(players: ReadonlyArray<RoomParticipant>, spectator: RoomParticipant, votes: ReadonlyArray<Vote>): Promise<void> {
+async function voted(players: ReadonlyArray<RoomParticipant>, spectator: RoomParticipant, ballots: ReadonlyArray<Vote>): Promise<void> {
     const told: number = await spectator.historyLines().count();
-    await Promise.all(players.map((player: RoomParticipant, index: number) => table(player).getByRole('button', { name: votes[index], exact: true }).click()));
+    await Promise.all(players.map((player: RoomParticipant, index: number) => votes(player, ballots[index])));
     await expect(spectator.historyLines()).toHaveCount(told + 1);
 }
 
@@ -73,6 +87,7 @@ test.describe('Minority game', () => {
         const first: RoomParticipant = await asked(players, eve, 'Do you like the rain?');
         await voted(players, eve, ['Yes', 'Yes', 'Yes', 'Yes']);
         await expect(table(eve).locator('#last-vote')).toHaveText('Question 1: 4 yes, 0 no. Nobody eliminated: a new question');
+        await expect(status(eve)).toHaveText(/ asks a question…$/);
         await expect(status(eve)).not.toHaveText(`${ first.name } asks a question…`);
 
         // The majority is eliminated: Dave alone is left
@@ -96,6 +111,7 @@ test.describe('Minority game', () => {
     test('asks a new question after a tie, the page keeping its place', async ({ minorityGame }) => {
         const [alice, bob, carol, dave, eve] = await started(minorityGame, ['alice', 'bob', 'carol', 'dave'], 'eve');
         const players: RoomParticipant[] = [alice, bob, carol, dave];
+        await dave.narrow(360, 740);
         await Promise.all([...players, eve].map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
 
         await asked(players, eve, 'Is it sunny today?');
@@ -104,13 +120,44 @@ test.describe('Minority game', () => {
         await expect(table(eve).locator('#round')).toHaveText('Question 2 · 4 players in');
 
         // A question after a count: nothing moved, the standings of the end growing the page only once it is over
-        await asked(players, eve, 'Is it rainy today?');
-        await Promise.all(players.map((player: RoomParticipant) => expect(table(player).locator('#question-text')).toHaveText('“Is it rainy today?”')));
+        await asked(players, eve, LONGEST_QUESTION);
+        await Promise.all(players.map((player: RoomParticipant) => expect(table(player).locator('#question-text')).toHaveText(`“${ LONGEST_QUESTION }”`)));
         for (const participant of [...players, eve]) {
             expect(await movedElements(participant.page), participant.name).toEqual([]);
         }
         await voted(players, eve, ['Yes', 'Yes', 'No', 'Yes']);
         await expect(table(eve).locator('#winners')).toHaveText('Winner: carol');
+    });
+
+    test('draws the ballots one by one, then tells the verdict, the end of the game waiting for it to be read', async ({ minorityGame }) => {
+        const [alice, bob, carol, dave, eve] = await started(minorityGame, ['alice', 'bob', 'carol', 'dave'], 'eve');
+        const players: RoomParticipant[] = [alice, bob, carol, dave];
+        const camp = (vote: 'yes' | 'no'): Locator => table(eve).locator(`#camp-${ vote }`);
+        await asked(players, eve, 'Will you vote no?');
+
+        // A ballot picked by mistake is changed before it is sealed
+        await table(alice).getByRole('button', { name: 'No', exact: true }).click();
+        await expect(table(alice).getByRole('button', { name: 'No', exact: true })).toHaveAttribute('aria-pressed', 'true');
+        await expect(table(eve).locator('#urn-count')).toHaveText('Sealed votes: 0/4');
+        await votes(alice, 'Yes');
+        await expect(table(alice).locator('#actions')).toHaveText('Your vote, yes, is sealed');
+        await expect(table(eve).locator('#urn-count')).toHaveText('Sealed votes: 1/4');
+
+        // The ballots leave the urn: nothing tells the outcome yet
+        await Promise.all([votes(bob, 'Yes'), votes(carol, 'Yes'), votes(dave, 'No')]);
+        await expect(status(eve)).toHaveText('The votes are revealed…');
+        await expect(camp('yes')).toContainText('alice');
+        await expect(table(eve).locator('#last-vote')).toHaveText('');
+        await expect(table(eve).locator('#seat-0')).not.toContainText('Eliminated');
+
+        // The verdict, then the end of the game once it was read
+        await expect(table(eve).locator('#last-vote')).toHaveText('Question 1: 3 yes, 1 no. Eliminated: alice, bob, carol');
+        await expect(camp('yes')).toContainText('Majority');
+        await expect(camp('no')).toContainText('Minority');
+        await expect(camp('no')).toContainText('dave');
+        await expect(table(eve).locator('#seat-0')).toContainText('Eliminated');
+        await expect(table(eve).locator('#winners')).toHaveCount(0);
+        await expect(table(eve).locator('#winners')).toHaveText('Winner: dave');
     });
 
     test('eliminates a player not voting in time, a spectator then', SLOW, async ({ minorityGame }) => {
@@ -120,7 +167,7 @@ test.describe('Minority game', () => {
         await expect(table(eve).locator('#variant')).toHaveText('Elimination · votes of 30 s');
 
         await asked(players, eve, 'Do you like the rain?');
-        await Promise.all([alice, bob, carol].map((player: RoomParticipant) => table(player).getByRole('button', { name: 'Yes', exact: true }).click()));
+        await Promise.all([alice, bob, carol].map((player: RoomParticipant) => votes(player, 'Yes')));
         await expect(eve.historyLines().first()).toHaveText('Question 1: 3 yes, 0 no. Eliminated: dave', { timeout: 60_000 });
         await expect(eve.historyLines().nth(1)).toHaveText('dave: no vote in time');
         await expect(table(dave).locator('#actions')).toHaveText('You are eliminated: follow the rest of the game and the chat.');
@@ -140,6 +187,7 @@ test.describe('Minority game', () => {
         test.setTimeout(120_000);
         const [alice, bob, carol, dave] = await started(minorityGame, ['alice', 'bob', 'carol'], 'dave', ['Score']);
         const players: RoomParticipant[] = [alice, bob, carol];
+        await still([...players, dave]);
         await expect(table(dave).locator('#variant')).toHaveText('Score · votes of 1 min');
 
         // Carol alone votes no, scoring the 2 votes of the majority, but at the last round, unanimous
@@ -163,7 +211,7 @@ test.describe('Minority game', () => {
         await asked(players, dave, 'Do you like the rain?');
 
         // Bob votes, then reloads the page
-        await table(bob).getByRole('button', { name: 'No', exact: true }).click();
+        await votes(bob, 'No');
         await expect(table(dave).locator('#seat-1')).toContainText('Sealed');
         await bob.reload();
         bob.expectUnloadPrompts(1);

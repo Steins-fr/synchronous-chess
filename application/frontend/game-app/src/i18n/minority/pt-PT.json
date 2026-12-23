@@ -61,6 +61,10 @@
       "rematch": "Jogar outra vez",
       "start": "Iniciar a partida"
     },
+    "camp": {
+      "majority": "Maioria",
+      "minority": "Minoria"
+    },
     "eliminated": "Foi eliminado: acompanhe o resto da partida e o chat.",
     "game": "Partida {number}:",
     "history": "Jogadas da partida",
@@ -111,12 +115,12 @@
       "asks": "Pergunta",
       "eliminated": "Eliminado",
       "free": "Lugar livre",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Deixar o lugar",
       "points": "{count, plural, one {# ponto} other {# pontos}}",
       "release": "Libertar o lugar",
       "sealed": "Fechado",
-      "take": "Sentar-se",
-      "vote": "{vote, select, yes {Sim} other {Não}}"
+      "take": "Sentar-se"
     },
     "spectators": "{count, plural, one {# espetador} other {# espetadores}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "A aguardar os votos de {names}.",
       "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a aguardar que um deles inicie a partida."
     },
+    "urn": {
+      "sealed": "Votos fechados: {count}/{voters}"
+    },
     "vote": {
       "no": "Não",
       "sealed": "O seu voto, {vote, select, yes {sim} other {não}}, está fechado",
+      "submit": "Votar",
       "yes": "Sim"
     }
   }

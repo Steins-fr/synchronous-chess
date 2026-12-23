@@ -61,6 +61,10 @@
       "rematch": "Сыграть ещё",
       "start": "Начать партию"
     },
+    "camp": {
+      "majority": "Большинство",
+      "minority": "Меньшинство"
+    },
     "eliminated": "Вы выбыли: следите за остальной партией и чатом.",
     "game": "Партия {number}:",
     "history": "Ходы партии",
@@ -111,12 +115,12 @@
       "asks": "Спрашивает",
       "eliminated": "Выбыл",
       "free": "Свободное место",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Освободить место",
       "points": "{count, plural, one {# очко} few {# очка} many {# очков} other {# очка}}",
       "release": "Убрать с места",
       "sealed": "Закрыто",
-      "take": "Сесть",
-      "vote": "{vote, select, yes {Да} other {Нет}}"
+      "take": "Сесть"
     },
     "spectators": "{count, plural, one {# зритель} few {# зрителя} many {# зрителей} other {# зрителя}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "Ждём голоса {names}.",
       "waitingStart": "{count, plural, one {# игрок за столом} few {# игрока за столом} many {# игроков за столом} other {# игрока за столом}}: ожидание, пока один из них начнёт партию."
     },
+    "urn": {
+      "sealed": "Запечатано голосов: {count}/{voters}"
+    },
     "vote": {
       "no": "Нет",
       "sealed": "Ваш голос, {vote, select, yes {да} other {нет}}, запечатан",
+      "submit": "Голосовать",
       "yes": "Да"
     }
   }

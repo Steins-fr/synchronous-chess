@@ -61,6 +61,10 @@
       "rematch": "Main lagi",
       "start": "Mulai permainan"
     },
+    "camp": {
+      "majority": "Mayoritas",
+      "minority": "Minoritas"
+    },
     "eliminated": "Anda tersingkir: ikuti sisa permainan dan obrolannya.",
     "game": "Permainan {number}:",
     "history": "Langkah permainan",
@@ -111,12 +115,12 @@
       "asks": "Bertanya",
       "eliminated": "Tersingkir",
       "free": "Kursi kosong",
+      "gain": "{sign, select, plus {+} other {−}}{amount}",
       "leave": "Tinggalkan kursi",
       "points": "{count, plural, other {# poin}}",
       "release": "Kosongkan kursi",
       "sealed": "Tertutup",
-      "take": "Duduk",
-      "vote": "{vote, select, yes {Ya} other {Tidak}}"
+      "take": "Duduk"
     },
     "spectators": "{count, plural, other {# penonton}}",
     "standings": {
@@ -148,9 +152,13 @@
       "voting": "Menunggu suara {names}.",
       "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
     },
+    "urn": {
+      "sealed": "Suara tersegel: {count}/{voters}"
+    },
     "vote": {
       "no": "Tidak",
       "sealed": "Suara Anda, {vote, select, yes {ya} other {tidak}}, tersegel",
+      "submit": "Beri suara",
       "yes": "Ya"
     }
   }
