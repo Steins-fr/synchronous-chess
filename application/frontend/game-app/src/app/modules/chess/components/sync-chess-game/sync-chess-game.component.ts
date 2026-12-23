@@ -3,7 +3,8 @@ import { Component, OnDestroy, Signal, computed, effect, inject, input, signal, 
 import { MatButtonModule } from '@angular/material/button';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
-import SynchronousChessGameSession, { LiveTurns } from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session';
+import { LiveTurns, PlayedChessGame } from '@app/modules/chess/classes/game-sessions/played-chess-game';
+import SynchronousChessGameSession from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session';
 import SynchronousChessGame from '@app/modules/chess/classes/games/synchronous-chess-game';
 import SynchronousChessGameSessionBuilder from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session-builder';
 import SynchronousChessLocalGameSession from '@app/modules/chess/classes/game-sessions/synchronous-chess-local-game-session';
@@ -21,6 +22,9 @@ import { Room } from '@app/services/room-manager/classes/room/room';
 import { ChessPromotionComponent } from '../chess/chess-promotion/chess-promotion.component';
 import { ChessBoardComponent } from '../chess/chess-board/chess-board.component';
 import { ChessPieceComponent } from '../chess/chess-piece/chess-piece.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
+import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { switchExhaustivenessGuard } from '@app/helpers/switch-exhaustiveness-guard.helper';
@@ -42,6 +46,7 @@ import { PlayedTurn } from '@app/modules/chess/classes/games/played-turn';
 /** The game as the page last heard it */
 interface HeardGame {
     readonly session: SynchronousChessGameSession;
+    readonly game: SynchronousChessGame;
     /** The changes of the game made live */
     readonly live: number;
     readonly turns: number;
@@ -54,7 +59,7 @@ interface HeardGame {
     selector: 'app-sync-chess-game',
     templateUrl: './sync-chess-game.component.html',
     styleUrls: ['./sync-chess-game.component.scss'],
-    imports: [ChessBoardComponent, ChessPromotionComponent, MatButtonModule, ChessPieceComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
+    imports: [ChessBoardComponent, ChessPromotionComponent, MatButtonModule, MatchSetupComponent, ChessPieceComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe],
 })
 export class SyncChessGameComponent implements OnDestroy {
     public readonly room = input.required<Room<ChessPayloads> | undefined>();
@@ -100,6 +105,18 @@ export class SyncChessGameComponent implements OnDestroy {
             : lines;
     });
 
+    /** The result of each game over before the one in progress, with its players, the latest first */
+    public readonly pastResults: Signal<ReadonlyArray<Readonly<PastResult>>> = computed((): ReadonlyArray<Readonly<PastResult>> =>
+        this.gameSession().pastGames().map((played: Readonly<PlayedChessGame>): PastResult => ({
+            number: played.index + 1,
+            label: {
+                key: scopedKey(TranslationScope.CHESS, marker('game.history.game', undefined, 'chess')),
+                params: { number: played.index + 1, white: played.players()?.whitePlayer, black: played.players()?.blackPlayer },
+            },
+            text: SyncChessGameComponent.textOf(played.game.result() as GameResult),
+            verification: null,
+        })).reverse());
+
     protected readonly clockLow: number = CLOCK_LOW;
     /** The clock of the other player, away, on the page of the player waiting for it: the game claimed once over */
     protected readonly awayTimeLeft: Signal<number | null> = turnClock({
@@ -116,9 +133,16 @@ export class SyncChessGameComponent implements OnDestroy {
     });
     /** The names of the players away, listed in the language of the page */
     private readonly listFormat = computed<Intl.ListFormat>(() => new Intl.ListFormat(this.languageService.language(), { type: 'conjunction' }));
-    /** A seated player away during the game: every page waits for it */
-    protected readonly awayStatus: Signal<TranslatableText | undefined> = computed((): TranslatableText | undefined => {
+    /** What the board waits for: both players ready before the game, then a seated player away, for every page */
+    protected readonly status: Signal<TranslatableText | undefined> = computed((): TranslatableText | undefined => {
         const session: SynchronousChessGameSession = this.gameSession();
+        const { whitePlayer, blackPlayer } = session.configuration();
+
+        if (session.matchStart !== null && !session.started()) {
+            // A free seat tells itself it waits for its player
+            return whitePlayer !== undefined && blackPlayer !== undefined ? startText(session.matchStart) : undefined;
+        }
+
         const away: ReadonlyArray<string> = session.awayPlayers();
         return away.length > 0 && !session.seatsOpen() && !session.game.isGameOver()
             ? { key: scopedKey(TranslationScope.CHESS, marker('game.away', undefined, 'chess')), params: { name: this.listFormat().format(away) } }
@@ -135,7 +159,7 @@ export class SyncChessGameComponent implements OnDestroy {
         const playedTurns: ReadonlyArray<Readonly<PlayedTurn>> = game.playedTurns();
         const live: Readonly<LiveTurns> = session.liveTurns();
         const heard: Readonly<HeardGame> = {
-            session, live: live.count, turns: playedTurns.length, board: game.fenBoard(), seatsTaken: session.seatsTaken(),
+            session, game, live: live.count, turns: playedTurns.length, board: game.fenBoard(), seatsTaken: session.seatsTaken(),
         };
         const previous: Readonly<HeardGame> | null = this.heard;
         this.heard = heard;
@@ -145,7 +169,8 @@ export class SyncChessGameComponent implements OnDestroy {
         }
 
         const sounds: OneShotSoundEffect[] = heard.seatsTaken > previous.seatsTaken ? [SoundEffect.SEAT_TAKEN] : [];
-        if (heard.live !== previous.live) {
+        // A new game starts from its own board, silent
+        if (previous.game === game && heard.live !== previous.live) {
             // The turns the history of the room ran since the page last heard the game are not heard, rendered with the
             // live ones that follow them or not: these start from the board the history left
             sounds.push(...this.playedTurnSounds(previous.turns < live.history ? { ...previous, turns: live.history, board: live.board } : previous, heard));
@@ -262,7 +287,11 @@ export class SyncChessGameComponent implements OnDestroy {
         const result: GameResult | null = this.gameSession().game.result();
         return result === null
             ? undefined
-            : { key: scopedKey(TranslationScope.CHESS, SyncChessGameComponent.resultKey(result)), params: { winner: result.winner } };
+            : SyncChessGameComponent.textOf(result);
+    }
+
+    private static textOf(result: GameResult): TranslatableText {
+        return { key: scopedKey(TranslationScope.CHESS, SyncChessGameComponent.resultKey(result)), params: { winner: result.winner } };
     }
 
     // The key of the result in the chess scope, without its scope (scopedKey)
@@ -295,17 +324,17 @@ export class SyncChessGameComponent implements OnDestroy {
         this.gameSession().move(null);
     }
 
-    /** A participant without a seat takes the free one at the bottom of the board, until the game starts */
+    /** A participant without a seat takes the free one at the bottom of the board, while the seats are open */
     public canTakeSeat(): boolean {
         return this.gameSession().seatsOpen() && this.gameSession().myColor === PieceColor.NONE && this.seatedPlayer(this.bottomColor()) === undefined;
     }
 
-    /** The local player leaves its seat, at the bottom of the board, until the game starts */
+    /** The local player leaves its seat, at the bottom of the board, while the seats are open */
     public canLeaveSeat(): boolean {
         return this.gameSession().seatsOpen() && this.gameSession().myColor !== PieceColor.NONE;
     }
 
-    /** The local player frees the seat of a player away, until the game starts: the other seated player, or the host */
+    /** The local player frees the seat of a player away, while the seats are open: the other seated player, or the host */
     public canRelease(color: PieceColor): boolean {
         return this.gameSession().canRelease(color);
     }
@@ -323,6 +352,11 @@ export class SyncChessGameComponent implements OnDestroy {
 
     public leaveSeat(): void {
         this.gameSession().leaveSeat();
+    }
+
+    /** The player of a color is ready for the next game */
+    protected isReady(color: PieceColor): boolean {
+        return this.gameSession().matchStart?.ready().includes(this.seatedPlayer(color) ?? '') ?? false;
     }
 
     protected seatedPlayer(color: PieceColor): string | undefined {

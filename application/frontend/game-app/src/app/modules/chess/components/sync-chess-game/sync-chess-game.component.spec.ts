@@ -1,19 +1,17 @@
-import { gameState } from '@testing/chess-state.helper';
+import { gameState, sessionState } from '@testing/chess-state.helper';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { SyncChessGameComponent } from './sync-chess-game.component';
 import { ChessBoardComponent } from '../chess/chess-board/chess-board.component';
 import SynchronousChessGameSession from '@app/modules/chess/classes/game-sessions/synchronous-chess-game-session';
-import SynchronousChessOnlineGameSession, {
-    ChessPayloads,
-    SCGameSessionType,
-    SealedAction,
-    SealedActionKind
-} from '@app/modules/chess/classes/game-sessions/synchronous-chess-online-game-session';
+import SynchronousChessOnlineGameSession, { ChessPayloads, SCGameSessionType } from '@app/modules/chess/classes/game-sessions/synchronous-chess-online-game-session';
+import { PlayedChessGame, SessionConfiguration } from '@app/modules/chess/classes/game-sessions/played-chess-game';
+import { SealedAction, SealedActionKind } from '@app/modules/chess/classes/game-sessions/sealed-turn';
 import { IntermediateTurn } from '@app/modules/chess/classes/turns/intermediate-turn';
 import PromotionTurn from '@app/modules/chess/classes/turns/promotion-turn';
+import { FenBoard } from '@app/modules/chess/types/fen-board';
+import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import SyncTurn from '@app/modules/chess/classes/turns/sync-turn';
 import Turn from '@app/modules/chess/classes/turns/turn';
 import TurnType from '@app/modules/chess/classes/turns/turn.types';
@@ -33,7 +31,7 @@ import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SOUND_GAP } from '@app/services/sound/game-sounds';
 import { SoundService } from '@app/services/sound/sound.service';
 import { TestHelper } from '@testing/test.helper';
-import { translated } from '@testing/translatable-text.helper';
+import { pastLine, translated } from '@testing/translatable-text.helper';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 describe('SyncChessGameComponent', () => {
@@ -56,9 +54,30 @@ describe('SyncChessGameComponent', () => {
         return fixture.nativeElement.querySelector(`.player-information.${ color }-player .skip-button`);
     }
 
+    function played(): PlayedChessGame {
+        return sessionState(session()).played();
+    }
+
+    /** Every message received is applied, the ones its handling sent included */
+    async function applied(): Promise<void> {
+        const queue = (): Promise<void> => TestHelper.cast<{ queue: Promise<void> }>(session()).queue;
+        for (let last: Promise<void> | null = null; last !== queue();) {
+            last = queue();
+            await last;
+        }
+    }
+
     // The game state is made of signals, its changes are rendered without explicit check
     async function refresh(): Promise<void> {
+        await applied();
         await fixture.whenStable();
+    }
+
+    async function until(check: () => void): Promise<void> {
+        await vi.waitFor(async () => {
+            await refresh();
+            check();
+        });
     }
 
     function setTurn(turn: Turn): void {
@@ -82,20 +101,55 @@ describe('SyncChessGameComponent', () => {
         return fixture.debugElement.query(By.directive(ChessBoardComponent)).componentInstance;
     }
 
+    function receive<Type extends keyof ChessPayloads>(type: Type, payload: ChessPayloads[Type], from: string = 'remote'): void {
+        network.onMessage$.next({ type, payload, origin: MessageOriginType.ROOM_SERVICE, from });
+    }
+
     // The remote player commits to its move, then reveals it
     async function remotePlay(move: Move | null, color: PieceColor = PieceColor.BLACK): Promise<void> {
-        const turn: number = TestHelper.cast<{ turnCount: number }>(session()).turnCount;
+        const { index: game, turnCount: turn }: PlayedChessGame = played();
         const action: SealedAction = { kind: SealedActionKind.MOVE, move };
         const commitment: string = await SynchronousChessOnlineGameSession.commitment(turn, color, action, 'salt');
-        network.onMessage$.next({ type: SCGameSessionType.COMMIT, payload: { turn, commitment }, origin: MessageOriginType.ROOM_SERVICE, from: 'remote' });
-        network.onMessage$.next({ type: SCGameSessionType.REVEAL, payload: { turn, action, salt: 'salt' }, origin: MessageOriginType.ROOM_SERVICE, from: 'remote' });
-        await vi.waitFor(() => expect(session().game.colorHasPlayed(color) || TestHelper.cast<{ turnCount: number }>(session()).turnCount > turn).toEqual(true));
+        receive(SCGameSessionType.COMMIT, { game, turn, commitment });
+        receive(SCGameSessionType.REVEAL, { game, turn, action, salt: 'salt' });
+        await vi.waitFor(() => expect(session().game.colorHasPlayed(color) || played().turnCount > turn).toEqual(true));
     }
 
     // The remote player commits to its move then reveals it at once, its commitment mocked
     function remoteSealed(turn: number, move: Move): void {
-        network.onMessage$.next({ type: SCGameSessionType.COMMIT, payload: { turn, commitment: 'c' }, origin: MessageOriginType.ROOM_SERVICE, from: 'remote' });
-        network.onMessage$.next({ type: SCGameSessionType.REVEAL, payload: { turn, action: { kind: SealedActionKind.MOVE, move }, salt: 'salt' }, origin: MessageOriginType.ROOM_SERVICE, from: 'remote' });
+        const game: number = played().index;
+        receive(SCGameSessionType.COMMIT, { game, turn, commitment: 'c' });
+        receive(SCGameSessionType.REVEAL, { game, turn, action: { kind: SealedActionKind.MOVE, move }, salt: 'salt' });
+    }
+
+    /** The local player drags a piece, from a cell of the board to another one */
+    function drag(from: Vec2, to: Vec2): void {
+        board().piecePicked.emit(from);
+        board().pieceDropped.emit(to);
+    }
+
+    /** The pieces the local player may drag */
+    function draggable(): number {
+        return fixture.nativeElement.querySelectorAll('.grab-available').length;
+    }
+
+    function readyButton(): HTMLButtonElement | null {
+        return fixture.nativeElement.querySelector('#setup #ready');
+    }
+
+    /** The seats showing their player ready */
+    function readySeats(): ReadonlyArray<string> {
+        return [...fixture.nativeElement.querySelectorAll('.chess-seat:has(.ready)')].map((seat: Element) => seat.id);
+    }
+
+    function rematchButton(): HTMLButtonElement | null {
+        return fixture.nativeElement.querySelector('#rematch');
+    }
+
+    /** Another player is ready, or withdraws, having seen the seats as this page does */
+    function remoteReady(ready: boolean = true, from: string = 'remote'): void {
+        const { revision } = TestHelper.cast<{ revision: number }>(session().matchStart);
+        receive(SCGameSessionType.READY, { ready, revision }, from);
     }
 
     function seatButtons(color: 'black' | 'white'): HTMLButtonElement[] {
@@ -106,8 +160,9 @@ describe('SyncChessGameComponent', () => {
         return seatButtons(color).find((button: HTMLButtonElement) => button.textContent?.trim() === label);
     }
 
+    /** The remote player takes a seat, or leaves its own with no color */
     function remoteSeat(color: PieceColor): void {
-        network.onMessage$.next({ type: SCGameSessionType.SEAT, payload: { color }, origin: MessageOriginType.ROOM_SERVICE, from: 'remote' });
+        receive(SCGameSessionType.SEAT, { color });
     }
 
     // A room with the local player and a remote one, no one seated yet
@@ -122,7 +177,7 @@ describe('SyncChessGameComponent', () => {
 
     // The local player takes its seat with its button, the remote one takes the other seat: before it for black, the
     // local player seeing the board from the free seat
-    async function createOnlineGame(localColor: PieceColor = PieceColor.WHITE): Promise<void> {
+    async function takeSeats(localColor: PieceColor = PieceColor.WHITE): Promise<void> {
         await joinOnlineRoom();
         if (localColor === PieceColor.WHITE) {
             seatButton('white', 'Play white')?.click();
@@ -132,6 +187,31 @@ describe('SyncChessGameComponent', () => {
             await refresh();
             seatButton('black', 'Play black')?.click();
         }
+        await refresh();
+    }
+
+    /** Both players are ready: the game starts */
+    async function getReady(): Promise<void> {
+        readyButton()?.click();
+        remoteReady();
+        await refresh();
+        expect(session().started()).toBe(true);
+    }
+
+    async function createOnlineGame(localColor: PieceColor = PieceColor.WHITE): Promise<void> {
+        await takeSeats(localColor);
+        await getReady();
+    }
+
+    /** The chain ends the game in progress */
+    async function endGame(result: GameResult): Promise<void> {
+        gameState(session().game)._result.set(result);
+        played().settle();
+        await refresh();
+    }
+
+    async function playAgain(): Promise<void> {
+        rematchButton()?.click();
         await refresh();
     }
 
@@ -163,6 +243,13 @@ describe('SyncChessGameComponent', () => {
         expect(skipButton('black')).toBeNull();
         expect(component.moveColor()).toEqual(PieceColor.NONE);
         expect(component.history()).toEqual([]);
+        expect(component.pastResults()).toEqual([]);
+        // No player to wait for, nor to be ready
+        expect(text('#game-status')).toEqual('');
+        expect(fixture.nativeElement.querySelector('#setup')).toBeNull();
+        expect(rematchButton()).toBeNull();
+        expect(readySeats()).toEqual([]);
+        expect(draggable()).toEqual(0);
     });
 
     test('should display the players of an online game', async () => {
@@ -171,7 +258,7 @@ describe('SyncChessGameComponent', () => {
 
         // Then
         expect(text('.black-seat')).toEqual('Black player: remote');
-        expect(text('.white-seat')).toEqual('White player: local Leave the seat');
+        expect(text('.white-seat')).toEqual('White player: local');
         expect(text('.spectators')).toEqual('Spectators: 0');
         expect(component.moveColor()).toEqual(PieceColor.WHITE);
         expect(component.canSkip()).toEqual(false);
@@ -254,7 +341,7 @@ describe('SyncChessGameComponent', () => {
 
     test.each([PieceColor.WHITE, PieceColor.BLACK])('should let the player of %s free the seat of the other one, away, before the game starts', async (localColor: PieceColor) => {
         // Given
-        await createOnlineGame(localColor);
+        await takeSeats(localColor);
         const away: 'black' | 'white' = localColor === PieceColor.WHITE ? 'black' : 'white';
         expect(seatButton(away, 'Free the seat')).toBeUndefined();
 
@@ -264,6 +351,8 @@ describe('SyncChessGameComponent', () => {
 
         // Then
         expect(text('#seat-top')).toEqual(`${ away === 'black' ? 'Black' : 'White' } player: remote Free the seat`);
+        expect(text('#game-status')).toEqual('Waiting for remote to come back, or for the seat to be freed.');
+        expect(readyButton()?.disabled).toBe(true);
 
         // When
         const transmit = vi.spyOn(component.room() as Room<ChessPayloads>, 'transmitMessage');
@@ -274,6 +363,7 @@ describe('SyncChessGameComponent', () => {
 
         // Then
         expect(text('#seat-top')).toEqual(`${ away === 'black' ? 'Black' : 'White' } player: Waiting`);
+        expect(text('#game-status')).toEqual('');
         expect(transmit).toHaveBeenCalledExactlyOnceWith(SCGameSessionType.UNSEAT, { color: localColor === PieceColor.WHITE ? PieceColor.BLACK : PieceColor.WHITE, name: 'remote' });
     });
 
@@ -282,7 +372,7 @@ describe('SyncChessGameComponent', () => {
         await joinOnlineRoom('local');
         network.playerAdded$.next(TestHelper.cast<Player>({ name: 'other', isLocal: false, sendData: vi.fn() }));
         remoteSeat(PieceColor.WHITE);
-        network.onMessage$.next({ type: SCGameSessionType.SEAT, payload: { color: PieceColor.BLACK }, origin: MessageOriginType.ROOM_SERVICE, from: 'other' });
+        receive(SCGameSessionType.SEAT, { color: PieceColor.BLACK }, 'other');
         await refresh();
 
         // When the player of white leaves the room
@@ -301,10 +391,12 @@ describe('SyncChessGameComponent', () => {
     });
 
     test('should wait for every player away, their names listed in the language of the page', async () => {
-        // Given: both seated players away during the game, set before the first render
+        // Given: both players away during the game, set before the first render
         network = new RoomNetworkMock('local', true);
         fixture.componentRef.setInput('room', new Room<ChessPayloads>(TestHelper.cast<RoomSocketApi>({}), network.roomNetwork));
-        Object.assign(session(), { awayPlayers: signal<ReadonlyArray<string>>(['alice', 'bob']), seatsOpen: signal<boolean>(false) });
+        const players: SessionConfiguration = { whitePlayer: 'alice', blackPlayer: 'bob' };
+        sessionState(session()).setConfiguration(players);
+        played().start(players);
 
         // When
         await refresh();
@@ -313,21 +405,198 @@ describe('SyncChessGameComponent', () => {
         expect(text('#game-status')).toEqual('Waiting for alice and bob to come back…');
     });
 
-    test('should fix the seats once the game started', async () => {
-        // Given
-        await createOnlineGame();
+    test('should start the game once both players are ready, the seats then final', async () => {
+        // Given: a free seat tells itself it waits for its player
+        await joinOnlineRoom();
+        seatButton('white', 'Play white')?.click();
+        await refresh();
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['', 'Ready: 0/1']);
 
         // When
-        board().piecePicked.emit(new Vec2(4, 6));
-        board().pieceDropped.emit(new Vec2(4, 4));
-        await vi.waitFor(() => expect(session().seatsOpen()).toEqual(false));
+        remoteSeat(PieceColor.BLACK);
         await refresh();
 
-        // Then: leaving the page asks to confirm
+        // Then: no piece moves before the start
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['Click Ready when you want to start.', 'Ready: 0/2']);
+        expect(readySeats()).toEqual([]);
+        expect([component.moveColor(), draggable()]).toEqual([PieceColor.NONE, 0]);
+        expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(false);
+
+        // When
+        readyButton()?.click();
+        await refresh();
+
+        // Then
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['Waiting for remote to be ready.', 'Ready: 1/2']);
+        expect(readySeats()).toEqual(['seat-bottom']);
+        expect(text('#seat-bottom .chess-seat-label')).toEqual('White player: local');
+        expect([component.moveColor(), draggable()]).toEqual([PieceColor.NONE, 0]);
+
+        // When
+        remoteReady();
+        await refresh();
+
+        // Then: the band gives way to the game, leaving the page asks to confirm
+        expect(fixture.nativeElement.querySelector('#setup')).toBeNull();
+        expect(text('#game-status')).toEqual('');
+        expect(readySeats()).toEqual([]);
+        expect([component.moveColor(), draggable()]).toEqual([PieceColor.WHITE, 16]);
         expect(seatButtons('white')).toEqual([]);
         expect(seatButtons('black')).toEqual([]);
         expect(text('.white-seat')).toEqual('White player: local');
+        expect(rematchButton()).toBeNull();
         expect(TestBed.inject(MatchLeaveWarning).inMatch()).toBe(true);
+    });
+
+    test('should show the other player ready, until it withdraws', async () => {
+        // Given
+        await takeSeats();
+
+        // When
+        remoteReady();
+        await refresh();
+
+        // Then
+        expect(readySeats()).toEqual(['seat-top']);
+        expect(text('#seat-top .chess-seat-label')).toEqual('Black player: remote');
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['Click Ready when you want to start.', 'Ready: 1/2']);
+
+        // When
+        remoteReady(false);
+        await refresh();
+
+        // Then
+        expect(readySeats()).toEqual([]);
+        expect(session().started()).toBe(false);
+    });
+
+    test('should show a spectator the players awaited, without button', async () => {
+        // Given
+        await joinOnlineRoom();
+        network.playerAdded$.next(TestHelper.cast<Player>({ name: 'other', isLocal: false, sendData: vi.fn() }));
+
+        // When
+        remoteSeat(PieceColor.WHITE);
+        receive(SCGameSessionType.SEAT, { color: PieceColor.BLACK }, 'other');
+        await refresh();
+
+        // Then
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['Waiting for remote, other to be ready.', 'Ready: 0/2']);
+        expect(readyButton()).toBeNull();
+
+        // When
+        remoteReady(true, 'other');
+        await refresh();
+
+        // Then
+        expect(text('#game-status')).toEqual('Waiting for remote to be ready.');
+        expect(readySeats()).toEqual(['seat-top']);
+
+        // When the game started is over
+        remoteReady();
+        await refresh();
+        expect(session().started()).toBe(true);
+        await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.CHECKMATE });
+
+        // Then: only its players play again
+        expect(session().seatsOpen()).toBe(true);
+        expect(rematchButton()).toBeNull();
+        expect(seatButtons('white')).toEqual([]);
+    });
+
+    test('should clear the board for a new game once the former one is over, both players ready again', async () => {
+        // Given
+        await createOnlineGame();
+        const initial: FenBoard = board().fenBoard();
+        drag(new Vec2(4, 6), new Vec2(4, 4));
+        await remotePlay({ from: [FenColumn.E, FenRow._7], to: [FenColumn.E, FenRow._5] });
+        await refresh();
+        expect(board().fenBoard()).not.toEqual(initial);
+
+        // When
+        await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.CHECKMATE });
+
+        // Then: the seats open again, the result over the board until the new game
+        expect(text('.game-result')).toEqual('Checkmate: White wins');
+        expect(text('#seat-bottom')).toEqual('White player: local Leave the seat');
+        expect(text('#game-status')).toEqual('');
+        expect(rematchButton()?.textContent.trim()).toEqual('Play again');
+        expect(fixture.nativeElement.querySelector('#setup')).toBeNull();
+        expect(component.history()).toHaveLength(2);
+        expect(component.pastResults()).toEqual([]);
+
+        // When
+        const transmit = vi.spyOn(component.room() as Room<ChessPayloads>, 'transmitMessage');
+        const button: HTMLButtonElement | null = rematchButton();
+        button?.click();
+        button?.click();
+        await refresh();
+
+        // Then
+        expect(transmit).toHaveBeenCalledExactlyOnceWith(SCGameSessionType.REMATCH, { game: 1 });
+        expect(board().fenBoard()).toEqual(initial);
+        expect(fixture.nativeElement.querySelector('.game-result')).toBeNull();
+        expect(rematchButton()).toBeNull();
+        expect([text('#game-status'), text('#ready-count')]).toEqual(['Click Ready when you want to start.', 'Ready: 0/2']);
+        expect(draggable()).toEqual(0);
+        expect(component.history()).toEqual([]);
+        expect(component.pastResults().map(pastLine)).toEqual(['Game 1, local (White) and remote (Black): Checkmate: White wins']);
+
+        // When
+        await getReady();
+
+        // Then
+        expect(fixture.nativeElement.querySelector('#setup')).toBeNull();
+        expect(draggable()).toEqual(16);
+    });
+
+    test('should offer a new game once both seats are taken only', async () => {
+        // Given
+        await createOnlineGame();
+        await endGame({ winner: PieceColor.NONE, reason: GameEndReason.STALEMATE });
+        expect(rematchButton()).not.toBeNull();
+
+        // When
+        remoteSeat(PieceColor.NONE);
+        await refresh();
+
+        // Then
+        expect(text('#seat-top')).toEqual('Black player: Waiting');
+        expect(rematchButton()).toBeNull();
+
+        // When
+        remoteSeat(PieceColor.BLACK);
+        await refresh();
+
+        // Then
+        expect(rematchButton()).not.toBeNull();
+    });
+
+    test('should list the games over with the players of each one, the latest first', async () => {
+        // Given: the players swap their seats once the first game is over
+        await createOnlineGame();
+        await endGame({ winner: PieceColor.BLACK, reason: GameEndReason.KING_CAPTURED });
+        seatButton('white', 'Leave the seat')?.click();
+        remoteSeat(PieceColor.WHITE);
+        await refresh();
+        seatButton('black', 'Play black')?.click();
+        await refresh();
+        await playAgain();
+        await getReady();
+
+        // Then: the second game in progress is not one of them
+        expect(component.pastResults().map(pastLine)).toEqual(['Game 1, local (White) and remote (Black): King captured: Black wins']);
+
+        // When
+        await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.AWAY });
+        await playAgain();
+
+        // Then
+        expect(component.pastResults().map(pastLine)).toEqual([
+            'Game 2, remote (White) and local (Black): Black was away when the time ran out: White wins',
+            'Game 1, local (White) and remote (Black): King captured: Black wins',
+        ]);
+        expect(component.pastResults().map(({ number, verification }: Readonly<PastResult>) => [number, verification])).toEqual([[2, null], [1, null]]);
     });
 
     test('should highlight the possible plays of a clicked piece', async () => {
@@ -360,8 +629,7 @@ describe('SyncChessGameComponent', () => {
         await createOnlineGame();
 
         // When
-        board().piecePicked.emit(new Vec2(4, 6));
-        board().pieceDropped.emit(new Vec2(4, 4));
+        drag(new Vec2(4, 6), new Vec2(4, 4));
         await refresh();
 
         // Then
@@ -405,8 +673,7 @@ describe('SyncChessGameComponent', () => {
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
 
         // When the local player moves alone
-        board().piecePicked.emit(new Vec2(4, 6));
-        board().pieceDropped.emit(new Vec2(4, 4));
+        drag(new Vec2(4, 6), new Vec2(4, 4));
         await refresh();
 
         // Then: no turn run
@@ -425,8 +692,7 @@ describe('SyncChessGameComponent', () => {
         await createOnlineGame();
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
         const isHistory = vi.spyOn(TestHelper.cast<Room<ChessPayloads>>(component.room()), 'isHistory').mockReturnValue(true);
-        board().piecePicked.emit(new Vec2(4, 6));
-        board().pieceDropped.emit(new Vec2(4, 4));
+        drag(new Vec2(4, 6), new Vec2(4, 4));
 
         // When the reveals of the turn are in the history
         await remotePlay({ from: [FenColumn.E, FenRow._7], to: [FenColumn.E, FenRow._5] });
@@ -439,8 +705,7 @@ describe('SyncChessGameComponent', () => {
 
         // When the next turn is live
         isHistory.mockReturnValue(false);
-        board().piecePicked.emit(new Vec2(3, 6));
-        board().pieceDropped.emit(new Vec2(3, 4));
+        drag(new Vec2(3, 6), new Vec2(3, 4));
         await remotePlay({ from: [FenColumn.D, FenRow._7], to: [FenColumn.D, FenRow._6] });
         await refresh();
 
@@ -457,26 +722,85 @@ describe('SyncChessGameComponent', () => {
         vi.spyOn(SynchronousChessOnlineGameSession, 'commitment').mockResolvedValue('c');
         const play = vi.spyOn(TestBed.inject(SoundService), 'play');
         const isHistory = vi.spyOn(TestHelper.cast<Room<ChessPayloads>>(component.room()), 'isHistory').mockReturnValue(true);
-        const reveals = (): Promise<void> => TestHelper.cast<{ reveals: Promise<void> }>(session()).reveals;
 
         // When a turn of the history takes the pawn
-        board().piecePicked.emit(new Vec2(4, 6));
-        board().pieceDropped.emit(new Vec2(3, 5));
+        drag(new Vec2(4, 6), new Vec2(3, 5));
         remoteSealed(0, { from: [FenColumn.A, FenRow._7], to: [FenColumn.A, FenRow._6] });
-        await reveals();
+        await applied();
 
         // And the next turn is live, a plain move, rendered with it
         isHistory.mockReturnValue(false);
         expect(session().game.playedTurns()).toHaveLength(1);
-        board().piecePicked.emit(new Vec2(7, 6));
-        board().pieceDropped.emit(new Vec2(7, 5));
+        drag(new Vec2(7, 6), new Vec2(7, 5));
         remoteSealed(1, { from: [FenColumn.H, FenRow._7], to: [FenColumn.H, FenRow._6] });
-        await reveals();
+        await applied();
         expect(session().game.playedTurns()).toHaveLength(2);
         await refresh();
 
         // Then: the live turn is heard from the board the history left, its capture not heard
         expect(play.mock.calls).toEqual([[SoundEffect.CHESS_MOVE, 0]]);
+    });
+
+    describe('the sounds of a new game', () => {
+        /** A black pawn the pawn of E2 may take */
+        function pawnToTake(): void {
+            gameState(session().game)._fenBoard.update((fenBoard: FenBoard) => ChessBoardHelper.setFenPiece(fenBoard, [FenColumn.D, FenRow._3], FenPiece.BLACK_PAWN));
+        }
+
+        test('should clear the board and start silently, a seat taken still heard', async () => {
+            // Given
+            await createOnlineGame();
+            drag(new Vec2(4, 6), new Vec2(4, 4));
+            await remotePlay({ from: [FenColumn.E, FenRow._7], to: [FenColumn.E, FenRow._5] });
+            await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.CHECKMATE });
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When
+            await playAgain();
+            await getReady();
+
+            // Then
+            expect(session().pastGames()).toHaveLength(1);
+            expect(play).not.toHaveBeenCalled();
+
+            // When a seat is taken in the render of the board cleared
+            await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.CHECKMATE });
+            rematchButton()?.click();
+            remoteSeat(PieceColor.NONE);
+            remoteSeat(PieceColor.BLACK);
+            await refresh();
+
+            // Then
+            expect(session().pastGames()).toHaveLength(2);
+            expect(play).toHaveBeenCalledExactlyOnceWith(SoundEffect.SEAT_TAKEN, 0);
+        });
+
+        test('should hear the first turn of the new game from its own board, on a page reloaded during the former one', async () => {
+            // Given: the first turn of the former game is in the history of the room
+            await createOnlineGame();
+            const isHistory = vi.spyOn(TestHelper.cast<Room<ChessPayloads>>(component.room()), 'isHistory').mockReturnValue(true);
+            drag(new Vec2(4, 6), new Vec2(4, 4));
+            await remotePlay({ from: [FenColumn.E, FenRow._7], to: [FenColumn.E, FenRow._5] });
+            await until(() => expect(played().chainTurnCount()).toEqual(1));
+            isHistory.mockReturnValue(false);
+            expect(session().liveTurns().history).toEqual(1);
+            await endGame({ winner: PieceColor.WHITE, reason: GameEndReason.CHECKMATE });
+            await playAgain();
+            await getReady();
+            expect(session().liveTurns()).toEqual({ count: 0, history: 0, board: session().game.fenBoard() });
+            pawnToTake();
+            await refresh();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+            // When
+            drag(new Vec2(4, 6), new Vec2(3, 5));
+            await remotePlay({ from: [FenColumn.A, FenRow._7], to: [FenColumn.A, FenRow._6] });
+            await refresh();
+
+            // Then
+            expect(session().game.playedTurns()).toHaveLength(1);
+            expect(play.mock.calls).toEqual([[SoundEffect.CHESS_CAPTURE, 0]]);
+        });
     });
 
     test('should skip an intermediate turn', async () => {
@@ -642,12 +966,14 @@ describe('SyncChessGameComponent', () => {
         /** The local player, white, plays a turn with the remote one, then its move of the next turn */
         async function playedSecondTurn(): Promise<void> {
             await createOnlineGame();
-            board().piecePicked.emit(new Vec2(4, 6));
-            board().pieceDropped.emit(new Vec2(4, 4));
+            drag(new Vec2(4, 6), new Vec2(4, 4));
             await remotePlay({ from: [FenColumn.E, FenRow._7], to: [FenColumn.E, FenRow._5] });
-            board().piecePicked.emit(new Vec2(3, 6));
-            board().pieceDropped.emit(new Vec2(3, 4));
-            await refresh();
+            drag(new Vec2(3, 6), new Vec2(3, 4));
+            // The chain holds the turn, then the commitment the claim is checked with
+            await until(() => {
+                expect(played().chainTurnCount()).toEqual(1);
+                expect(played().commitments.has(1, PieceColor.WHITE)).toBe(true);
+            });
         }
 
         test('should claim the game of the other player away 30 seconds after the local player played', async () => {

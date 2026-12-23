@@ -10,7 +10,7 @@ import { describe, test, expect } from 'vitest';
 describe('SynchronousChessGameSessionBuilder', () => {
     test('should create the same online session for the host and the other participants', () => {
         // Given
-        const room: Room<ChessPayloads> = TestHelper.cast<Room<ChessPayloads>>({ messenger: () => new Subject() });
+        const room: Room<ChessPayloads> = TestHelper.cast<Room<ChessPayloads>>({ messenger: () => new Subject(), localPlayer: { name: 'a' } });
 
         // When
         const session: SynchronousChessGameSession = SynchronousChessGameSessionBuilder.buildOnline(room);

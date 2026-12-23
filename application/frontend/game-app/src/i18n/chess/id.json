@@ -6,8 +6,10 @@
     "clock": "{seconds} dtk",
     "history": {
       "away": "{color, select, w {Waktu habis saat Putih tidak hadir} other {Waktu habis saat Hitam tidak hadir}}",
+      "game": "Permainan {number}, {white} (Putih) dan {black} (Hitam):",
       "move": "Giliran {turn}{kind, select, intermediate { (antara)} other {}} · {color, select, w {Putih} other {Hitam}}: {from} → {to}",
       "pass": "Giliran {turn}{kind, select, intermediate { (antara)} other {}} · {color, select, w {Putih melewati giliran} other {Hitam melewati giliran}}",
+      "past": "Permainan yang dimainkan",
       "promotion": "Giliran {turn}{kind, select, intermediate { (antara)} other {}} · {color, select, w {Putih} other {Hitam}}: promosi di {square} menjadi {piece, select, q {menteri} r {benteng} b {gajah} other {kuda}}",
       "title": "Langkah permainan"
     },
@@ -20,6 +22,7 @@
     "pass": "Lewati",
     "played": "sudah melangkah",
     "promotion": "Promosi",
+    "rematch": "Main lagi",
     "result": {
       "away": "{winner, select, w {Waktu habis saat Hitam tidak hadir: Putih menang} other {Waktu habis saat Putih tidak hadir: Hitam menang}}",
       "checkmate": "Skakmat: {winner, select, w {Putih menang} other {Hitam menang}}",
@@ -112,7 +115,7 @@
       "trigger": "<strong>Pemicu.</strong> Setelah giliran serentak, giliran antara terjadi jika buah yang bergerak tiba di petak yang sudah diserang (atau dilindungi) lawan sebelum giliran, dan buah lawan dapat memakannya secara sah."
     },
     "players": {
-      "seatsFreed": "Dua pemain. Setiap peserta ruang, termasuk tuan rumah, memilih warnanya di antara kursi yang kosong. Kursi ditetapkan sejak langkah pertama; peserta lain menjadi penonton. Sampai saat itu, pemain lain atau tuan rumah dapat mengosongkan kursi pemain yang tidak hadir.",
+      "seatsReady": "Dua pemain. Setiap peserta ruang, termasuk tuan rumah, memilih warnanya di antara kursi yang kosong, lalu mengeklik “Siap”. Permainan dimulai dan kursi ditetapkan begitu kedua pemain siap; peserta lain menjadi penonton. Sampai saat itu, pemain lain atau tuan rumah dapat mengosongkan kursi pemain yang tidak hadir. Setelah permainan selesai, para pemain dapat main lagi atau meninggalkan kursinya.",
       "shortTitle": "Pemain",
       "simultaneousMoves": "Kedua pemain melangkah bersamaan, masing-masing tanpa mengetahui langkah yang lain. Setelah keduanya memilih, kedua langkah dibuka dan dijalankan sesuai aturan di bawah.",
       "title": "Pemain dan prinsip"
