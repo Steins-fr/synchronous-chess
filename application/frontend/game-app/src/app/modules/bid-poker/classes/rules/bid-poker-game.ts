@@ -61,6 +61,26 @@ export type BidEvent =
     | { readonly kind: BidEventKind.MISSED; readonly session: number; readonly lot: number | null; readonly phase: BidPokerPhase;
         readonly reason: MissedReason; readonly players: ReadonlyArray<number> };
 
+/** The lot sold, or not */
+export type LotEvent = Extract<BidEvent, { readonly kind: BidEventKind.SOLD | BidEventKind.UNSOLD }>;
+
+/** What a table shows of the game at some point */
+export type BidPokerView = Pick<BidPokerState, 'session' | 'lots' | 'lotIndex' | 'committed' | 'coins' | 'bank' | 'holdings' | 'absent' | 'withheld'>;
+
+/**
+ * A lot closed, and the game around it: the next lot, the next session or the end of the game may come at once, clearing
+ * the lots and the commitments
+ */
+export interface ClosedLot {
+    readonly event: Readonly<LotEvent>;
+    /** The bids revealed, 0 for none, in the order of the commitments */
+    readonly bids: ReadonlyArray<Readonly<Bid>>;
+    /** The game as the lot closed */
+    readonly before: Readonly<BidPokerView>;
+    /** The game once the lot is settled, and nothing more: its cards and its coins moved, the debts of the end not paid yet */
+    readonly after: Readonly<BidPokerView>;
+}
+
 interface BidPokerState {
     readonly phase: BidPokerPhase;
     /** 0 the dealing session, then the change sessions */
@@ -87,6 +107,8 @@ interface BidPokerState {
      */
     readonly withheld: ReadonlyArray<number>;
     readonly events: ReadonlyArray<Readonly<BidEvent>>;
+    /** The lots closed, in the order of the game */
+    readonly closed: ReadonlyArray<Readonly<ClosedLot>>;
     /** Counts the moves of the game: a claim of a timeout names the step it waited at */
     readonly step: number;
     readonly result: BidPokerResult | null;
@@ -123,6 +145,7 @@ export class BidPokerGame {
     public readonly absent: Signal<ReadonlyArray<number>> = computed(() => this._state().absent);
     public readonly withheld: Signal<ReadonlyArray<number>> = computed(() => this._state().withheld);
     public readonly events: Signal<ReadonlyArray<Readonly<BidEvent>>> = computed(() => this._state().events);
+    public readonly closed: Signal<ReadonlyArray<Readonly<ClosedLot>>> = computed(() => this._state().closed);
     public readonly step: Signal<number> = computed(() => this._state().step);
     public readonly result: Signal<BidPokerResult | null> = computed(() => this._state().result);
     /** The players the phase waits for */
@@ -266,6 +289,7 @@ export class BidPokerGame {
             absent: [],
             withheld: [],
             events: [],
+            closed: [],
             step: 0,
             result: null,
         };
@@ -345,22 +369,25 @@ export class BidPokerGame {
             const holdings: ReadonlyArray<ReadonlyArray<number>> = lot.seller === null
                 ? state.holdings
                 : state.holdings.map((held: ReadonlyArray<number>, player: number) => player === lot.seller ? [...held, ...lot.cards] : held);
-            return this.next({
+            return this.closing(state, bids, { kind: BidEventKind.UNSOLD, session: state.session, lot: lot.index, seller: lot.seller }, {
                 ...state,
                 holdings,
                 out: lot.seller === null ? [...state.out, ...lot.cards] : state.out,
-                events: [...state.events, { kind: BidEventKind.UNSOLD, session: state.session, lot: lot.index, seller: lot.seller }],
             });
         }
 
         const [winner, ...tied] = bids.filter((bid: Readonly<Bid>) => bid.amount === price).map((bid: Readonly<Bid>) => bid.player);
-        return this.next({
+        return this.closing(state, bids, { kind: BidEventKind.SOLD, session: state.session, lot: lot.index, winner, price, bids, tied }, {
             ...state,
             coins: state.coins.map((coins: number, player: number) => coins - (player === winner ? price : 0) + (player === lot.seller ? price : 0)),
             bank: state.bank + (lot.seller === null ? price : 0),
             holdings: state.holdings.map((held: ReadonlyArray<number>, player: number) => player === winner ? [...held, ...lot.cards] : held),
-            events: [...state.events, { kind: BidEventKind.SOLD, session: state.session, lot: lot.index, winner, price, bids, tied }],
         });
+    }
+
+    /** The lot closed is told, with the game before and after it, then the game goes on */
+    private closing(before: Readonly<BidPokerState>, bids: ReadonlyArray<Readonly<Bid>>, event: Readonly<LotEvent>, after: Readonly<BidPokerState>): BidPokerState {
+        return this.next({ ...after, events: [...before.events, event], closed: [...before.closed, { event, bids, before, after }] });
     }
 
     /** The discards of each player, in the order of the players, make the lots of the session */
