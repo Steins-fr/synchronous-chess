@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { pickSettings, startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -56,13 +57,12 @@ async function seated(room: TestRoom, north: ReadonlyArray<string>, south: Reado
     return match;
 }
 
-/** The first North player starts the match with the options picked: the players draw the pairs, the first trunk is packed */
+/** The first North player picks the options, then the players get ready: they draw the pairs, the first trunk is packed */
 async function started(room: TestRoom, north: ReadonlyArray<string>, south: ReadonlyArray<string>, spectator: string, picks: ReadonlyArray<string> = []): Promise<Match> {
     const match: Match = await seated(room, north, south, spectator);
-    for (const pick of picks) {
-        await table(match.north[0]).getByRole('radio', { name: pick, exact: true }).click();
-    }
-    await table(match.north[0]).getByRole('button', { name: 'Start the game' }).click();
+    const players: ReadonlyArray<RoomParticipant> = [...match.north, ...match.south];
+    await pickSettings(players, picks);
+    await startMatch(players);
     await expect(status(match.spectator)).toHaveText(/ packs a trunk…$/);
     await match.spectator.openHistory();
     return match;
@@ -264,7 +264,7 @@ test.describe('Contraband', () => {
 
         // A new match, its seats open
         await table(match.north[0]).getByRole('button', { name: 'Play again' }).click();
-        await expect(status(match.north[0])).toHaveText('Pick the variant, the customs and the games, then start.');
+        await expect(status(match.north[0])).toHaveText('Pick the settings, then click Ready.');
         await expect(eve.pastLines()).toHaveCount(1);
         await expect(eve.pastLines().first()).toHaveText('Match 1: The Northern country wins by 150 million');
     });

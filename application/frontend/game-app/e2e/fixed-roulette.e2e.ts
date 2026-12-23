@@ -1,4 +1,5 @@
 import { expect, Locator } from '@playwright/test';
+import { pickSettings, startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -55,15 +56,13 @@ async function seated(room: TestRoom, players: readonly [string, string], specta
     return { players: [first, second], spectator: watching };
 }
 
-/** The first player starts the match with the time picked: the players draw the first croupier, which places the ball */
+/** The first player picks the time, then the players get ready: they draw the first croupier, which places the ball */
 async function started(room: TestRoom, players: readonly [string, string], spectator: string, time?: string): Promise<Match> {
     const match: Match = await seated(room, players, spectator);
-    const starter: RoomParticipant = match.players[0];
-    await expect(status(starter)).toHaveText('Pick the time of the bets, then start the match.');
-    if (time !== undefined) {
-        await table(starter).getByRole('radio', { name: time, exact: true }).click();
-    }
-    await table(starter).getByRole('button', { name: 'Start the match', exact: true }).click();
+    await expect(status(match.players[0])).toHaveText('Pick the settings, then click Ready.');
+    await expect(status(match.players[1])).toHaveText(`${ match.players[0].name } picks the settings: click Ready if they suit you.`);
+    await pickSettings(match.players, time === undefined ? [] : [time]);
+    await startMatch(match.players);
     await expect(status(match.spectator)).toHaveText(/ places the ball and bets…$/);
     await match.spectator.openHistory();
     return match;
@@ -181,7 +180,7 @@ test.describe('Fixed Roulette', () => {
 
         // A new match, the players seated still; the conversation of the match over stays readable, closed
         await table(bob).getByRole('button', { name: 'Play again', exact: true }).click();
-        await expect(status(alice)).toHaveText('Pick the time of the bets, then start the match.');
+        await expect(status(alice)).toHaveText('Pick the settings, then click Ready.');
         await expect(carol.pastLines()).toHaveCount(1);
         await expect(carol.pastLines().first()).toHaveText('Match 1: alice wins, 550 chips to 450 chips');
         await carol.selectPrivate('alice and bob');
@@ -354,7 +353,7 @@ test.describe('Fixed Roulette', () => {
 
         // A new match: both players all in off the ball, the bank takes every chip, a draw
         await table(first.punter).getByRole('button', { name: 'Play again', exact: true }).click();
-        await table(first.punter).getByRole('button', { name: 'Start the match', exact: true }).click();
+        await startMatch(match.players);
         const second: Roles = await played(match, 1, (): GameMoves => ({ ball: 3, croupier: [500, 0, 0, 0], punter: [0, 500, 0, 0] }));
         await expect(status(carol)).toHaveText('The match is over.');
         await expect(table(carol).locator('#result')).toHaveText('A draw, 0 chips each');
