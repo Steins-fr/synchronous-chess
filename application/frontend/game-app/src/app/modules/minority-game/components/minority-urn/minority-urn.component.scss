@@ -1,0 +1,56 @@
+// The front of the box, the ballots seen through it, a gleam across the glass
+.glass {
+    position: absolute;
+    inset: 2em 0.25em 0;
+    border: 2px solid var(--app-shine-soft);
+    border-top: 0;
+    border-radius: 0 0 0.5em 0.5em;
+    background: linear-gradient(var(--app-felt-glow), var(--app-felt-inset));
+    box-shadow: 0 0.4em 0.6em var(--app-case-shadow);
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(115deg, transparent 12%, var(--app-shine-soft) 13% 24%, transparent 25% 31%, var(--app-felt-glow) 32% 36%, transparent 37%);
+    }
+}
+
+// The lid seen from above, its slot
+.lid {
+    position: absolute;
+    inset: 0.75em 0 auto;
+    height: 1.4em;
+    clip-path: polygon(9% 0, 91% 0, 100% 78%, 100% 100%, 0 100%, 0 78%);
+    background:
+        radial-gradient(ellipse 1.5em 0.17em at 50% 42%, var(--app-case-line) 92%, transparent),
+        linear-gradient(var(--app-case-metal-light), var(--app-case-metal) 77%, var(--app-case-metal-dark) 78%);
+    transform-origin: 0 100%;
+    transition: transform var(--app-motion-fast) ease-out;
+
+    :host(.open) & {
+        transform: translate(-0.4em, -0.2em) rotate(-14deg);
+    }
+}
+
+// A ballot folded in two: its fold, nothing of its vote
+.slip {
+    position: absolute;
+    width: 2.2em;
+    height: 1.15em;
+    border-radius: 0.1em;
+    background: linear-gradient(var(--app-card-face) 47%, var(--app-card-edge) 48% 52%, var(--app-card-face) 53%);
+    box-shadow: 0 1px 2px var(--app-case-shadow);
+}
+
+.slip-drops {
+    animation: slip-drops var(--app-motion-medium) cubic-bezier(0.5, 0, 0.8, 1);
+}
+
+@keyframes slip-drops {
+    from {
+        opacity: 0;
+        transform: translateY(-3.5em);
+    }
+}
