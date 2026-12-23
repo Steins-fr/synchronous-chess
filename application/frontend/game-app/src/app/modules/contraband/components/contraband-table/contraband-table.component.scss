@@ -21,10 +21,6 @@
 }
 
 // The call of the inspector, stamped on the trunk
-.stamp {
-    transform: translateX(-50%) rotate(-7deg);
-}
-
 .stamp-shown {
     animation: stamp-shown var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
 }
@@ -32,11 +28,11 @@
 @keyframes stamp-shown {
     from {
         opacity: 0;
-        transform: translateX(-50%) rotate(-14deg) scale(2);
+        transform: rotate(-9deg) scale(2);
     }
 }
 
-// What a trunk gave a player pops up as its chips reach it, then the winners at the end of the match
+// What a trunk gave a player pops up as its money reaches it, then the winners at the end of the match
 .gain-shown {
     animation: gain-shown var(--app-motion-fast) cubic-bezier(0.2, 0.8, 0.2, 1) var(--app-motion-medium) backwards;
 }

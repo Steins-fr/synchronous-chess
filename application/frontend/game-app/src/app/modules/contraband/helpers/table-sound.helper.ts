@@ -1,4 +1,3 @@
-import { chipsOf } from '@app/modules/playing-cards/types/chip';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { gameEndSound } from '@app/services/sound/game-sounds';
 import { OneShotSoundEffect } from '@app/services/sound/sound-files';
@@ -33,7 +32,7 @@ export interface RevealTimes {
 
 /**
  * The sounds of a change of the table, from what the page last heard: a seat taken, the customs open, a trunk revealed,
- * its lid lifting then the chips of the money it moved, and the end of the match once the last trunk is read, won or lost
+ * its lid lifting then the money it moved, and the end of the match once the last trunk is read, won or lost
  * by the country of the local player, won for a spectator, a draw on a tie
  */
 export function tableSounds(
@@ -51,7 +50,7 @@ export function tableSounds(
     }
     if (settled !== undefined) {
         sounds.push({ effect: SoundEffect.POKER_CARD_TURN, delay: times.lid });
-        if (movesChips(settled)) {
+        if (movesMoney(settled)) {
             sounds.push({ effect: SoundEffect.CHIPS, delay: times.opened });
         }
     }
@@ -62,7 +61,7 @@ export function tableSounds(
     return sounds;
 }
 
-/** Whether a trunk settled moves chips: half a million makes none */
-function movesChips({ movement: { smuggled, seized, indemnity } }: Readonly<SettledEvent>): boolean {
-    return [smuggled, seized, indemnity].some((amount: number) => chipsOf(amount).length > 0);
+/** Whether a trunk settled moves money: an iron bar let through moves none */
+function movesMoney({ movement: { smuggled, seized, indemnity } }: Readonly<SettledEvent>): boolean {
+    return [smuggled, seized, indemnity].some((amount: number) => amount > 0);
 }

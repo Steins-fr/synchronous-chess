@@ -6,9 +6,9 @@
         @if (absent()) {
         <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
         }
-        @if (money !== null && !canLeave() && !canRelease()) {
-        <!-- The money left in its ATM, in chips, beside its name: a seat of a phone has no room for them -->
-        <span class="ml-auto hidden shrink-0 @md:block"><app-chip-stack [amount]="money" /></span>
+        @if (money !== null && !absent() && !canLeave() && !canRelease()) {
+        <!-- The money left in its ATM, in banknotes, beside its name: a seat of a phone, or one telling its player is late, has no room for them -->
+        <span class="ml-auto hidden shrink-0 @md:block"><app-contraband-money class="align-middle" [amount]="money" /></span>
         }
     </span>
     @if (role(); as part) {

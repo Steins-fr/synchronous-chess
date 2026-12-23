@@ -1,0 +1,11 @@
+@if (gold()) {
+<b class="ingot ingot-gold">Au</b>
+} @else {
+@for (bundles of piles(); track $index) {
+<!-- The edge of a bundle is a line of the pile -->
+<span class="pile banknotes w-3.5" [attr.data-bundles]="bundles" [style.--edge.rem]="bundles * 0.1875"></span>
+}
+@if (money().loose) {
+<span class="banknote-loose w-3.5"></span>
+}
+}

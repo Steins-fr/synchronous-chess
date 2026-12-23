@@ -1,9 +1,9 @@
 import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { signed } from '@app/modules/commit-reveal/helpers/table-texts.helper';
-import { ChipStackComponent } from '@app/modules/playing-cards/components/chip-stack/chip-stack.component';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Team } from '../../classes/rules/contraband-rules';
+import { ContrabandMoneyComponent } from '../contraband-money/contraband-money.component';
 
 /** The part of a player in the game in progress */
 export enum CustomsRole {
@@ -13,13 +13,13 @@ export enum CustomsRole {
 
 /**
  * A seat of the table, in the color of its country: its player, its part in the game in progress on its border, the money
- * left in its ATM, in chips, and on its account of the third country. The seat the game waits for is outlined, a halo
+ * left in its ATM, in banknotes, and on its account of the third country. The seat the game waits for is outlined, a halo
  * beating around it; at the end, the balance of its player
  */
 @Component({
     selector: 'app-contraband-seat',
     templateUrl: './contraband-seat.component.html',
-    imports: [ChipStackComponent, MatButtonModule, TranslocoDirective],
+    imports: [ContrabandMoneyComponent, MatButtonModule, TranslocoDirective],
     host: {
         'class': 'table-seat border-l-4',
         '[id]': '"seat-" + seat()',

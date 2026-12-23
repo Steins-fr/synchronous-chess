@@ -12,7 +12,6 @@ import { touchedError } from '@app/modules/form/field-error';
 import { StakeFieldComponent } from '@app/modules/form/stake-field/stake-field.component';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
-import { chipsOf } from '@app/modules/playing-cards/types/chip';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { PrivateConversations } from '@app/modules/private-conversations/classes/private-conversations';
 import { PrivatePayloads } from '@app/modules/private-conversations/classes/private-messages';
@@ -37,6 +36,7 @@ import { Crossing } from '../../classes/rules/schedule';
 import { ContrabandResult, ContrabandStanding } from '../../classes/rules/standings';
 import { CrossingEvent, eventText, lastSettled, SettledEvent, trunkText } from '../../helpers/contraband-texts.helper';
 import { HeardContrabandTable, RevealTimes, tableSounds, TimedSound } from '../../helpers/table-sound.helper';
+import { ContrabandMoneyComponent } from '../contraband-money/contraband-money.component';
 import { ContrabandSeatComponent, CustomsRole } from '../contraband-seat/contraband-seat.component';
 import { Bar, ContrabandTrunkComponent, TRUNK_REVEAL, TrunkReveal } from '../contraband-trunk/contraband-trunk.component';
 
@@ -96,7 +96,7 @@ interface TrunkView {
     readonly open: boolean;
     /** It is being revealed */
     readonly opening: boolean;
-    /** The money it holds, in chips */
+    /** The money it holds, in banknotes */
     readonly amount: number;
     /** The bar it holds instead, in the Gold Rush */
     readonly bar: Bar | null;
@@ -177,7 +177,7 @@ interface MovesShown {
     templateUrl: './contraband-table.component.html',
     styleUrl: './contraband-table.component.scss',
     imports: [
-        ChipFlightsComponent, ChoiceFieldComponent, ContrabandSeatComponent, ContrabandTrunkComponent, MatButtonModule, StakeFieldComponent, SteadyHeightDirective,
+        ChipFlightsComponent, ChoiceFieldComponent, ContrabandMoneyComponent, ContrabandSeatComponent, ContrabandTrunkComponent, MatButtonModule, StakeFieldComponent, SteadyHeightDirective,
         TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
@@ -209,6 +209,7 @@ export class ContrabandTableComponent implements OnDestroy {
     protected readonly variants = ContrabandVariant;
     protected readonly countries = Team;
     protected readonly roles = CustomsRole;
+    protected readonly bars = Bar;
     protected readonly variant: Signal<ContrabandVariant | undefined> = computed((): ContrabandVariant | undefined => this.game()?.variant);
 
     /** The variant, the time of the customs and the games the local player picks before starting the match */
@@ -438,7 +439,7 @@ export class ContrabandTableComponent implements OnDestroy {
     public readonly pastResults: Signal<ReadonlyArray<Readonly<PastResult>>> = pastResultsOf(this.session, this.key(marker('table.match', undefined, 'contraband')),
         (result: ContrabandResult): TranslatableText => this.resultText(result));
 
-    /** The session caught up with the history of the room: the table hears the changes from there, and flies their chips */
+    /** The session caught up with the history of the room: the table hears the changes from there, and flies their money */
     private liveSession: ContrabandSession | null = null;
     private heard: Readonly<{ session: ContrabandSession; game: ContrabandGameState | null; table: Readonly<HeardContrabandTable> }> | null = null;
     /** The moves last shown, with their session, their game, and the table shown */
@@ -452,9 +453,9 @@ export class ContrabandTableComponent implements OnDestroy {
         };
     });
 
-    /** The places of the chips on the table: the trunk, and the players of the game at the customs */
+    /** The places of the money on the table: the trunk, and the players of the game at the customs */
     private readonly tableView: Signal<ElementRef<HTMLElement>> = viewChild.required('tableSection');
-    /** The chips the trunks revealed moved, flying over the table */
+    /** The money the trunks revealed moved, flying over the table */
     private readonly chipFlights: Signal<ChipFlightsComponent> = viewChild.required('chipFlights');
 
     // A session catches up with the history of the room before its first live message: the table hears the changes from there
@@ -836,15 +837,15 @@ export class ContrabandTableComponent implements OnDestroy {
     }
 
     /**
-     * The money a trunk revealed moved, in chips flying over the cloth: smuggled to the smuggler, seized to the inspector,
-     * the indemnity from the inspector to the smuggler. Half a million makes no chip. Heard with the reveal
+     * The money a trunk revealed moved, flying over the cloth: smuggled to the smuggler, seized to the inspector,
+     * the indemnity from the inspector to the smuggler. Heard with the reveal
      */
     private launch({ movement: { smuggled, seized, indemnity } }: Readonly<SettledEvent>): void {
         const flights: ReadonlyArray<Readonly<{ amount: number; from: string; to: string; delay: number }>> = [
             { amount: smuggled, from: 'trunk', to: CustomsRole.SMUGGLER, delay: 0 },
             { amount: seized, from: 'trunk', to: CustomsRole.INSPECTOR, delay: 0 },
             { amount: indemnity, from: CustomsRole.INSPECTOR, to: CustomsRole.SMUGGLER, delay: smuggled > 0 ? INDEMNITY_DELAY : 0 },
-        ].filter(({ amount }: Readonly<{ amount: number }>) => chipsOf(amount).length > 0);
+        ].filter(({ amount }: Readonly<{ amount: number }>) => amount > 0);
         const table: HTMLElement = this.tableView().nativeElement;
         const origin: DOMRect = table.getBoundingClientRect();
         // The table still shows the game of the trunk: its trunk and its players at the customs
