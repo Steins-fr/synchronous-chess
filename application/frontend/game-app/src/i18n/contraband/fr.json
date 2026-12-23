@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Contrôler",
+      "hint": "{kind, select, check {Lingot d'or : vous le saisissez. Lingot de fer : vous payez {indemnity, plural, one {# million} other {# millions}}.} all {Au plus {amount, plural, one {# million} other {# millions}} : vous la saisissez. Vide : vous payez {indemnity, plural, one {# million} other {# millions}}.} other {Au plus {amount, plural, one {# million} other {# millions}} : vous la saisissez. Vide, ou plus : vous payez {indemnity, plural, one {# million} other {# millions}}.}}",
       "pass": "Laisser passer"
     },
     "conversation": {

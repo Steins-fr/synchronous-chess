@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Controlla",
+      "hint": "{kind, select, check {Lingotto d'oro: lo sequestri. Lingotto di ferro: paghi {indemnity, plural, one {# milione} other {# milioni}}.} all {Al massimo {amount, plural, one {# milione} other {# milioni}}: la sequestri. Vuota: paghi {indemnity, plural, one {# milione} other {# milioni}}.} other {Al massimo {amount, plural, one {# milione} other {# milioni}}: la sequestri. Vuota, o di più: paghi {indemnity, plural, one {# milione} other {# milioni}}.}}",
       "pass": "Lascia passare"
     },
     "conversation": {

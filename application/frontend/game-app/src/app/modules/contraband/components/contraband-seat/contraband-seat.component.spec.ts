@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { Team } from '../../classes/rules/contraband-rules';
 import { ContrabandSeatComponent, CustomsRole } from './contraband-seat.component';
 
 describe('ContrabandSeatComponent', () => {
@@ -19,10 +20,10 @@ describe('ContrabandSeatComponent', () => {
 
     beforeEach(async () => {
         fixture = TestBed.createComponent(ContrabandSeatComponent);
-        await show({ seat: 5, name: null });
+        await show({ seat: 5, team: Team.SOUTH, name: null });
     });
 
-    test('should show a free seat, taken by a click, the chips moved flying to the seat itself', async () => {
+    test('should show a free seat, in the color of its country, taken by a click', async () => {
         // Given
         const take = vi.fn();
         fixture.componentInstance.take.subscribe(take);
@@ -35,49 +36,40 @@ describe('ContrabandSeatComponent', () => {
         expect(host().id).toEqual('seat-5');
         expect(shown()).toEqual(['Free seat', 'Sit here']);
         expect(take).toHaveBeenCalledOnce();
-        expect(fixture.componentInstance.accountPlace()).toBe(host());
+        expect(host().classList).toContain('border-l-app-country-south');
+        expect(host().querySelector('app-chip-stack')).toBeNull();
     });
 
-    test('should show its player, its part in the game, its money and its time', async () => {
+    test('should show its player, its part in the game and its money', async () => {
         // When
-        await show({
-            name: 'bob', awaited: true, absent: true, role: CustomsRole.SMUGGLER, atm: 260, account: 112.5,
-            clock: { key: 'rooms.table.clock', params: { minutes: 0, seconds: '04' } }, clockLow: true,
-        });
+        await show({ seat: 1, team: Team.NORTH, name: 'bob', awaited: true, absent: true, role: CustomsRole.SMUGGLER, atm: 260, account: 112.5 });
 
         // Then
-        expect(shown()).toEqual(['bob', 'Smuggler', 'Late', '0:04', 'ATM: 260 million', 'Account: 112.5 million']);
+        expect(shown()).toEqual(['bob', 'Late', 'Smuggler', 'ATM: 260 million', 'Account: 112.5 million']);
         expect(host().classList).toContain('outline-2');
-        expect(host().querySelector('.tabular-nums')?.classList).toContain('text-app-clock-low');
-        expect(host().querySelector('app-chip-stack')).not.toBeNull();
-        expect(fixture.componentInstance.accountPlace().textContent?.trim()).toEqual('Account: 112.5 million');
+        expect(host().classList).toContain('action-pulse');
+        expect(host().classList).toContain('border-l-app-country-north');
+        expect(host().querySelectorAll('app-chip-stack .chip')).toHaveLength(6);
 
         // When
-        await show({ role: CustomsRole.INSPECTOR, absent: false, awaited: false, clock: null });
+        await show({ role: CustomsRole.INSPECTOR, absent: false, awaited: false });
 
         // Then
         expect(shown()).toEqual(['bob', 'Inspector', 'ATM: 260 million', 'Account: 112.5 million']);
         expect(host().classList).not.toContain('outline-2');
+        expect(host().classList).not.toContain('action-pulse');
     });
 
-    test('should show the balance of its player at the end, won by its country or not', async () => {
+    test.each([
+        { balance: 75, badge: 'badge-win', text: '+75 million' },
+        { balance: -12.5, badge: 'badge-loss', text: '−12.5 million' },
+        { balance: 0, badge: 'badge-draw', text: '0 million' },
+    ])('should show the balance of its player at the end, $text', async ({ balance, badge, text }) => {
         // When
-        await show({ name: 'bob', atm: 0, account: 300, balance: { key: 'contraband.table.seat.balance', params: { sign: 'plus', amount: 75 } }, winning: true });
+        await show({ name: 'bob', atm: 0, account: 300, balance });
 
         // Then
-        expect(host().querySelector('.badge-win')?.textContent?.trim()).toEqual('+75 million');
-
-        // When
-        await show({ balance: { key: 'contraband.table.seat.balance', params: { sign: 'minus', amount: 12.5 } }, winning: false });
-
-        // Then
-        expect(host().querySelector('.badge-draw')?.textContent?.trim()).toEqual('−12.5 million');
-
-        // When
-        await show({ balance: { key: 'contraband.table.seat.balance', params: { sign: 'zero', amount: 0 } } });
-
-        // Then
-        expect(host().querySelector('.badge-draw')?.textContent?.trim()).toEqual('0 million');
+        expect(host().querySelector(`.${ badge }`)?.textContent?.trim()).toEqual(text);
     });
 
     test('should let its player leave, or another one free it', async () => {
@@ -86,13 +78,14 @@ describe('ContrabandSeatComponent', () => {
         const release = vi.fn();
         fixture.componentInstance.leave.subscribe(leave);
         fixture.componentInstance.release.subscribe(release);
-        await show({ name: 'bob', canLeave: true, canRelease: true });
+        await show({ name: 'bob', atm: 300, account: 100, canLeave: true, canRelease: true });
 
         // When
         button('Leave')?.click();
         button('Free the seat')?.click();
 
         // Then
+        expect(host().querySelector('app-chip-stack')).toBeNull();
         expect(leave).toHaveBeenCalledOnce();
         expect(release).toHaveBeenCalledOnce();
     });

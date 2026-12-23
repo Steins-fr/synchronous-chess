@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Kontrollieren",
+      "hint": "{kind, select, check {Goldbarren: Du beschlagnahmst ihn. Eisenbarren: Du zahlst {indemnity, plural, one {# Million} other {# Millionen}}.} all {Höchstens {amount, plural, one {# Million} other {# Millionen}}: Du beschlagnahmst sie. Leer: Du zahlst {indemnity, plural, one {# Million} other {# Millionen}}.} other {Höchstens {amount, plural, one {# Million} other {# Millionen}}: Du beschlagnahmst sie. Leer oder mehr: Du zahlst {indemnity, plural, one {# Million} other {# Millionen}}.}}",
       "pass": "Durchlassen"
     },
     "conversation": {

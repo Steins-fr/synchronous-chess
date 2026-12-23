@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Revistar",
+      "hint": "{kind, select, check {Barra de ouro: apreende-a. Barra de ferro: paga {indemnity, plural, one {# milhão} other {# milhões}}.} all {No máximo {amount, plural, one {# milhão} other {# milhões}}: apreende-a. Vazia: paga {indemnity, plural, one {# milhão} other {# milhões}}.} other {No máximo {amount, plural, one {# milhão} other {# milhões}}: apreende-a. Vazia, ou mais: paga {indemnity, plural, one {# milhão} other {# milhões}}.}}",
       "pass": "Deixar passar"
     },
     "conversation": {

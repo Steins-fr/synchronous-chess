@@ -1,16 +1,19 @@
 <ng-container *transloco="let t; prefix: 'contraband.table.seat'">
-    <span class="min-w-0 truncate font-medium">{{ name() ?? t('free') }}</span>
+    @let money = atm();
+    <!-- On one line, a long name cut short for the rest, and as high as its button: the seat keeps its height as they come and go -->
+    <span class="flex max-w-full min-w-0 grow items-center gap-x-2">
+        <span class="min-w-0 truncate font-medium leading-10">{{ name() ?? t('free') }}</span>
+        @if (absent()) {
+        <span class="badge badge-loss shrink-0">{{ t('absent') }}</span>
+        }
+        @if (money !== null && !canLeave() && !canRelease()) {
+        <!-- The money left in its ATM, in chips, beside its name: a seat of a phone has no room for them -->
+        <span class="ml-auto hidden shrink-0 @md:block"><app-chip-stack [amount]="money" /></span>
+        }
+    </span>
     @if (role(); as part) {
-    <span class="badge badge-draw">{{ t('role', { role: part }) }}</span>
-    }
-    @if (absent()) {
-    <span class="badge badge-draw">{{ t('absent') }}</span>
-    }
-    @if (balance(); as text) {
-    <span class="badge" [class.badge-win]="winning()" [class.badge-draw]="!winning()">{{ text.key | transloco: text.params }}</span>
-    }
-    @if (clock(); as left) {
-    <span class="ml-auto text-sm font-bold tabular-nums" [class.text-app-clock-low]="clockLow()">{{ left.key | transloco: left.params }}</span>
+    <!-- On the border of the seat: it moves nothing as the roles swap -->
+    <span class="role badge badge-draw absolute -top-2.5 right-3">{{ t('role', { role: part }) }}</span>
     }
     @if (canTake()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
@@ -21,13 +24,15 @@
     @if (canRelease()) {
     <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
     }
-    @let money = atm();
     @if (money !== null) {
-    <!-- The money of the player: its ATM in chips, its account of the third country, where the chips moved fly -->
-    <span class="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <app-chip-stack [amount]="money" />
-        <span class="muted-note">{{ t('atm', { amount: money }) }}</span>
-        <span #accountView class="font-medium">{{ t('account', { amount: account() }) }}</span>
+    <!-- The money of the player: left in its ATM, then on its account of the third country, the one that counts -->
+    <span class="muted-note w-full text-sm">{{ t('atm', { amount: money }) }}</span>
+    <span class="flex w-full flex-wrap items-center gap-x-2 text-sm">
+        <span class="font-bold">{{ t('account', { amount: account() }) }}</span>
+        @let left = balance();
+        @if (left !== null) {
+        <span class="badge" [class.badge-win]="left > 0" [class.badge-loss]="left < 0" [class.badge-draw]="left === 0">{{ t('balance', signed(left)) }}</span>
+        }
     </span>
     }
 </ng-container>

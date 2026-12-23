@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Kontrol et",
+      "hint": "{kind, select, check {Altın külçe: el koyarsınız. Demir külçe: {indemnity, plural, one {# milyon} other {# milyon}} ödersiniz.} all {En fazla {amount, plural, one {# milyon} other {# milyon}}: el koyarsınız. Boş: {indemnity, plural, one {# milyon} other {# milyon}} ödersiniz.} other {En fazla {amount, plural, one {# milyon} other {# milyon}}: el koyarsınız. Boş ya da daha fazlası: {indemnity, plural, one {# milyon} other {# milyon}} ödersiniz.}}",
       "pass": "Geçir"
     },
     "conversation": {

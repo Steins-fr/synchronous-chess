@@ -83,6 +83,7 @@
     },
     "call": {
       "check": "Periksa",
+      "hint": "{kind, select, check {Batangan emas: Anda sita. Batangan besi: Anda bayar {indemnity, plural, other {# juta}}.} all {Hingga {amount, plural, other {# juta}}: Anda sita. Kosong: Anda bayar {indemnity, plural, other {# juta}}.} other {Hingga {amount, plural, other {# juta}}: Anda sita. Kosong atau lebih: Anda bayar {indemnity, plural, other {# juta}}.}}",
       "pass": "Loloskan"
     },
     "conversation": {

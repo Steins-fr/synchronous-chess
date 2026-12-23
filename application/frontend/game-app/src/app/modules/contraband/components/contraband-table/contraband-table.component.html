@@ -1,137 +1,217 @@
-<section *transloco="let t; prefix: 'contraband.table'" #tableSection class="relative flex flex-col gap-4 py-4">
+<section *transloco="let t; prefix: 'contraband.table'" #tableSection class="relative grid grid-cols-1 gap-4 py-4 @3xl:grid-cols-[13rem_minmax(0,1fr)_13rem]">
     @let currentSession = session();
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        @if (info(); as shown) {
-        <span id="crossing">{{ shown.crossing.key | transloco: shown.crossing.params }}</span>
-        <span id="variant">{{ shown.variant.key | transloco: shown.variant.params }}</span>
+    @let seats = currentSession.tableSeats;
+    @let shown = view();
+    @let held = busy();
+    @let left = held ? null : clock.text();
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm @3xl:col-span-3">
+        @if (shown.customs; as customs) {
+        <span id="crossing" class="badge badge-draw">{{ customs.info.crossing.key | transloco: customs.info.crossing.params }}</span>
+        <span id="variant">{{ customs.info.variant.key | transloco: customs.info.variant.params }}</span>
         }
-        <span class="ml-auto">{{ t('spectators', { count: currentSession.tableSeats.spectatorNumber() }) }}</span>
+        <span class="ml-auto">{{ t('spectators', { count: seats.spectatorNumber() }) }}</span>
     </div>
 
-    <div appSteadyHeight class="flex items-center gap-3">
-        <output class="table-status flex-1">{{ status().key | transloco: status().params }}</output>
-        @if (clock.text(); as left) {
-        <span id="clock" class="text-sm font-bold tabular-nums" [class.text-app-clock-low]="clock.low()">{{ left.key | transloco: left.params }}</span>
-        }
-    </div>
-
-    <!-- The customs of the game in progress, its trunk, the game over last, then the standings: each line keeps its place -->
-    @if (game()) {
-    @let last = lastCrossingText();
-    @let shownTrunk = trunk();
-    <div id="customs" appSteadyHeight class="flex flex-col items-center gap-2 p-4 rounded-2xl border border-app-border bg-app-surface-raised text-center">
-        <p class="m-0 flex flex-wrap justify-center gap-x-4">
-            <span id="smuggler">{{ t('customs.smuggler', { name: currentSession.smuggler() }) }}</span>
-            <span id="inspector">{{ t('customs.inspector', { name: currentSession.inspector() }) }}</span>
-        </p>
-        <p id="trunk" class="m-0 flex items-center gap-2 text-lg font-medium">
-            <app-chip-stack [amount]="shownTrunk.amount" />
-            <span>{{ shownTrunk.text.key | transloco: shownTrunk.text.params }}</span>
-        </p>
-        <p id="last-crossing" class="m-0 min-h-[2lh] muted-note">
-            @if (last) {
-            {{ last.key | transloco: last.params }}
+    <div class="flex min-w-0 flex-col gap-3 @3xl:col-start-2 @3xl:row-start-2">
+        <!-- What the table waits for, as high as its clock, shown or not -->
+        <div appSteadyHeight class="flex min-h-15 items-center gap-3 rounded-xl border border-app-border bg-app-surface-raised px-3 py-2">
+            <output class="table-line min-w-0 flex-1 wrap-anywhere" [class.text-app-accent-text]="myTurn() && !held">{{ shown.status.key | transloco: shown.status.params }}</output>
+            @if (left) {
+            <span id="clock" class="clock-ring shrink-0" [class.clock-low]="clock.low()" [style.--clock-left]="timeLeft()">{{ left.key | transloco: left.params }}</span>
             }
-        </p>
-        @if (winners(); as winning) {
-        <p id="winners" class="m-0"><span class="badge badge-win">{{ winning.key | transloco: winning.params }}</span></p>
-        }
-        @if (standings().length > 0) {
-        <div class="w-full overflow-x-auto">
-            <table id="standings" class="mx-auto text-left text-sm">
-                <caption class="sr-only">{{ t('standings.caption') }}</caption>
-                <thead>
-                    <tr>
-                        <th class="py-1 pr-3 font-medium" scope="col">{{ t('standings.player') }}</th>
-                        <th class="py-1 pr-3 font-medium" scope="col">{{ t('standings.country') }}</th>
-                        <th class="py-1 pr-3 text-right font-medium" scope="col">{{ t('standings.smuggled') }}</th>
-                        <th class="py-1 pr-3 text-right font-medium" scope="col">{{ t('standings.seized') }}</th>
-                        <th class="py-1 pr-3 text-right font-medium" scope="col">{{ t('standings.indemnities') }}</th>
-                        <th class="py-1 pr-3 text-right font-medium" scope="col">{{ t('standings.share') }}</th>
-                        <th class="py-1 text-right font-medium" scope="col">{{ t('standings.balance') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (row of standings(); track row.name) {
-                    <tr>
-                        <td class="py-1 pr-3">{{ row.name }}</td>
-                        <td class="py-1 pr-3">{{ t('standings.team', { team: row.team }) }}</td>
-                        <td class="py-1 pr-3 text-right tabular-nums">{{ t('standings.amount', { amount: row.smuggled }) }}</td>
-                        <td class="py-1 pr-3 text-right tabular-nums">{{ t('standings.amount', { amount: row.seized }) }}</td>
-                        <td class="py-1 pr-3 text-right tabular-nums">{{ row.indemnities.key | transloco: row.indemnities.params }}</td>
-                        <td class="py-1 pr-3 text-right tabular-nums">{{ t('standings.amount', { amount: row.share }) }}</td>
-                        <td class="py-1 text-right font-bold tabular-nums">{{ row.balance.key | transloco: row.balance.params }}</td>
-                    </tr>
+        </div>
+
+        <!-- The customs of the game: its players, its trunk, the actions of the local player and the game over last, each one keeping its place -->
+        @if (shown.customs; as customs) {
+        @let last = lastCrossing();
+        <div id="customs" appSteadyHeight class="flex flex-col items-center gap-3 rounded-3xl bg-app-felt p-3 text-app-on-color shadow-md sm:p-4">
+            <!-- The player of the other country on the left, the one of the country of the local player on the right, whoever smuggles -->
+            <div class="grid min-h-12 w-full grid-cols-2 gap-2">
+                @for (post of customs.posts; track post.team) {
+                <div class="relative flex min-w-0 items-center justify-center rounded-xl border-b-4 bg-app-surface-raised px-2 py-1 text-center text-app-text"
+                    [class.border-app-country-north]="post.team === countries.NORTH" [class.border-app-country-south]="post.team === countries.SOUTH" [attr.data-place]="post.role">
+                    <span class="line-clamp-2 max-w-full text-sm font-medium wrap-anywhere" [id]="post.role">{{ post.role === roles.SMUGGLER ? t('customs.smuggler', { name: post.name }) : t('customs.inspector', { name: post.name }) }}</span>
+                    @if (post.gain; as gain) {
+                    <!-- On the border of its player, over the cloth: it moves nothing -->
+                    <span class="gain badge absolute top-full z-1 -translate-y-1/3 text-base whitespace-nowrap shadow-md" [class.badge-win]="gain.params?.['sign'] === 'plus'" [class.badge-loss]="gain.params?.['sign'] === 'minus'" animate.enter="gain-shown">{{ gain.key | transloco: gain.params }}</span>
                     }
-                </tbody>
-            </table>
+                </div>
+                }
+                @if (customs.winners; as winners) {
+                <p id="winners" class="col-span-2 m-0 self-center text-center" animate.enter="winners-shown">
+                    <span class="badge px-4 py-2 text-lg" [class.badge-win]="winners.tone === 'win'" [class.badge-loss]="winners.tone === 'loss'" [class.badge-draw]="winners.tone === 'draw'">{{ winners.text.key | transloco: winners.text.params }}</span>
+                </p>
+                }
+            </div>
+
+            <div class="flex flex-col items-center gap-1 text-center">
+                <div class="relative">
+                    <!-- Tracked by its game: each one brings its own trunk -->
+                    @for (trunk of [customs.trunk]; track trunk.crossing) {
+                    <app-contraband-trunk data-place="trunk" animate.enter="trunk-arrives" [style.--arrival]="customs.posts[0]?.role === roles.SMUGGLER ? '-4rem' : '4rem'"
+                        [open]="trunk.open" [opening]="trunk.opening" [bar]="trunk.bar" [filling]="canPack()" [amount]="canPack() ? typed() : trunk.amount" />
+                    }
+                    @if (customs.stamp; as stamp) {
+                    <p id="call" class="stamp absolute bottom-2 left-1/2 m-0 flex flex-col rounded-md border-2 border-current bg-app-surface-raised px-3 py-0.5 text-sm leading-tight font-bold whitespace-nowrap text-app-text shadow-md"
+                        animate.enter="stamp-shown">
+                        <span>{{ stamp.call.key | transloco: stamp.call.params }}</span>
+                        @if (stamp.amount; as doubted) {
+                        <span>{{ doubted.key | transloco: doubted.params }}</span>
+                        }
+                    </p>
+                    }
+                </div>
+                <p id="trunk" class="m-0 text-lg font-medium">{{ customs.trunk.text.key | transloco: customs.trunk.text.params }}</p>
+                <p id="trunk-limit" class="m-0 text-sm" [class.min-h-lh]="variant() === variants.CLASSIC">
+                    @if (customs.limit !== null) {
+                    {{ t('pack.max', { max: customs.limit }) }}
+                    }
+                </p>
+            </div>
+
+            <!-- The actions of the local player: a player of the match keeps their place -->
+            <div id="actions" class="flex w-full max-w-sm flex-col items-center justify-center gap-3" [class.min-h-37]="playing() && variant() === variants.CLASSIC" [class.min-h-23]="playing() && variant() !== variants.CLASSIC">
+                @if (canPack()) {
+                @if (variant() === variants.CLASSIC) {
+                <!-- Validated by the form: the browser would show its own message for an amount out of its bounds -->
+                <form id="pack-form" class="flex w-full flex-col items-center gap-3" (submit)="$event.preventDefault(); pack()" novalidate>
+                    <p class="m-0 flex min-h-[2lh] items-center text-center text-sm" aria-live="polite">
+                        @if (errorOf(packForm); as error) {
+                        <span class="form-error badge badge-loss">{{ error.key | transloco: error.params }}</span>
+                        } @else {
+                        {{ t('pack.label') }}
+                        }
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <app-stake-field [field]="packForm.amount" [label]="t('pack.label')" [step]="10" />
+                        <span class="flex gap-1" role="group" [attr.aria-label]="t('pack.label')">
+                            @for (amount of quickAmounts; track amount) {
+                            <button class="quick-amount" type="button" [disabled]="amount > trunkMax()" (click)="pick(packForm.amount, amount)">{{ amount }}</button>
+                            }
+                        </span>
+                    </div>
+                    <button class="action-pulse" mat-flat-button type="submit">{{ t('pack.submit') }}</button>
+                </form>
+                } @else {
+                <div class="grid w-full grid-cols-2 gap-3">
+                    <button mat-flat-button type="button" [disabled]="noGold()" (click)="packBar(true)">{{ t('pack.gold') }}</button>
+                    <button mat-flat-button type="button" (click)="packBar(false)">{{ t('pack.iron') }}</button>
+                </div>
+                }
+                }
+                @if (canCall()) {
+                <form id="call-form" class="flex w-full flex-col items-center gap-3" (submit)="$event.preventDefault(); doubt()" novalidate>
+                    <!-- Why the doubt is refused, else what the call would cost: the inspector picks knowing it -->
+                    <p class="m-0 flex min-h-[2lh] items-center text-center text-sm" aria-live="polite">
+                        @if (errorOf(doubtForm); as error) {
+                        <span class="form-error badge badge-loss">{{ error.key | transloco: error.params }}</span>
+                        } @else if (callHint(); as hint) {
+                        {{ hint.key | transloco: hint.params }}
+                        } @else {
+                        {{ t('doubt.label') }}
+                        }
+                    </p>
+                    @if (variant() === variants.CLASSIC) {
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <app-stake-field [field]="doubtForm.amount" [label]="t('doubt.label')" [step]="10" />
+                        <span class="flex gap-1" role="group" [attr.aria-label]="t('doubt.label')">
+                            @for (amount of quickAmounts; track amount) {
+                            <button class="quick-amount" type="button" [disabled]="amount > trunkMax()" (click)="pick(doubtForm.amount, amount)">{{ amount }}</button>
+                            }
+                        </span>
+                    </div>
+                    }
+                    <div class="grid w-full grid-cols-2 gap-3">
+                        <button mat-flat-button type="button" (click)="pass()">{{ t('call.pass') }}</button>
+                        @if (variant() === variants.CLASSIC) {
+                        <button mat-flat-button type="submit">{{ t('doubt.submit') }}</button>
+                        } @else {
+                        <button mat-flat-button type="button" (click)="check()">{{ t('call.check') }}</button>
+                        }
+                    </div>
+                </form>
+                }
+                @if (customs.sealed; as trunkSealed) {
+                <p class="m-0 text-center font-medium">{{ trunkSealed.key | transloco: trunkSealed.params }}</p>
+                }
+                @if (canRematch()) {
+                <button class="action-pulse" mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
+                }
+            </div>
+
+            <!-- Read aloud as the trunk opens: the status tells the turns only -->
+            <p id="last-crossing" aria-live="polite" class="m-0 min-h-[3lh] text-center @md:min-h-[2lh] text-sm">
+                @if (last) {
+                {{ last.key | transloco: last.params }}
+                }
+            </p>
         </div>
         }
-    </div>
-    }
 
-    <!-- The setup of the next match, apart from the actions of the game: their height holds the game only -->
-    @if (currentSession.canStart()) {
-    <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
-        <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variantOptions" />
-        <app-choice-field [field]="setupForm.customsTime" [label]="t('start.customsTime')" [options]="customsTimes()" />
-        <app-choice-field [field]="setupForm.games" [label]="t('start.games')" [options]="gameCounts()" />
-        <button mat-flat-button type="submit">{{ t('action.start') }}</button>
-    </form>
-    }
-
-    @let variant = game()?.variant;
-    <div id="actions" appSteadyHeight class="flex flex-wrap items-start justify-center gap-3">
-        @if (currentSession.canPack()) {
-        @if (variant === variants.CLASSIC) {
-        <!-- Validated by the form: the browser would show its own message for an amount out of its bounds -->
-        <form class="flex flex-wrap items-start justify-center gap-3" (submit)="$event.preventDefault(); pack()" novalidate>
-            <app-number-field class="w-48" [field]="packForm.amount" [label]="t('pack.label')" />
-            <button class="mt-2" mat-flat-button type="submit">{{ t('pack.submit') }}</button>
+        <!-- The setup of the next match -->
+        @if (currentSession.canStart()) {
+        <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
+            <app-choice-field [field]="setupForm.variant" [label]="t('start.variant')" [options]="variantOptions" />
+            <app-choice-field [field]="setupForm.customsTime" [label]="t('start.customsTime')" [options]="customsTimes()" />
+            <app-choice-field [field]="setupForm.games" [label]="t('start.games')" [options]="gameCounts()" />
+            <button class="action-pulse" mat-flat-button type="submit">{{ t('action.start') }}</button>
         </form>
-        } @else {
-        <button mat-flat-button type="button" [disabled]="noGold()" (click)="packBar(true)">{{ t('pack.gold') }}</button>
-        <button mat-flat-button type="button" (click)="packBar(false)">{{ t('pack.iron') }}</button>
-        }
-        }
-        @if (currentSession.canCall()) {
-        <button class="mt-2" mat-flat-button type="button" (click)="pass()">{{ t('call.pass') }}</button>
-        @if (variant === variants.CLASSIC) {
-        <form class="flex flex-wrap items-start justify-center gap-3" (submit)="$event.preventDefault(); doubt()" novalidate>
-            <app-number-field class="w-48" [field]="doubtForm.amount" [label]="t('doubt.label')" />
-            <button class="mt-2" mat-flat-button type="submit">{{ t('doubt.submit') }}</button>
-        </form>
-        } @else {
-        <button class="mt-2" mat-flat-button type="button" (click)="check()">{{ t('call.check') }}</button>
-        }
-        }
-        @if (sealed(); as trunkSealed) {
-        <p class="m-0 font-medium">{{ trunkSealed.key | transloco: trunkSealed.params }}</p>
-        }
-        @if (canRematch()) {
-        <button mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
         }
     </div>
 
-    <!-- The country of the other players above, the one of the local player below: for a spectator, the one of the first free seat while the seats are open, else the North -->
-    @let seats = currentSession.tableSeats;
-    @let left = clock.text();
-    @for (country of teams(); track country.team) {
-    <div [id]="'team-' + country.team" class="flex flex-col gap-2">
+    @if (shown.standings.length > 0) {
+    <div class="overflow-x-auto rounded-xl border border-app-border bg-app-surface-raised @3xl:col-span-3 @3xl:row-start-3">
+        <table id="standings" class="w-full text-left text-sm">
+            <caption class="sr-only">{{ t('standings.caption') }}</caption>
+            <thead>
+                <tr>
+                    <!-- The players stay in sight as a narrow page scrolls to their money, the balance first -->
+                    <th class="sticky left-0 bg-app-surface-raised px-3 py-1 font-medium" scope="col">{{ t('standings.player') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.balance') }}</th>
+                    <th class="px-3 py-1 font-medium" scope="col">{{ t('standings.country') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.smuggled') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.seized') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.indemnities') }}</th>
+                    <th class="px-3 py-1 text-right font-medium" scope="col">{{ t('standings.share') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (row of shown.standings; track row.name) {
+                <tr>
+                    <td class="sticky left-0 bg-app-surface-raised px-3 py-1">{{ row.name }}</td>
+                    <td class="px-3 py-1 text-right font-bold tabular-nums">{{ row.balance.key | transloco: row.balance.params }}</td>
+                    <td class="px-3 py-1">{{ t('standings.team', { team: row.team }) }}</td>
+                    <td class="px-3 py-1 text-right tabular-nums">{{ t('standings.amount', { amount: row.smuggled }) }}</td>
+                    <td class="px-3 py-1 text-right tabular-nums">{{ t('standings.amount', { amount: row.seized }) }}</td>
+                    <td class="px-3 py-1 text-right tabular-nums">{{ row.indemnities.key | transloco: row.indemnities.params }}</td>
+                    <td class="px-3 py-1 text-right tabular-nums">{{ t('standings.amount', { amount: row.share }) }}</td>
+                </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    }
+
+    <!-- The country of the other players on the left, the one of the local player on the right, below it on a narrow page: for a spectator, the one of the first free seat while the seats are open, else the North -->
+    @let locked = held || (currentSession.started() && !currentSession.over());
+    @for (country of shown.teams; track country.team) {
+    <div [id]="'team-' + country.team" class="flex min-w-0 flex-col gap-3 @3xl:row-start-2" [class.@3xl:col-start-1]="$first" [class.@3xl:col-start-3]="$last">
         <h2 class="m-0 flex flex-wrap items-baseline gap-x-3 mat-title-medium">
             {{ t('team.name', { team: country.team }) }}
             @if (country.atms !== null) {
             <span class="muted-note text-sm">{{ t('team.atms', { amount: country.atms }) }}</span>
             }
         </h2>
-        <div class="grid gap-3 grid-cols-2 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-1">
             @for (view of country.seats; track view.seat) {
-            <app-contraband-seat #seatView
-                [seat]="view.seat" [name]="view.name" [awaited]="view.awaited" [absent]="view.absent" [role]="view.role"
-                [atm]="view.atm" [account]="view.account" [balance]="view.balance" [winning]="view.winning"
-                [clock]="view.awaited ? left : null" [clockLow]="clock.low()"
-                [canTake]="seats.canTake(view.seat)" [canLeave]="seats.mySeat() === view.seat && seats.canLeave()" [canRelease]="seats.canRelease(view.seat)"
+            <!-- The seats left free show while they may be taken only -->
+            @if (!locked || view.name !== null) {
+            <app-contraband-seat appSteadyHeight
+                [seat]="view.seat" [team]="country.team" [name]="view.name" [awaited]="view.awaited && !held" [absent]="view.absent" [role]="view.role"
+                [atm]="view.atm" [account]="view.account" [balance]="view.balance"
+                [canTake]="!held && seats.canTake(view.seat)" [canLeave]="!held && seats.mySeat() === view.seat && seats.canLeave()" [canRelease]="!held && seats.canRelease(view.seat)"
                 (take)="takeSeat(view.seat)" (leave)="leaveSeat()" (release)="release(view.seat)" />
+            }
             }
         </div>
     </div>

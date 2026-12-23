@@ -1,0 +1,53 @@
+@use '@angular/material' as mat;
+
+// The bar a smuggler can no longer pack stays readable: Material dims a button for a page, not for the cloth
+#actions {
+    @include mat.button-overrides((
+        filled-disabled-container-color: var(--app-felt-inset),
+        filled-disabled-label-text-color: color-mix(in srgb, var(--app-on-color) 60%, transparent),
+    ));
+}
+
+// The trunk of each game comes in from the side of its smuggler, the money it moves telling where it went
+.trunk-arrives {
+    animation: trunk-arrives var(--app-motion-fast) ease-out;
+}
+
+@keyframes trunk-arrives {
+    from {
+        opacity: 0;
+        transform: translateX(var(--arrival));
+    }
+}
+
+// The call of the inspector, stamped on the trunk
+.stamp {
+    transform: translateX(-50%) rotate(-7deg);
+}
+
+.stamp-shown {
+    animation: stamp-shown var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
+}
+
+@keyframes stamp-shown {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) rotate(-14deg) scale(2);
+    }
+}
+
+// What a trunk gave a player pops up as its chips reach it, then the winners at the end of the match
+.gain-shown {
+    animation: gain-shown var(--app-motion-fast) cubic-bezier(0.2, 0.8, 0.2, 1) var(--app-motion-medium) backwards;
+}
+
+.winners-shown {
+    animation: gain-shown var(--app-motion-medium) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes gain-shown {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+}
