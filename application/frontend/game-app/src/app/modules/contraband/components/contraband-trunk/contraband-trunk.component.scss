@@ -1,0 +1,82 @@
+// The chips typed drop in the trunk at once
+:host {
+    --chip-landing: 0ms;
+}
+
+.lining,
+.cargo,
+.lid {
+    transition: transform var(--app-motion-fast) ease-out;
+}
+
+// Shut, the lid hides its inside, and the body what the trunk holds
+.lining {
+    transform: scaleY(0);
+}
+
+.cargo {
+    transform: translateY(2.75rem);
+}
+
+:host(.open) {
+    .lining,
+    .cargo {
+        transform: none;
+    }
+
+    // The lid tips backwards, seen from its edge
+    .lid {
+        transform: translateY(-1.1rem) scaleY(0.4);
+    }
+}
+
+// Revealed, the trunk rattles in the second third of its opening, then its lid lifts, its contents rising after it
+:host(.opening) {
+    animation: rattle calc(var(--opening) / 3) ease-in-out calc(var(--opening) / 3);
+
+    .lining,
+    .lid {
+        transition-delay: calc(var(--opening) * 2 / 3);
+    }
+
+    .cargo {
+        transition-delay: calc(var(--opening) * 0.76);
+    }
+}
+
+// A trunk brought in already opening, another game settled while the one before was read, lifts its lid from shut too
+@starting-style {
+    :host(.opening) .lining {
+        transform: scaleY(0);
+    }
+
+    :host(.opening) .cargo {
+        transform: translateY(2.75rem);
+    }
+
+    :host(.opening) .lid {
+        transform: none;
+    }
+}
+
+.bar {
+    clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+
+@keyframes rattle {
+    20%,
+    60% {
+        transform: rotate(-3deg);
+    }
+
+    40%,
+    80% {
+        transform: rotate(3deg) translateY(-2px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host(.opening) {
+        animation: none;
+    }
+}
