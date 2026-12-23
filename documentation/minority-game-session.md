@@ -44,8 +44,10 @@ The code lives in `application/frontend/game-app/src/app/modules/minority-game`.
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed no player chose alone, and the draws every page makes alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the vote of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
-| `MinorityTableComponent` | `components/minority-table` | Shows the session, turns the clicks into seats, a setup, a question and votes, runs the clock of each phase |
-| `MinoritySeatComponent` | `components/minority-seat` | A seat: its player, the asker, its vote sealed or revealed, eliminated, its points |
+| `MinorityTableComponent` | `components/minority-table` | Shows the session, turns the clicks into seats, a setup, a question and votes, runs the clock of each phase, holds the table while the votes are revealed |
+| `MinorityUrnComponent` | `components/minority-urn` | The urn between the camps, decorative: a slip per vote sealed, its lid open while the votes are revealed |
+| `MinoritySeatComponent` | `components/minority-seat` | A seat: its player, the asker, its state (its vote sealed, late, eliminated, its place at the end), its points and the last ones it scored |
+| `VOTE_REVEAL` | `helpers/vote-reveal.ts` | The times of the votes revealed: the urn opening, a ballot, the verdict read |
 | `ChoiceFieldComponent` | `modules/form/choice-field` | The variant and the time of a vote, picked as toggle buttons |
 
 ## Rules
@@ -128,16 +130,34 @@ to is counted at once. A phase closes as soon as every player it waits for acted
 
 The table has 8 seats (`TableSeats`). A participant takes a free seat with `Sit here`, leaves it with `Leave`, while the
 seats are open: before the game starts, and once it is over. Another seated player, or the host, frees the seat of a
-player away (`Free the seat`, `MG_unseat`). The table shows every seat, the one of the local player at the bottom, a
-spectator seeing it from the first free seat.
+player away (`Free the seat`, `MG_unseat`). The table shows the seat of the local player at the bottom, a spectator
+seeing it from the first free seat. The free seats show while they may be taken only: before the game, and once it is
+over.
 
 ## The count
 
 Once every vote is revealed, or withheld, every page counts the votes revealed: `MINORITY` (one side has fewer votes),
 `TIE`, `UNANIMOUS`, or `NO_VOTE`. The history of the room tells each question (`Question 1, asked by bob: “…”`), the
 votes missed (`dave: no vote in time`; in the score variant, once until its player acts again), and the count, the eliminated players or the points of each one (`Question 1:
-3 yes, 1 no. Eliminated: alice, bob, carol`, `Round 2: 3 yes, 1 no. Points: dave +3`). The seats show the votes revealed
-until the next vote opens.
+3 yes, 1 no. Eliminated: alice, bob, carol`, `Round 2: 3 yes, 1 no. Points: dave +3`).
+
+The session counts at once; each page then **holds its table** while it reveals the votes, a matter of display only:
+
+| Time, for n votes | What shows |
+|---|---|
+| 0 to 0.6 s | The urn opens, both camps empty |
+| then 0.3 s each | A ballot leaves the urn for its camp, in the order of the seats |
+| 0.6 + 0.3 × n s | The verdict: the majority and the minority, the last count, the players eliminated, the points, the history |
+| 1.5 s more | The verdict is read, then the next question or the end of the game shows |
+
+- Until the verdict, nothing tells the outcome: neither the seats, the history, the players left in, nor the end of
+  the game. A tie and a unanimous vote mark no camp.
+- The forms, the clock and the status of the next question wait for the verdict to be read. The clocks are not paused: the
+  asker of the next question loses 4.5 seconds of its 60 at most.
+- A count without any vote holds nothing. A page asking for no motion shows the ballots and the verdict at once, the
+  time to read them kept. A hidden page holds nothing, one hidden meanwhile lets go; a page catching up with the history
+  of the room reveals nothing of it. Several counts told at once, the last one is revealed.
+- The ballots stay in their camps until the next vote opens.
 
 ## End of the game
 
@@ -191,15 +211,28 @@ session storage, a vote sealed is lost: its player withholds it.
 
 ## Interface
 
-- What the game is at (`#round`, `#variant`, `#stakes` in the elimination variant), the status line (`<output>`, the
-  `status` role) and the clock of the phase (`#vote-clock`); the question (`#question`: its title, `#question-text`, the
-  last count `#last-vote`, then `#winners` and `#standings` once the game is over); the setup of the next game
-  (`#setup`: the variant and the time to vote as radio buttons, then `Start the game`); the actions of the local player
-  (`#actions`: the question form, `Yes` and `No`, its vote sealed, `Play again`); the seats (`#seat-0` to `#seat-7`).
-- The status, the question and the actions keep their tallest height (`SteadyHeightDirective`), each line of the
-  question keeping its place empty: the page does not jump while the game is played.
-- The sounds: a seat taken, a question asked, the votes revealed, the local player eliminated, and the end of the game
-  (won or lost). A page reloaded hears the changes from its first live message only.
+- What the game is at (`#round`, `#variant`, `#stakes` in the elimination variant); the status line (`<output>`, the
+  `status` role) with the clock of the phase as a ring (`#vote-clock`), the only one of the table.
+- The cloth (`#cloth`): the question (`#question`: its title, `#question-text`), the camps (`#camps`: `#camp-yes` and
+  `#camp-no`, their ballots and their count, the urn between them with the votes sealed, `#urn-count`), the last count
+  (`#last-vote`, read aloud with the verdict), `#winners`, green for a winner and a spectator, red for a loser,
+  neutral for a spectator when nobody won, then the
+  actions of the local player (`#actions`: the question form, the ballots, its vote sealed, `Play again`). On a narrow
+  table, the actions come right under the question, over the urn: a phone reaches them without scrolling, 8 players at
+  the table.
+- A vote takes two clicks: `Yes` or `No` picks a ballot (`aria-pressed`), changed at will, then `Vote` seals it. A
+  ballot picked but not sealed when the time is over is no vote.
+- `Yes` is blue and `No` orange (`--app-vote-yes`, `--app-vote-no`), told apart with any color vision, each camp and
+  each ballot to cast holding its word too.
+- Under the cloth, the setup of the next game (`#setup`: the variant and the time to vote as radio buttons, then `Start
+  the game`), the standings of the game over (`#standings`) and the seats (`#seat-0` to `#seat-7`).
+- The layout follows the width of the table (container queries), not of the window: the chat open beside it narrows it.
+- Each part of the cloth keeps the place of its usual tallest content from the start, a camp the place of every ballot, and
+  the status and the cloth their tallest height (`SteadyHeightDirective`): the page does not jump while the game is
+  played.
+- The sounds: a seat taken, a question asked, a card turned for each ballot leaving the urn, the local player eliminated
+  with the verdict, and the end of the game (won or lost) once it was read, the only one a player eliminated by the last
+  question hears. A page reloaded hears the changes from its first live message only.
 
 ## Limits
 
@@ -214,7 +247,10 @@ session storage, a vote sealed is lost: its player withholds it.
   of the watch of the censorship, late in a vote.
 - **A long vote.** The clock of a page starts again when it is reloaded, and a frozen page (a phone in the background)
   claims nothing: fine for minutes, not for the hours of the manga.
-- **A longer question** than the ones before makes the question grow, once.
+- **A very long text**, a count with several long names for one, may take a line more than the place kept: what lies
+  under it moves by that line.
+- **The outcome read early**: the display waits for the ballots, the session does not. A player reading
+  the state of its page knows the outcome a few seconds before the others, once every vote is revealed: it changes nothing.
 - **8 players** leave no seat to a spectator: the room holds 8 participants, the WebRTC mesh of a phone.
 
 ## Testing
@@ -227,7 +263,11 @@ session storage, a vote sealed is lost: its player withholds it.
   player claiming, the draw timing out), a page joining late drawing the same askers, a reload keeping a sealed vote, a
   new game.
 - The table: `minority-table.component.spec.ts`, the asker drawn first in its candidates (`SeededRandom` stubbed), the
-  clock on fake timers; the seat, the choice field, the texts of the history and the sounds have their own specs.
+  clock on fake timers. The specs of the reveal run its timer step by step: nothing told before the verdict, the last
+  question, a new game meanwhile, a page hidden or asking for no motion, several counts at once, the history of the room.
+  Others set `VOTE_REVEAL` to no time. The seat, the urn, the choice field, the texts of the history and the sounds have
+  their own specs.
 - End to end: `e2e/minority-game.e2e.ts`, an elimination game to its end watched by a spectator with the chat and a new
-  game, a tie then a new question with the page keeping its place, a reload keeping a sealed vote; `SLOW`: a player not
-  voting in a vote of 30 seconds, eliminated, and a score game of 10 rounds.
+  game, a tie then the longest question with the page keeping its place, on a phone too, the ballots drawn one by one
+  before the verdict, a reload keeping a sealed vote; `SLOW`: a player not voting in a vote of 30 seconds, eliminated, and
+  a score game of 10 rounds without motion.

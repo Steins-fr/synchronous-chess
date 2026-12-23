@@ -299,13 +299,20 @@ run by the CI.
   `#setup`, and clicks `Start the game` once 3 players are seated. The pages draw the seed by themselves, then the asker
   drawn (`bob asks a question…` in the `status` role) types in the textbox `Your question`, then `Ask`. See
   `documentation/minority-game-session.md`.
-- A player still in votes with `Yes` or `No`; its seat shows `Sealed` to every page, its page `Your vote, yes, is sealed`
-  (`#actions`). An eliminated player reads `You are eliminated: follow the rest of the game and the chat.` there.
+- A player still in picks a ballot, `Yes` or `No` (`aria-pressed`, changed at will), then seals it with `Vote`; its seat
+  shows `Sealed` to every page, its page `Your vote, yes, is sealed` (`#actions`), `#urn-count` the votes sealed (`Sealed
+  votes: 1/4`). An eliminated player reads `You are eliminated: follow the rest of the game and the chat.` there.
 - `#round`, `#variant` and `#stakes` tell what the game is at, `#question-text` the question, `#last-vote` the count of the
   question before (`Question 1: 3 yes, 1 no. Eliminated: alice, bob, carol`), `#winners` and `#standings` the end, then
   `Play again` starts a new one. The asker is drawn: read it from the status of a spectator.
+- The votes revealed hold the table, on every page (`The votes are revealed…`): the urn opens for 0.6 second, a ballot
+  joins its camp every 0.3 second (`#camp-yes`, `#camp-no`), then the verdict (`Majority`, `Minority`, `#last-vote`, the
+  seats, the history) is read for 1.5 seconds. The next question, or the end of the game, shows after it: wait on the
+  status. A page asking for no motion shows the ballots and the verdict at once: `still()` of `e2e/minority-game.e2e.ts`
+  emulates it for the scenario playing 10 rounds.
+- The seats left free show before the game and once it is over only.
 - A question waits 60 seconds, a vote the time picked, a reveal 15 seconds: every phase closes as soon as every player
-  acted, a question takes a few seconds when every player acts.
+  acted, a question takes about 5 seconds when every player acts.
 
 ### Testing a Contraband game
 
