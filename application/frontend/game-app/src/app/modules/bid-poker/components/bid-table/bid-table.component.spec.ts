@@ -9,6 +9,7 @@ import { PageVisibilityService } from '@app/services/page-visibility/page-visibi
 import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { stakeFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
@@ -684,8 +685,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
     });
 
     describe('a lot revealed, holding the table', () => {
-        /** The timer of the reveal: the specs run it, whatever the time they take */
-        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+        let timer: RevealTimer;
 
         /** The envelopes: their player, then what a screen reader tells of them */
         const envelopes = (): string[] => Array.from(element().querySelectorAll('app-bid-envelope'), (envelope: Element) =>
@@ -694,40 +694,17 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
         beforeEach(() => {
             times = HELD;
-            timer = null;
-            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
-            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
-                if (!Object.values(HELD).includes(delay)) {
-                    return setTimer(callback, delay);
-                }
-                timer = { id: Symbol('reveal'), delay: delay as number, over: callback };
-                return timer.id;
-            }) as typeof setTimeout);
-            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
-                if (timer !== null && id === timer.id) {
-                    timer = null;
-                    return;
-                }
-                clearTimer(id as number);
-            });
+            timer = revealTimer(Object.values(HELD), () => fixture.whenStable());
         });
 
         /** The time of each step is over, one after the other */
-        async function elapse(...delays: ReadonlyArray<number>): Promise<void> {
-            for (const delay of delays) {
-                const elapsed: typeof timer = timer;
-                expect(elapsed?.delay).toEqual(delay);
-                timer = null;
-                elapsed?.over();
-                await fixture.whenStable();
-            }
-        }
+        const elapse = (...delays: ReadonlyArray<number>): Promise<void> => timer.elapse(...delays);
 
         /** Alice bids, the others too: the lot closed holds the table */
         async function closed(mine: string | null, amounts: ReadonlyArray<number>): Promise<void> {
             await (mine === null ? noBid() : typeBid(mine));
             await othersBid(amounts);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
         }
 
         /** The dealing session: Alice buys lot A, Bob lot B, up to lot C, sold to Carol, held */
@@ -797,7 +774,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await elapse(HELD.stay);
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
             expect(envelopes()).toEqual(['alice: Not sealed', 'bob: Not sealed', 'carol: Not sealed', 'dave: Not sealed']);
             expect(text('#auction h2')).toEqual('Lot B · from the bank');
@@ -818,7 +795,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
             // When
             await of('dave').bid(2);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             await elapse(HELD.lead, HELD.opening, HELD.opening);
 
             // Then
@@ -841,7 +818,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
             // When
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             await elapse(HELD.lead);
 
             // Then
@@ -922,7 +899,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await noBid();
             await of('carol').bid(2);
             await of('dave').bid(0);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             expect(session().over()).toBe(true);
             of('carol').leaveSeat();
             await until(() => session().tableSeats.taken().length === 3);
@@ -970,7 +947,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
         });
 
@@ -978,7 +955,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             // Given
             await started();
             await closed('12', [3, 0, 7]);
-            const late: typeof timer = timer;
+            const late: RevealTimer['running'] = timer.running;
 
             // When the timer runs before the page told it of the change
             visible.set(false);
@@ -988,7 +965,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('Bid on lot B, sealed: 0 for no bid.');
             expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
         });
@@ -1037,7 +1014,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await elapse(HELD.lead, HELD.opening, HELD.stay);
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(text('#last-lot')).toEqual('Lot B: bob wins for 8 coins');
             expect(text('#auction h2')).toEqual('Lot C · from the bank');
         });
@@ -1047,7 +1024,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await started();
             await closed('12', [3, 0, 7]);
             fixture.destroy();
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When Fay joins
             fixture = TestBed.createComponent(BidTableComponent);
@@ -1058,7 +1035,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => status() === 'Lot B on auction: waiting for alice, bob, carol, dave.');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(text('#last-lot')).toEqual('Lot A: alice wins for 12 coins');
             expect([element().querySelector('#my-hand'), element().querySelector('#actions')]).toEqual([null, null]);
 
@@ -1067,7 +1044,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await eventually(() => expect(of('bob').game()?.committed()).toHaveLength(3));
             hub.time = LATER;
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(status()).toEqual('The bids on lot B are revealed…');
@@ -1083,7 +1060,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
             await until(() => session().tableSeats.taken().length === 4);
             const unsold = async (): Promise<void> => {
                 await Promise.all(players.map((name: string) => of(name).bid(0)));
-                await until(() => timer !== null);
+                await until(() => timer.running !== null);
             };
             const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-3', 'seat-0'];
             const play = async (): Promise<void> => {
@@ -1120,7 +1097,7 @@ describe('BidTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => status() === '4 players seated: waiting for one of them to start.');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
         });
     });
 

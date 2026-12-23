@@ -9,6 +9,7 @@ import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
@@ -489,41 +490,17 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
     });
 
     describe('the apples revealed, holding the table', () => {
-        /** The timer of the reveal: the specs run it, whatever the time they take */
-        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+        let timer: RevealTimer;
 
         const seatIds = (): string[] => Array.from(element().querySelectorAll('app-eden-seat'), (shown: Element) => shown.id);
 
         beforeEach(() => {
             reveal = HELD;
-            timer = null;
-            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
-            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
-                if (!Object.values(HELD).includes(delay)) {
-                    return setTimer(callback, delay);
-                }
-                timer = { id: Symbol('reveal'), delay: delay as number, over: callback };
-                return timer.id;
-            }) as typeof setTimeout);
-            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
-                if (timer !== null && id === timer.id) {
-                    timer = null;
-                    return;
-                }
-                clearTimer(id as number);
-            });
+            timer = revealTimer(Object.values(HELD), () => fixture.whenStable());
         });
 
         /** The time of each step is over, one after the other */
-        async function elapse(...delays: ReadonlyArray<number>): Promise<void> {
-            for (const delay of delays) {
-                const elapsed: typeof timer = timer;
-                expect(elapsed?.delay).toEqual(delay);
-                timer = null;
-                elapsed?.over();
-                await fixture.whenStable();
-            }
-        }
+        const elapse = (...delays: ReadonlyArray<number>): Promise<void> => timer.elapse(...delays);
 
         /** Every group of apples falls, then the verdict */
         const toVerdict = (groups: number): Promise<void> => elapse(HELD.lead, ...Array.from({ length: groups }, () => HELD.fall));
@@ -532,7 +509,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         async function revealed(mine: 'Gold apple' | 'Silver apple' | 'Red apple', apples: ReadonlyArray<Apple>): Promise<void> {
             await vote(mine);
             await othersVote(apples);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
         }
 
         test('should drop the apples in their baskets, the red ones last, then tell the verdict, the next vote waiting for it to be read', async () => {
@@ -594,7 +571,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await elapse(HELD.stay);
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect([status(), text('#round'), text('#tree-count'), text('#rounds [aria-current]')]).toEqual([PICK, 'Round 2 of 2 · 4 players in', 'Sealed apples: 0/4', '2']);
             expect([text('#last-round'), baskets()[0]]).toEqual([count, 'Gold2 bob dave +100']);
             expect(element().querySelectorAll('app-eden-basket.opacity-85, #last-round.opacity-85')).toHaveLength(4);
@@ -629,7 +606,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             // When the next round ends the game
             await elapse(HELD.stay);
             await othersVote([GOLD, GOLD, SILVER]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then nothing tells it
             const waiting = (): void => {
@@ -665,7 +642,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             hub.time = LATER;
             await until(() => session().awaited().length === 1);
             session().claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect([inTree(), seat(1)]).toEqual([3, 'bob | Late | Balance: 0 million']);
@@ -690,7 +667,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => status() === 'Pick the time to vote and the starting money, then start the game.');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When
             await start();
@@ -719,7 +696,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual(PICK);
         });
 
@@ -727,7 +704,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             // Given
             await started();
             await revealed('Gold apple', [RED, RED, SILVER]);
-            const late: typeof timer = timer;
+            const late: RevealTimer['running'] = timer.running;
 
             // When the timer runs before the page told it of the change
             visible.set(false);
@@ -735,7 +712,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect([status(), baskets()[2]]).toEqual([PICK, 'Red2 bob carol −100']);
 
             // When
@@ -743,7 +720,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual(PICK);
         });
 
@@ -796,7 +773,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await started();
             await revealed('Gold apple', [RED, RED, SILVER]);
             fixture.destroy();
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When Fay joins
             fixture = TestBed.createComponent(EdenTableComponent);
@@ -807,7 +784,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
 
             // Then the last count shows
             await until(() => status() === 'Waiting for the apples of alice, bob, carol, dave.');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(baskets()[2]).toEqual('Red2 bob carol −100');
 
             // When the next apples are counted, Alice, gone, out of time
@@ -815,7 +792,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await eventually(() => expect(of('bob').game()?.committed()).toHaveLength(3));
             hub.time = LATER;
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect([status(), baskets()]).toEqual(['The apples are revealed…', ['Gold0', 'Silver0', 'Red0']]);
@@ -831,13 +808,13 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-0'];
             expect(seatIds()).toEqual(playing);
             await othersVote([RED, RED, RED]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             await toVerdict(3);
             await elapse(HELD.stay);
 
             // When
             await othersVote([GOLD, GOLD, SILVER]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(session().over()).toBe(true);

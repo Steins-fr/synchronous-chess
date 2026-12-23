@@ -12,6 +12,7 @@ import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motio
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption, stakeFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
@@ -550,37 +551,15 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
     });
 
     describe('a trunk revealed, holding the table', () => {
-        /** The timer of the reveal: the specs run it, whatever the time they take */
-        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+        let timer: RevealTimer;
 
         beforeEach(() => {
             trunkReveal = HELD;
-            timer = null;
-            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
-            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
-                if (delay !== HELD.opening && delay !== HELD.stay) {
-                    return setTimer(callback, delay);
-                }
-                timer = { id: Symbol('reveal'), delay, over: callback };
-                return timer.id;
-            }) as typeof setTimeout);
-            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
-                if (timer !== null && id === timer.id) {
-                    timer = null;
-                    return;
-                }
-                clearTimer(id as number);
-            });
+            timer = revealTimer(Object.values(HELD), () => fixture.whenStable());
         });
 
         /** The time of the reveal is over: the trunk is open, or it was read */
-        async function elapse(delay: number): Promise<void> {
-            const elapsed: typeof timer = timer;
-            expect(elapsed?.delay).toEqual(delay);
-            timer = null;
-            elapsed?.over();
-            await fixture.whenStable();
-        }
+        const elapse = (...delays: ReadonlyArray<number>): Promise<void> => timer.elapse(...delays);
 
         /** Alice packs the first trunk, Carol calls: the trunk is revealed */
         async function revealed(amount: number, call: Call, rules?: ContrabandRules): Promise<void> {
@@ -659,7 +638,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             expect(element().querySelector('#call')).toBeNull();
             expect(text('#clock')).not.toEqual('');
             expect(button('Pass')).toBeDefined();
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
         });
 
         test('should keep the end of the match for the last trunk read', async () => {
@@ -709,7 +688,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => element().querySelector('#customs') === null);
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('Pick the variant, the customs and the games, then start.');
         });
 
@@ -742,6 +721,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             TestBed.configureTestingModule({ providers: [{ provide: ReducedMotionService, useValue: { reduced: signal(true) } }] });
             await started();
             const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            const launch = vi.spyOn(flights(), 'launch');
             await type('Trunk (millions)', '40');
             await click('Pack the trunk');
             await until(() => phase() === ContrabandPhase.CUSTOMS);
@@ -753,6 +733,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
             expect([text('#crossing'), text('#trunk')]).toEqual(['Game 1 of 4', '40 million']);
             expect(gains()).toEqual(['+40 million']);
             expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
+            expect(launch).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ amount: 40 })]);
 
             // When
             await elapse(HELD.stay);
@@ -772,7 +753,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             expect(text('#crossing')).toEqual('Game 2 of 4');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When
             const play = vi.spyOn(TestBed.inject(SoundService), 'play');
@@ -782,7 +763,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then its sounds wait for no animation either
             expect(text('#crossing')).toEqual('Game 3 of 4');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(play).toHaveBeenCalledWith(SoundEffect.POKER_CARD_TURN, 0);
             expect(play).toHaveBeenCalledWith(SoundEffect.CHIPS, 0);
         });
@@ -859,6 +840,101 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             expect(text('#crossing')).toEqual('Game 3 of 4');
+        });
+
+        test('should leave a trunk for the next one, settled while it opens, the table then as it was before that one', async () => {
+            // Given
+            await revealed(40, PASS);
+            const launch = vi.spyOn(flights(), 'launch');
+            const game: ContrabandGameState = session().game() as ContrabandGameState;
+            const [alice, carol] = [0, 2];
+
+            // When the next game is played before the first trunk is open
+            game.pack(carol);
+            await fixture.whenStable();
+            expect(text('#crossing')).toEqual('Game 1 of 4');
+            game.call(alice, PASS);
+            game.reveal(carol, 10);
+            await fixture.whenStable();
+
+            // Then the first game is told
+            expect([text('#crossing'), text('#smuggler'), text('#trunk')]).toEqual(['Game 2 of 4', 'Smuggler: carol', 'Sealed']);
+            expect(text('#seat-0')).toContain('ATM: 260 million');
+            expect(text('#seat-4')).toContain('ATM: 300 million');
+            expect(history()).toEqual(['Game 1: carol lets alice pass, 40 million smuggled']);
+
+            // When
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#seat-4')).toContain('ATM: 290 million');
+            expect(history()).toHaveLength(2);
+            expect(launch).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ amount: 10 })]);
+        });
+
+        test('should open the first trunk settled live on a page joining the room, its history told before', async () => {
+            // Given the trunk of Alice called, her reveal to come
+            await started();
+            await type('Trunk (millions)', '40');
+            await click('Pack the trunk');
+            await until(() => phase() === ContrabandPhase.CUSTOMS);
+            hub.hold('alice');
+            await eventually(() => expect(of('carol').canCall()).toBe(true));
+            of('carol').call(PASS);
+            await eventually(() => expect(hub.held).toHaveLength(1));
+            fixture.destroy();
+
+            // When Fay joins, the trunk revealed right after the history
+            fixture = TestBed.createComponent(ContrabandTableComponent);
+            const room: Room<Payloads> = hub.room('fay');
+            fixture.componentRef.setInput('room', room);
+            await fixture.whenStable();
+            hub.replay(room);
+            hub.release();
+            await until(() => timer.running !== null);
+
+            // Then
+            expect([text('#crossing'), text('#trunk')]).toEqual(['Game 1 of 4', 'Sealed']);
+            expect(text('#seat-0')).toContain('ATM: 300 million');
+            expect(history()).toEqual([]);
+
+            // When
+            await elapse(HELD.opening);
+
+            // Then
+            expect(text('#trunk')).toEqual('40 million');
+            expect(text('#seat-0')).toContain('ATM: 260 million');
+        });
+
+        test('should show a match at once, its first trunk settled in the render showing it', async () => {
+            // Given the draw of the pairs in progress
+            await seated();
+            hub.hold('carol');
+            await click('Start the game');
+            await until(() => status() === 'The players draw the pairs: waiting for carol.');
+            const launch = vi.spyOn(flights(), 'launch');
+            const game = new ContrabandGameState(LIGHT, 2, { variant: ContrabandVariant.CLASSIC, customsTime: 120, games: 4 }, [
+                { smuggler: 0, inspector: 2 }, { smuggler: 2, inspector: 0 }, { smuggler: 1, inspector: 3 }, { smuggler: 3, inspector: 1 },
+            ]);
+
+            // When
+            game.pack(0);
+            game.call(2, PASS);
+            game.reveal(0, 40);
+            session().played().start(game);
+            await fixture.whenStable();
+
+            // Then
+            expect(text('#crossing')).toEqual('Game 2 of 4');
+            expect(text('#seat-0')).toContain('ATM: 260 million');
+            expect(history()).toHaveLength(1);
+
+            // When its time to open is over
+            await elapse(HELD.opening);
+
+            // Then no money flies either
+            expect(text('#crossing')).toEqual('Game 2 of 4');
+            expect(launch).not.toHaveBeenCalled();
         });
     });
 

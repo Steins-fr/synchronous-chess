@@ -390,3 +390,7 @@ Claude writes the translations of every new or changed key, into every language:
 ## Common Patterns
 
 - Use enum constants for type safety
+- A game committing then revealing its moves whose table holds the game back while it reveals a result (envelopes,
+  ballots, a trunk...) goes through `heldReveal` (`modules/commit-reveal/helpers`), giving its steps and their times
+  only. Its specs run the timer of the steps with `revealTimer` (`@testing/reveal-timer`). The Fixed Roulette is the
+  exception: its ball is over with its animation, not after a time

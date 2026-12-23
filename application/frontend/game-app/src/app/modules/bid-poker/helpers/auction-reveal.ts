@@ -1,8 +1,5 @@
-import { computed, effect, inject, InjectionToken, linkedSignal, Signal, signal, untracked, WritableSignal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
-import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
-import { map, switchMap } from 'rxjs';
+import { computed, inject, InjectionToken, Signal } from '@angular/core';
+import { HeldReveal, heldReveal } from '@app/modules/commit-reveal/helpers/held-reveal.helper';
 import { BidPokerSession } from '../classes/game-sessions/bid-poker-session';
 import { Bid, BidEvent, BidEventKind, BidPokerGame, BidPokerView, ClosedLot } from '../classes/rules/bid-poker-game';
 
@@ -22,22 +19,6 @@ export interface AuctionRevealTimes {
 export const AUCTION_REVEAL = new InjectionToken<Readonly<AuctionRevealTimes>>('AUCTION_REVEAL', {
     factory: (): AuctionRevealTimes => ({ lead: 500, opening: 300, stay: 1300, unsold: 1000 }),
 });
-
-/** The lot closed the table reveals */
-interface Reveal {
-    readonly closed: Readonly<ClosedLot>;
-    /** The players whose envelopes open together, one group after the other */
-    readonly groups: ReadonlyArray<ReadonlyArray<number>>;
-    /** The groups opened: the hammer falls with the last one */
-    readonly opened: number;
-}
-
-/** The lots of a game the page told already: one closed after them is to reveal */
-interface ToldLots {
-    readonly session: BidPokerSession;
-    readonly game: BidPokerGame | null;
-    readonly lots: number;
-}
 
 /** What the table shows of the game while its lots are revealed */
 export interface AuctionReveal {
@@ -82,94 +63,38 @@ export function openings({ event, bids, before }: Readonly<ClosedLot>): Readonly
  */
 export function auctionReveal(session: Signal<BidPokerSession>, sold: (closed: Readonly<ClosedLot>) => void): AuctionReveal {
     const times: Readonly<AuctionRevealTimes> = inject(AUCTION_REVEAL);
-    const pageVisibility: PageVisibilityService = inject(PageVisibilityService);
-    const reducedMotion: ReducedMotionService = inject(ReducedMotionService);
-
+    const unsold = ({ event }: Readonly<ClosedLot>): boolean => event.kind === BidEventKind.UNSOLD;
     const game: Signal<BidPokerGame | null> = computed((): BidPokerGame | null => session().game());
-    const lots: Signal<ReadonlyArray<Readonly<ClosedLot>>> = computed((): ReadonlyArray<Readonly<ClosedLot>> => game()?.closed() ?? []);
-    /** Nothing told until the session caught up with the history of the room, which reveals nothing */
-    const told = signal<Readonly<ToldLots> | null>(null);
-    const tell = (count: number): void => told.set({ session: session(), game: game(), lots: count });
-
-    /** The last lot closed the page did not tell yet: a new game, or another room, lets it go */
-    const untold: Signal<Readonly<ClosedLot> | null> = computed((): Readonly<ClosedLot> | null => {
-        const known: Readonly<ToldLots> | null = told();
-        if (known?.session !== session() || !pageVisibility.visible()) {
-            return null;
-        }
-        const first: number = known.game === game() ? known.lots : 0;
-        return lots().slice(first).at(-1) ?? null;
-    });
-    const reveal: WritableSignal<Readonly<Reveal> | null> = linkedSignal({
-        source: untold,
-        computation: (closed: Readonly<ClosedLot> | null): Reveal | null => {
-            if (closed === null) {
-                return null;
+    // Its step is the groups opened: the hammer falls with the last one
+    const held: Signal<Readonly<HeldReveal<Readonly<ClosedLot>>> | null> = heldReveal(session, {
+        items: (played: BidPokerGame): ReadonlyArray<Readonly<ClosedLot>> => played.closed(),
+        subject: (untold: ReadonlyArray<Readonly<ClosedLot>>): Readonly<ClosedLot> | undefined => untold.at(-1),
+        steps: (closed: Readonly<ClosedLot>) => openings(closed).length,
+        atOnce: unsold,
+        waitOf: ({ subject, step, last }: Readonly<HeldReveal<Readonly<ClosedLot>>>): number => {
+            if (last) {
+                return unsold(subject) ? times.unsold : times.stay;
             }
-            const groups: ReadonlyArray<ReadonlyArray<number>> = openings(closed);
-            const atOnce: boolean = closed.event.kind === BidEventKind.UNSOLD || untracked(() => reducedMotion.reduced());
-            return { closed, groups, opened: atOnce ? groups.length : 0 };
+            return step === 0 ? times.lead : times.opening;
+        },
+        reached: (closed: Readonly<ClosedLot>, atOnce: boolean): void => {
+            if (!atOnce) {
+                sold(closed);
+            }
         },
     });
-    const hammered: Signal<boolean> = computed((): boolean => {
-        const current: Readonly<Reveal> | null = reveal();
-        return current !== null && current.opened === current.groups.length;
-    });
-
-    /** The time the step of the lot revealed lasts */
-    const waitOf = ({ closed, groups, opened }: Readonly<Reveal>): number => {
-        if (opened === groups.length) {
-            return closed.event.kind === BidEventKind.UNSOLD ? times.unsold : times.stay;
-        }
-        return opened === 0 ? times.lead : times.opening;
-    };
-    /** The next envelopes open, then the game shows as it is */
-    const next = ({ closed, groups, opened }: Readonly<Reveal>): void => {
-        // Let go as its time was over: writing its next step would hold the table for good
-        if (untold() !== closed) {
-            return;
-        }
-        if (opened === groups.length) {
-            tell(lots().indexOf(closed) + 1);
-            return;
-        }
-        if (opened + 1 === groups.length) {
-            sold(closed);
-        }
-        reveal.set({ closed, groups, opened: opened + 1 });
-    };
-
-    toObservable(session).pipe(
-        switchMap((current: BidPokerSession) => current.caughtUp.pipe(map(() => current))),
-        takeUntilDestroyed(),
-    ).subscribe(() => tell(lots().length));
-
-    effect((onCleanup: (cleanup: () => void) => void) => {
-        const current: Readonly<Reveal> | null = reveal();
-        if (current !== null) {
-            const timer = setTimeout(() => next(current), waitOf(current));
-            onCleanup(() => clearTimeout(timer));
-        }
-    });
-
-    // A page hidden tells the game as it is: shown again, it reveals the next lots only
-    effect(() => {
-        const count: number = lots().length;
-        if (!pageVisibility.visible() && untracked(told)?.session === session()) {
-            untracked(() => tell(count));
-        }
-    });
+    const hammered: Signal<boolean> = computed((): boolean => held()?.last === true);
 
     return {
-        busy: computed((): boolean => reveal() !== null),
-        closed: computed((): Readonly<ClosedLot> | null => reveal()?.closed ?? null),
+        busy: computed((): boolean => held() !== null),
+        closed: computed((): Readonly<ClosedLot> | null => held()?.subject ?? null),
         opened: computed((): ReadonlyArray<number> => {
-            const current: Readonly<Reveal> | null = reveal();
-            return current === null ? [] : current.groups.slice(0, current.opened).flat();
+            const current: Readonly<HeldReveal<Readonly<ClosedLot>>> | null = held();
+            return current === null ? [] : openings(current.subject).slice(0, current.step).flat();
         }),
         hammered,
         view: computed((): Readonly<BidPokerView> | null => {
-            const closed: Readonly<ClosedLot> | undefined = reveal()?.closed;
+            const closed: Readonly<ClosedLot> | undefined = held()?.subject;
             if (closed === undefined) {
                 return game()?.view() ?? null;
             }
@@ -177,7 +102,7 @@ export function auctionReveal(session: Signal<BidPokerSession>, sold: (closed: R
         }),
         events: computed((): ReadonlyArray<Readonly<BidEvent>> => {
             const events: ReadonlyArray<Readonly<BidEvent>> = game()?.events() ?? [];
-            const closed: Readonly<ClosedLot> | undefined = reveal()?.closed;
+            const closed: Readonly<ClosedLot> | undefined = held()?.subject;
             if (closed === undefined) {
                 return events;
             }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, signal, untracked, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, WritableSignal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { form, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,7 +33,7 @@ import { QUESTION_MAX_LENGTH } from '../../classes/rules/question';
 import { MinorityResult, MinorityStanding } from '../../classes/rules/standings';
 import { countText, CountedEvent, eventText, lastCounted, Mask } from '../../helpers/minority-texts.helper';
 import { DelayedSound, HeardMinorityTable, tableSounds } from '../../helpers/table-sound.helper';
-import { VOTE_REVEAL, VoteReveal } from '../../helpers/vote-reveal';
+import { Tally, VOTE_REVEAL, VoteReveal, voteTally } from '../../helpers/vote-reveal';
 import { MinoritySeatComponent } from '../minority-seat/minority-seat.component';
 import { MinorityUrnComponent } from '../minority-urn/minority-urn.component';
 
@@ -100,22 +100,6 @@ interface WinnersView {
     readonly tone: 'win' | 'loss' | 'draw';
 }
 
-/** The votes counted the table reveals: the ballots leave the urn one after the other, then comes the verdict */
-interface Tally {
-    readonly event: Readonly<CountedEvent>;
-    /** The ballots out of the urn */
-    readonly drawn: number;
-    /** The verdict is told */
-    readonly verdict: boolean;
-}
-
-/** The events of a game the page told already: a count after them is to reveal */
-interface ToldEvents {
-    readonly session: MinoritySession;
-    readonly game: MinorityGameState | null;
-    readonly events: number;
-}
-
 /** Nothing waits: a page hidden, which nobody reads, tells a count at once */
 const AT_ONCE: VoteReveal = { lead: 0, ballot: 0, stay: 0 };
 
@@ -158,28 +142,8 @@ export class MinorityTableComponent implements OnDestroy {
     protected readonly game: Signal<MinorityGameState | null> = computed((): MinorityGameState | null => this.session().game());
     protected readonly votes = Vote;
 
-    /** What the page told of the game: nothing until its session caught up with the history of the room, which reveals nothing */
-    private readonly told = signal<Readonly<ToldEvents> | null>(null);
-    /** The last count the page did not tell yet, holding the table: a new game, or another room, lets it go */
-    private readonly untold: Signal<Readonly<CountedEvent> | null> = computed((): Readonly<CountedEvent> | null => {
-        const told: Readonly<ToldEvents> | null = this.told();
-        const game: MinorityGameState | null = this.game();
-
-        if (told?.session !== this.session() || game === null || !this.pageVisibility.visible()) {
-            return null;
-        }
-        const last: Readonly<CountedEvent> | undefined = lastCounted(game.events().slice(told.game === game ? told.events : 0));
-        // No vote counted, no ballot to draw: the game goes on
-        return last === undefined || last.votes.length === 0 ? null : last;
-    });
-    /** The count revealed. A page asking for no motion shows its ballots and its verdict at once, the time to read them kept */
-    private readonly tally: WritableSignal<Readonly<Tally> | null> = linkedSignal({
-        source: this.untold,
-        computation: (event: Readonly<CountedEvent> | null): Tally | null => {
-            const still: boolean = untracked(() => this.reducedMotion.reduced());
-            return event === null ? null : { event, drawn: still ? event.votes.length : 0, verdict: still };
-        },
-    });
+    /** The count revealed, null once it was read: a new game, or another room, lets it go */
+    private readonly tally: Signal<Readonly<Tally> | null> = voteTally(this.session);
     /** The table holds the game back while the votes are revealed: no form, no clock, no seat to take, no end of the game */
     protected readonly busy: Signal<boolean> = computed((): boolean => this.tally() !== null);
     /** The events of the game the table tells: up to the count revealed, told with its verdict */
@@ -441,7 +405,6 @@ export class MinorityTableComponent implements OnDestroy {
     ).subscribe((session: MinoritySession) => {
         this.liveSession = session;
         this.heard = { session, game: session.game(), table: this.heardTable() };
-        this.tell(session.game()?.events().length ?? 0);
     });
 
     // A change of the table plays its sounds on every page, a hidden one included: a new game starts from an empty one
@@ -459,24 +422,6 @@ export class MinorityTableComponent implements OnDestroy {
         }
         const before: Readonly<HeardMinorityTable> = previous.game === game ? previous.table : { ...previous.table, events: [], eliminated: false, result: null };
         untracked(() => tableSounds(before, table, session.myIndex(), this.heardReveal()).forEach(({ effect: sound, delay }: DelayedSound) => this.soundService.play(sound, delay)));
-    });
-
-    // The count revealed goes on: the urn opens, its ballots leave it, the verdict is told, then read
-    private readonly revealing = effect((onCleanup: (cleanup: () => void) => void) => {
-        const tally: Readonly<Tally> | null = this.tally();
-
-        if (tally !== null) {
-            const timer = setTimeout(() => this.reveal(tally), this.waitOf(tally));
-            onCleanup(() => clearTimeout(timer));
-        }
-    });
-
-    // A page hidden tells the game as it is: shown again, it reveals the next counts only
-    private readonly telling = effect(() => {
-        const events: number = this.game()?.events().length ?? 0;
-        if (!this.pageVisibility.visible() && this.liveSession === this.session()) {
-            untracked(() => this.tell(events));
-        }
     });
 
     // Each question starts with an untouched form: one left touched by an asker out of time shows no error the next time
@@ -521,32 +466,6 @@ export class MinorityTableComponent implements OnDestroy {
 
     protected release(seat: number): void {
         this.session().unseat(seat);
-    }
-
-    /** The next step of the count revealed: a ballot, the verdict, then the game as it is */
-    private reveal({ event, drawn, verdict }: Readonly<Tally>): void {
-        // Let go as its time was over: writing its next step would hold the table for good
-        if (this.untold() !== event) {
-            return;
-        }
-        if (verdict) {
-            this.tell((this.game() as MinorityGameState).events().indexOf(event) + 1);
-        } else {
-            this.tally.set(drawn < event.votes.length ? { event, drawn: drawn + 1, verdict } : { event, drawn, verdict: true });
-        }
-    }
-
-    /** The time a step of the count revealed lasts, in milliseconds */
-    private waitOf({ drawn, verdict }: Readonly<Tally>): number {
-        if (verdict) {
-            return this.voteReveal.stay;
-        }
-        return drawn === 0 ? this.voteReveal.lead : this.voteReveal.ballot;
-    }
-
-    /** The first events of the game are told */
-    private tell(events: number): void {
-        this.told.set({ session: this.session(), game: this.game(), events });
     }
 
     /** The times a count is heard at: at once on a page hidden, its ballots together on a page asking for no motion */

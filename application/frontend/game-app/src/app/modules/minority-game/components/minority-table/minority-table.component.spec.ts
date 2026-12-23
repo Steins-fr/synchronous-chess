@@ -10,6 +10,7 @@ import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motio
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption, textFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
@@ -526,41 +527,17 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
     });
 
     describe('the votes revealed, holding the table', () => {
-        /** The timer of the reveal: the specs run it, whatever the time they take */
-        let timer: { readonly id: unknown; readonly delay: number; readonly over: () => void } | null;
+        let timer: RevealTimer;
 
         const seatIds = (): string[] => Array.from(element().querySelectorAll('app-minority-seat'), (shown: Element) => shown.id);
 
         beforeEach(() => {
             reveal = HELD;
-            timer = null;
-            const [setTimer, clearTimer] = [globalThis.setTimeout, globalThis.clearTimeout];
-            vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: () => void, delay?: number): unknown => {
-                if (!Object.values(HELD).includes(delay)) {
-                    return setTimer(callback, delay);
-                }
-                timer = { id: Symbol('reveal'), delay: delay as number, over: callback };
-                return timer.id;
-            }) as typeof setTimeout);
-            vi.spyOn(globalThis, 'clearTimeout').mockImplementation((id: unknown): void => {
-                if (timer !== null && id === timer.id) {
-                    timer = null;
-                    return;
-                }
-                clearTimer(id as number);
-            });
+            timer = revealTimer(Object.values(HELD), () => fixture.whenStable());
         });
 
         /** The time of each step is over, one after the other */
-        async function elapse(...delays: ReadonlyArray<number>): Promise<void> {
-            for (const delay of delays) {
-                const elapsed: typeof timer = timer;
-                expect(elapsed?.delay).toEqual(delay);
-                timer = null;
-                elapsed?.over();
-                await fixture.whenStable();
-            }
-        }
+        const elapse = (...delays: ReadonlyArray<number>): Promise<void> => timer.elapse(...delays);
 
         /** Every step of the 4 votes, up to the verdict */
         const toVerdict = (): Promise<void> => elapse(HELD.lead, HELD.ballot, HELD.ballot, HELD.ballot, HELD.ballot);
@@ -571,7 +548,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await asked();
             await vote(mine);
             await othersVote(votes);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
         }
 
         test('should draw the ballots one by one, then tell the verdict, the next question waiting for it to be read', async () => {
@@ -585,7 +562,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // When
             await othersVote([YES, YES, NO]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then the urn is open, nothing told
             const urn = (): number => element().querySelectorAll('app-minority-urn .slip').length;
@@ -625,7 +602,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await elapse(HELD.stay);
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect([text('#round'), text('#question-text')]).toEqual(['Round 2 of 2', '“Is it late?”']);
             expect(status()).toEqual('Vote yes or no, sealed.');
             expect(button('Yes')).toBeDefined();
@@ -644,7 +621,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             // When the time of the vote is over, Alice not voting
             hub.time = LATER;
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(session().eliminated()).toBe(true);
@@ -667,7 +644,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             of('bob').ask('Is it late?');
             await until(() => session().game()?.phase() === MinorityPhase.VOTING);
             await othersVote([YES, YES, YES]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(text('#round')).toEqual('Question 2 · 3 players in');
@@ -683,7 +660,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // When
             await othersVote([YES, YES, NO]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(play.mock.calls.filter(([effect]) => effect === SoundEffect.GAME_LOST)).toEqual([[SoundEffect.GAME_LOST, 3.75]]);
@@ -715,14 +692,14 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => status() === 'Pick the variant and the time to vote, then start the game.');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When
             await start();
             await asked();
             await vote('No');
             await othersVote([YES, YES, YES]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             await toVerdict();
             await elapse(HELD.stay);
 
@@ -750,7 +727,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('bob asks a question…');
         });
 
@@ -764,7 +741,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('bob asks a question…');
             expect(camp(YES)).toEqual('Yes 2: alice, carol');
         });
@@ -772,7 +749,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         test('should let go of the votes for good, the time of a ballot over as the page hides', async () => {
             // Given
             await revealed('Yes', [NO, YES, NO]);
-            const late: typeof timer = timer;
+            const late: RevealTimer['running'] = timer.running;
 
             // When the timer runs before the page told it of the change
             visible.set(false);
@@ -782,7 +759,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await fixture.whenStable();
 
             // Then
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(status()).toEqual('bob asks a question…');
         });
 
@@ -794,7 +771,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await until(() => session().game()?.committed().length === 3);
             hub.time = LATER;
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
             await elapse(HELD.lead, HELD.ballot, HELD.ballot, HELD.ballot, HELD.stay);
             const follows: string = text('#actions');
             of('bob').ask('Is it late?');
@@ -802,7 +779,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // When the next one ends the game
             await othersVote([YES, YES, NO]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then nothing tells it
             expect(session().over()).toBe(true);
@@ -829,7 +806,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // When
             await othersVote([YES, YES, NO]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(camp(YES)).toEqual('Yes 3 Majority: alice, bob, carol');
@@ -876,7 +853,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             // Given
             await revealed('Yes', [NO, YES, NO]);
             fixture.destroy();
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
 
             // When Fay joins
             fixture = TestBed.createComponent(MinorityTableComponent);
@@ -887,7 +864,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // Then the last count shows, a tie
             await until(() => status() === 'bob asks a question…');
-            expect(timer).toBeNull();
+            expect(timer.running).toBeNull();
             expect(camp(YES)).toEqual('Yes 2: alice, carol');
 
             // When the next votes are counted, Alice, gone, out of time
@@ -897,7 +874,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await eventually(() => expect(of('bob').game()?.committed()).toHaveLength(3));
             hub.time = LATER;
             of('bob').claimTimeout();
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(status()).toEqual('The votes are revealed…');
@@ -920,7 +897,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
             // When
             await othersVote([YES, YES, NO]);
-            await until(() => timer !== null);
+            await until(() => timer.running !== null);
 
             // Then
             expect(session().over()).toBe(true);

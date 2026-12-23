@@ -16,8 +16,8 @@ const test = roomTest.extend<{ minorityGame: TestRoom }>({
 const table = (participant: RoomParticipant): Locator => participant.page.locator('app-minority-table');
 const status = (participant: RoomParticipant): Locator => table(participant).getByRole('status');
 
-/** What stays in place on the page of the Minority Game while the game is played: the status, the question, the camps, the actions, the seats */
-const STEADY: ReadonlyArray<string> = ['app-minority-table output', '#question', '#camps', '#actions', '#seat-0'];
+/** What stays in place on the page of the Minority Game while the game is played: the place of the status, which centers its one or two lines, the question, the camps, the actions, the seats */
+const STEADY: ReadonlyArray<string> = ['app-minority-table div:has(> output)', '#question', '#camps', '#actions', '#seat-0'];
 
 /** The longest question a player may ask */
 const LONGEST_QUESTION: string = 'Would you still vote with the majority of this room if every player had to tell the truth tonight, whatever it costs us?';
@@ -112,7 +112,12 @@ test.describe('Minority game', () => {
         const [alice, bob, carol, dave, eve] = await started(minorityGame, ['alice', 'bob', 'carol', 'dave'], 'eve');
         const players: RoomParticipant[] = [alice, bob, carol, dave];
         await dave.narrow(360, 740);
-        await Promise.all([...players, eve].map((participant: RoomParticipant) => watchSteadiness(participant.page, STEADY)));
+        for (const participant of [...players, eve]) {
+            for (const place of STEADY) {
+                await expect(participant.page.locator(place), `${ participant.name }: ${ place }`).toHaveCount(1);
+            }
+            await watchSteadiness(participant.page, STEADY);
+        }
 
         await asked(players, eve, 'Is it sunny today?');
         await voted(players, eve, ['Yes', 'No', 'No', 'Yes']);
