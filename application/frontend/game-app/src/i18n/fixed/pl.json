@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Każdy gracz zaczyna z 500 żetonami. Partia trwa 10 rund, a gracze zamieniają się rolami w każdej rundzie: pierwszy krupier jest losowany, potem każdy gracz jest krupierem 5 razy.",
-      "players": "2 graczy zajmuje miejsca, pozostali uczestnicy oglądają. Jeden z graczy rozpoczyna partię i wybiera czas na stawki, od 30 sekund do 5 minut: miejsca pozostają zajęte do jej końca.",
+      "ready": "2 graczy zajmuje miejsca, pozostali uczestnicy oglądają. Pierwszy przy stole wybiera czas na stawki, od 30 sekund do 5 minut, a partia zaczyna się, gdy obaj są gotowi: miejsca pozostają zajęte do jej końca.",
       "title": "Stół"
     },
     "summary": "Zasady nieruchomej ruletki",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Zagraj ponownie",
-      "start": "Rozpocznij partię"
+      "rematch": "Zagraj ponownie"
     },
     "bank": "Bank: {chips, plural, one {# żeton} few {# żetony} many {# żetonów} other {# żetonu}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} kładzie kulkę i stawia…",
       "revealing": "Kulka zostaje odkryta…",
       "sealed": "Twoja kulka jest zapieczętowana: teraz stawia {name}…",
-      "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia zacznie się, gdy oba miejsca będą zajęte.",
-      "start": "Wybierz czas na stawki, a potem rozpocznij partię.",
-      "waitingStart": "Obaj gracze siedzą przy stole: czekamy, aż jeden z nich rozpocznie partię."
+      "seated": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: do partii potrzeba dwóch graczy."
     }
   },
   "wheel": {

@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Setiap pemain memulai dengan 300 koin, dan berutang 100 koin di akhir permainan.",
-      "players": "4 hingga 8 pemain menempati kursi, lalu salah satu dari mereka memulai permainan: kursi tetap terisi hingga permainan selesai.",
+      "ready": "4 hingga 8 pemain menempati kursi. Permainan dimulai setelah semuanya siap, dan kursi tetap terisi hingga permainan selesai.",
       "title": "Meja"
     },
     "summary": "Aturan poker lelang",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Main lagi",
-      "start": "Mulai permainan"
+      "rematch": "Main lagi"
     },
     "bank": "Bank: {coins, plural, other {# koin}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "Permainan selesai.",
       "revealing": "Tawaran untuk lot {letter} diungkapkan…",
       "sealed": "Tertutup: menunggu {names}.",
-      "seats": "{count, plural, other {# pemain duduk}}: permainan dimulai dengan paling sedikit {min} pemain.",
-      "start": "Mulai permainan setelah semua pemain duduk.",
-      "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
+      "seats": "{count, plural, other {# pemain duduk}}: permainan dimulai dengan paling sedikit {min} pemain."
     }
   }
 }

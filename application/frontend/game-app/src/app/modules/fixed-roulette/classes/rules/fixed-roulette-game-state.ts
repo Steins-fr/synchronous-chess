@@ -118,7 +118,7 @@ export class FixedRouletteGameState {
         this._state().phase === FixedRoulettePhase.REVEALING ? this.rules.revealTime : this.setup.betTime);
 
     /**
-     * @param setup the seconds of the bets, picked by the player who started the match
+     * @param setup the seconds of the bets, picked by the first player seated
      * @param first the croupier of the first game, drawn from the seed of the match
      */
     public constructor(

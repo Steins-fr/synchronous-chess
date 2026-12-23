@@ -6,6 +6,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { drawAsker } from '../rules/asker';
@@ -63,16 +64,31 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         players.forEach((name: string) => page(name, tampers[name]));
         page('eve');
         players.forEach((name: string, seat: number) => of(name).takeSeat(seat));
-        await settled((session: MinoritySession) => session.players().length === players.length);
+        await settled((session: MinoritySession) => session.matchStart.players().length === players.length);
     }
 
-    /** The players seated, Alice starts the game: every page draws the same asker */
+    /** The settings picked by the first player seated, then every player ready: every page draws the same asker */
+    async function start(setup: MinoritySetup = ELIMINATION): Promise<void> {
+        await configureMatch(sessions.values(), setup);
+        getReady(sessions.values());
+        await settled((session: MinoritySession) => session.asker() !== null);
+    }
+
+    /** Every player ready, the messages of Dave waiting from then on: the draw of the game waits for him */
+    async function drawnWithoutDave(): Promise<void> {
+        of('dave').matchStart.toggle();
+        await settled((session: MinoritySession) => session.matchStart.ready().join() === 'dave');
+        hub.hold('dave');
+        getReady(sessions.values());
+        await settled((session: MinoritySession) => session.awaited().join() === 'dave');
+    }
+
+    /** The players seated, then the game started */
     async function started(
         setup: MinoritySetup = ELIMINATION, players: ReadonlyArray<string> = PLAYERS, tampers: Readonly<Record<string, Tamper>> = {},
     ): Promise<void> {
         await seated(players, tampers);
-        of('alice').start(setup);
-        await settled((session: MinoritySession) => session.asker() !== null);
+        await start(setup);
     }
 
     /** The asker drawn asks the question: the vote opens on every page */
@@ -125,38 +141,44 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
     });
 
     describe('the start', () => {
-        test('should let a seated player start once 3 players are seated, with its setup, every page drawing the same asker', async () => {
+        test('should start once every player is ready, 3 at least, with the settings of the first one, every page drawing the same asker', async () => {
             // Given
             PLAYERS.slice(0, 3).forEach((name: string) => page(name));
             page('eve');
             of('alice').takeSeat(0);
             of('bob').takeSeat(4);
-            await settled((session: MinoritySession) => session.players().length === 2);
+            await settled((session: MinoritySession) => session.matchStart.players().length === 2);
 
-            // Then nobody starts, asks nor votes
-            expect([of('alice').canStart(), of('alice').myVote(), of('alice').asker(), of('eve').awaited(), of('eve').setup()]).toEqual([false, null, null, [], null]);
-            of('alice').start(SCORE);
+            // Then nobody asks nor votes
+            expect([of('alice').myVote(), of('alice').asker(), of('eve').awaited(), of('eve').setup()]).toEqual([null, null, [], null]);
             of('alice').ask(QUESTION);
             await of('alice').vote(YES);
             expect(hub.delivered).toHaveLength(2);
 
-            // When
-            of('carol').takeSeat(7);
-            await settled((session: MinoritySession) => session.players().length === 3);
+            // When both players are ready
+            await configureMatch(sessions.values(), SCORE);
+            getReady(sessions.values());
+            await settled((session: MinoritySession) => session.matchStart.ready().length === 2);
 
-            // Then
-            expect([of('alice').canStart(), of('eve').canStart()]).toEqual([true, false]);
+            // Then they are too few
             expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch()]).toEqual([false, true, false]);
 
             // When
-            of('alice').start(SCORE);
+            of('carol').takeSeat(7);
+            await settled((session: MinoritySession) => session.matchStart.players().length === 3);
+
+            // Then the game waits for Carol, the others ready still
+            expect([of('eve').matchStart.waitingFor(), of('eve').started()]).toEqual([['carol'], false]);
+
+            // When
+            of('carol').matchStart.toggle();
 
             // Then the seats close at once, the players draw the seed
             await settled((session: MinoritySession) => session.started());
             expect([of('bob').seatsOpen(), of('bob').inMatch(), of('eve').inMatch(), of('eve').setup()]).toEqual([false, true, false, SCORE]);
             await settled((session: MinoritySession) => session.asker() !== null);
-            // The start, then the commitment and the part of each player
-            expect(messagesOf(MGGameSessionType.DRAW)).toHaveLength(7);
+            // The commitment and the part of each player
+            expect(messagesOf(MGGameSessionType.DRAW)).toHaveLength(6);
             const game: MinorityGameState = gameOf('eve');
             const asker: number = await drawAsker(game.seed, { round: 0, ask: 0, candidates: [0, 1, 2] });
             sessions.forEach((session: MinoritySession) => expect(session.asker()).toEqual(PLAYERS[asker]));
@@ -169,48 +191,71 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
         });
 
-        test('should send no start with a setup the rules do not offer, and report one', async () => {
+        test('should take the settings of the first player seated only, the ones of another player no cheating', async () => {
             // Given
             await seated();
+            expect(of('eve').matchStart.setup()).toEqual({ variant: MinorityVariant.ELIMINATION, voteTime: LIGHT.defaultVoteTime });
 
             // When
-            of('alice').start({ variant: MinorityVariant.SCORE, voteTime: 45 });
-            hub.send({ from: 'bob', type: MGGameSessionType.DRAW, payload: { game: 0, attempt: 0, players: PLAYERS, variant: 'knockout' as MinorityVariant, voteTime: 30 } });
+            of('alice').configure(SCORE);
+            of('bob').configure({ variant: MinorityVariant.ELIMINATION, voteTime: 300 });
+            of('eve').configure({ variant: MinorityVariant.ELIMINATION, voteTime: 120 });
+            await settled((session: MinoritySession) => session.matchStart.setup().variant === MinorityVariant.SCORE);
+
+            // Then
+            sessions.forEach((session: MinoritySession) => expect(session.matchStart.setup()).toEqual(SCORE));
+            await start(SCORE);
+            sessions.forEach((session: MinoritySession) => expect(session.setup()).toEqual(SCORE));
+            expect(hub.reports).toEqual([]);
+        });
+
+        test.each([
+            { name: 'variant', change: { variant: 'knockout' } },
+            { name: 'time to vote', change: { voteTime: 45 } },
+        ])('should report settings of a $name the rules do not offer, whoever sends them', async ({ change }) => {
+            // Given
+            await seated();
+            const payload = { ...SCORE, ...change } as MinoritySetup;
+
+            // When
+            hub.send({ from: 'alice', type: MGGameSessionType.SETUP, payload });
+            hub.send({ from: 'bob', type: MGGameSessionType.SETUP, payload });
 
             // Then
             await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } bob`));
-            expect(messagesOf(MGGameSessionType.DRAW)).toHaveLength(1);
-            expect(of('eve').started()).toBe(false);
+            expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } alice`);
+            expect(of('eve').matchStart.setup()).toEqual({ variant: MinorityVariant.ELIMINATION, voteTime: LIGHT.defaultVoteTime });
         });
 
-        test('should ignore a start naming other players than the seated ones, of a spectator, of another game, or once started', async () => {
+        test('should ignore the ready of a spectator, and a draw before the start or of another game', async () => {
             // Given
             await seated();
-            const start = { attempt: 0, variant: MinorityVariant.ELIMINATION, voteTime: 30 };
 
             // When
-            hub.send({ from: 'alice', type: MGGameSessionType.DRAW, payload: { ...start, game: 0, players: ['alice', 'bob', 'carol'] } });
-            hub.send({ from: 'alice', type: MGGameSessionType.DRAW, payload: { ...start, game: 0, commitment: COMMITMENT } });
-            hub.send({ from: 'eve', type: MGGameSessionType.DRAW, payload: { ...start, game: 0, players: PLAYERS } });
-            hub.send({ from: 'alice', type: MGGameSessionType.DRAW, payload: { ...start, game: 1, players: PLAYERS } });
-            of('alice').start(ELIMINATION);
-            hub.send({ from: 'bob', type: MGGameSessionType.DRAW, payload: { ...start, game: 0, players: PLAYERS, voteTime: 300 } });
-            await settled((session: MinoritySession) => session.asker() !== null);
+            of('eve').matchStart.toggle();
+            hub.send({ from: 'alice', type: MGGameSessionType.DRAW, payload: { game: 0, attempt: 0, commitment: COMMITMENT } });
+            hub.send({ from: 'alice', type: MGGameSessionType.DRAW, payload: { game: 1, attempt: 0, commitment: COMMITMENT } });
+            getReady(['alice', 'bob', 'carol'].map(of));
+            await settled((session: MinoritySession) => session.matchStart.ready().length === 3);
 
             // Then
+            expect([of('eve').matchStart.ready(), of('eve').started()]).toEqual([['alice', 'bob', 'carol'], false]);
+
+            // When
+            of('dave').matchStart.toggle();
+
+            // Then
+            await settled((session: MinoritySession) => session.asker() !== null);
             expect(of('eve').players()).toEqual(PLAYERS);
-            expect(of('eve').setup()).toEqual(ELIMINATION);
             expect(hub.reports).toEqual([]);
         });
 
         test('should wait for the random parts of the players while drawing the seed', async () => {
             // Given
             await seated();
-            hub.hold('dave');
 
             // When
-            of('alice').start(ELIMINATION);
-            await settled((session: MinoritySession) => session.awaited().length === 1);
+            await drawnWithoutDave();
 
             // Then
             expect([of('eve').awaited(), of('eve').step(), of('eve').phaseTime(), of('eve').asker()]).toEqual([['dave'], 0, LIGHT.drawTime, null]);
@@ -225,9 +270,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         test('should wait for a random part its page lost, its storage blocked', async () => {
             // Given
             await seated();
-            hub.hold('dave');
-            of('alice').start(ELIMINATION);
-            await settled((session: MinoritySession) => session.awaited().length === 1);
+            await drawnWithoutDave();
             const getItem = Storage.prototype.getItem;
             vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, key: string): string | null {
                 if (key.endsWith(':dave')) {
@@ -252,7 +295,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             });
 
             // When
-            of('alice').start(ELIMINATION);
+            getReady(sessions.values());
             hub.send({ from: 'carol', type: MGGameSessionType.DRAW, payload: { game: 0, attempt: 0, commitment: 'malformed' } });
             await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_REVEAL } bob`));
 
@@ -627,9 +670,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             // Given
             await seated();
             rooms.forEach((room: Room<MinorityPayloads>) => vi.spyOn(room, 'sequencedAt').mockReturnValue(undefined));
-            hub.hold('dave');
-            of('alice').start(ELIMINATION);
-            await settled((session: MinoritySession) => session.awaited().length === 1);
+            await drawnWithoutDave();
 
             // When
             claim('alice', 0);
@@ -642,7 +683,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             // Given
             await seated();
             claim('alice');
-            await started();
+            await start();
             const step: number = of('eve').step();
             await asked();
 
@@ -677,9 +718,8 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             // Given
             hub.time = 0;
             await seated();
-            hub.hold('dave');
-            of('alice').start(ELIMINATION);
-            await settled((session: MinoritySession) => session.awaited().length === 1);
+            await configureMatch(sessions.values(), SCORE);
+            await drawnWithoutDave();
 
             // When
             claim('alice', LIGHT.drawTime * 1000);
@@ -688,12 +728,14 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
             await settled((session: MinoritySession) => !session.started());
             expect(of('eve').tableSeats.seats()).toEqual(['alice', 'bob', 'carol', null, null, null, null, null]);
             expect([of('eve').played().attempt, of('eve').setup()]).toEqual([1, null]);
+            // Nobody is ready any more, the settings kept
+            sessions.forEach(({ matchStart }: MinoritySession) => expect([matchStart.ready(), matchStart.setup()]).toEqual([[], SCORE]));
             // The draw over, the part of Alice leaves her tab
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
 
             // When the late part comes, then the game starts again
             hub.release();
-            of('bob').start(SCORE);
+            getReady(sessions.values());
 
             // Then
             await settled((session: MinoritySession) => session.asker() !== null);
@@ -783,7 +825,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         // When Bob votes in the next game, then reloads the page, its history caught up in two parts: the first game over
         ['eve', 'bob', 'carol'].forEach((name: string) => of(name).rematch());
         await settled((session: MinoritySession) => session.pastGames().length === 1);
-        of('dave').start(ELIMINATION);
+        await start();
         await asked();
         await of('bob').vote(NO);
         await settled((session: MinoritySession) => session.game()?.committed().length === 1);
@@ -818,7 +860,7 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         expect(sessionStorage.getItem('synchronous-chess:sealed-votes:room:bob')).toEqual('{}');
     });
 
-    test('should play a new game once the former one is over, with its own setup and commitments', async () => {
+    test('should play a new game once the former one is over, from its settings, with its own commitments', async () => {
         // Given
         await started();
         await asked();
@@ -833,11 +875,11 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         // Then
         await settled((session: MinoritySession) => session.pastGames().length === 1);
         expect([of('eve').started(), of('eve').played().index, of('eve').pastGames()[0].result()?.winners]).toEqual([false, 1, [3]]);
-        expect([of('alice').canStart(), of('bob').myVote(), of('eve').setup()]).toEqual([true, null, null]);
+        expect([of('bob').myVote(), of('eve').setup()]).toEqual([null, null]);
+        sessions.forEach(({ matchStart }: MinoritySession) => expect([matchStart.ready(), matchStart.setup()]).toEqual([[], ELIMINATION]));
 
         // When
-        of('dave').start(SCORE);
-        await settled((session: MinoritySession) => session.asker() !== null);
+        await start(SCORE);
         await asked();
         await voted([YES, YES, NO, NO]);
 
@@ -847,12 +889,30 @@ describe('MinoritySession', { timeout: 30_000 }, () => {
         expect(hub.reports).toEqual([]);
     });
 
+    test('should keep the game over, whatever a player tells of the next one before it is asked', async () => {
+        // Given
+        await started();
+        await asked();
+        await voted([YES, YES, YES, NO]);
+        await settled((session: MinoritySession) => session.over());
+        const last: MinorityGameState = gameOf('eve');
+
+        // When
+        of('alice').configure(SCORE);
+        getReady(sessions.values());
+        of('dave').rematch();
+
+        // Then
+        await settled((session: MinoritySession) => session.pastGames().length === 1);
+        expect([of('eve').pastGames()[0].game(), of('eve').pastGames()[0].result()?.winners, of('eve').pastGames()[0].setup()]).toEqual([last, [3], ELIMINATION]);
+        expect([of('eve').started(), of('eve').matchStart.ready(), of('eve').matchStart.setup()]).toEqual([false, [], ELIMINATION]);
+        expect(hub.reports).toEqual([]);
+    });
+
     test('should commit again to the random part of the draw it stored, its page reloaded before its commitment came back', async () => {
         // Given
         await seated();
-        hub.hold('dave');
-        of('alice').start(ELIMINATION);
-        await settled((session: MinoritySession) => session.awaited().length === 1);
+        await drawnWithoutDave();
 
         // When Dave reloads the page, his commitment still waiting for the chain
         of('dave').destroy();

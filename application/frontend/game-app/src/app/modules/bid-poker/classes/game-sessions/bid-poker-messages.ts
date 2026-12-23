@@ -1,4 +1,5 @@
 import { CommitRevealTypes, DrawMessage, GameRound, RematchMessage, TimeoutMessage } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
+import { ReadyMessage } from '@app/modules/game-table/classes/match-start';
 import { SeatMessage, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
@@ -9,7 +10,9 @@ export enum BPGameSessionType {
     SEAT = 'BP_seat',
     /** A player frees the seat of another one, away while the seats are open */
     UNSEAT = 'BP_unseat',
-    /** A player starts the game, or commits to its random part of the draw of the deck, or reveals it */
+    /** A player is ready to play, or withdraws: the game starts once every seated player is */
+    READY = 'BP_ready',
+    /** A player commits to its random part of the draw of the deck, or reveals it */
     DRAW = 'BP_draw',
     /** A player commits to its bid on the lot, or to its discards */
     COMMIT = 'BP_commit',
@@ -49,6 +52,7 @@ export interface BidDiscardMessage extends GameRound {
 export const BID_POKER_TYPES = {
     seat: BPGameSessionType.SEAT,
     unseat: BPGameSessionType.UNSEAT,
+    ready: BPGameSessionType.READY,
     draw: BPGameSessionType.DRAW,
     timeout: BPGameSessionType.TIMEOUT,
     rematch: BPGameSessionType.REMATCH,
@@ -57,6 +61,7 @@ export const BID_POKER_TYPES = {
 export interface BidPokerPayloads {
     [BPGameSessionType.SEAT]: SeatMessage;
     [BPGameSessionType.UNSEAT]: UnseatMessage;
+    [BPGameSessionType.READY]: ReadyMessage;
     [BPGameSessionType.DRAW]: DrawMessage;
     [BPGameSessionType.COMMIT]: BidCommitMessage;
     [BPGameSessionType.REVEAL]: BidRevealMessage;
@@ -72,6 +77,7 @@ export type BidPokerMessage = {
 export const bidPokerBlockChains: BlockChainRouting<BidPokerPayloads> = {
     [BPGameSessionType.SEAT]: BlockChainName.BID_POKER,
     [BPGameSessionType.UNSEAT]: BlockChainName.BID_POKER,
+    [BPGameSessionType.READY]: BlockChainName.BID_POKER,
     [BPGameSessionType.DRAW]: BlockChainName.BID_POKER,
     [BPGameSessionType.COMMIT]: BlockChainName.BID_POKER,
     [BPGameSessionType.REVEAL]: BlockChainName.BID_POKER,

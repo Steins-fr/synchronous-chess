@@ -1,5 +1,6 @@
 import { computed, Signal, signal } from '@angular/core';
 import { logHandlingFailure } from '@app/helpers/received-message-failure.helper';
+import { MatchStart, ReadyMessage } from '@app/modules/game-table/classes/match-start';
 import { SeatedPlayer, TableSeats } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
@@ -36,8 +37,10 @@ export interface CommitRevealGameState extends CommitRevealGame<unknown> {
 }
 
 /** What a game gives the session it is built on: read by the constructor of the session, before the fields of the game exist */
-export interface CommitRevealSessionConfig<Types extends CommitRevealTypes, Payloads, Rules, Played> {
+export interface CommitRevealSessionConfig<Types extends CommitRevealTypes, Payloads, Rules, Setup, Played> {
     readonly rules: Rules;
+    /** The settings of the first game, until the first player seated picks others: null for a game without any */
+    readonly defaultSetup: Readonly<Setup>;
     readonly types: Types;
     /** The types of every message of the game: the shared ones and its own moves */
     readonly messages: ReadonlyArray<keyof Payloads & string>;
@@ -56,11 +59,11 @@ const DRAW_STEPS: number = 2;
 const CLAIM_SLACK: number = 2;
 
 /**
- * A game in a room whose players commit to their moves then reveal them. The participants take the seats themselves; a
- * seated player starts the game: the seats are final until it is over. The players draw the seed of the game at once,
- * each one committing to a random part then revealing it. Then each player seals its moves: it commits to a value kept
- * in its tab, and its page reveals it once the phase calls for it. No participant, the sequencer included, reads a value
- * before its reveal.
+ * A game in a room whose players commit to their moves then reveal them. The participants take the seats themselves,
+ * the first one seated picks the settings, and the game starts once every seated player is ready, enough to play: the
+ * seats are final until it is over. The players draw the seed of the game at once, each one committing to a random part
+ * then revealing it. Then each player seals its moves: it commits to a value kept in its tab, and its page reveals it
+ * once the phase calls for it. No participant, the sequencer included, reads a value before its reveal.
  *
  * A phase closes as soon as every player it waits for acted, else once its time is over: a player claims it, the first
  * claim in the chain counting, and the players it waited for missed it. A claim coming before the time of the phase, on
@@ -77,8 +80,7 @@ const CLAIM_SLACK: number = 2;
  */
 export abstract class CommitRevealSession<
     Types extends CommitRevealTypes,
-    Payloads extends CommitRevealPayloads<Types, Draw>,
-    Draw extends DrawMessage,
+    Payloads extends CommitRevealPayloads<Types>,
     Rules extends CommitRevealRules,
     Game extends CommitRevealGameState,
     Setup,
@@ -101,7 +103,7 @@ export abstract class CommitRevealSession<
     /** A move of the local player waits for the chain: it acts once only, a second click sending nothing */
     public readonly sending: Signal<boolean> = this._sending.asReadonly();
 
-    /** A player started the game: its players are final until it is over */
+    /** Every seated player was ready: the players are final until the game is over */
     public readonly started: Signal<boolean> = computed((): boolean => this._played().players().length > 0);
     public readonly over: Signal<boolean> = computed((): boolean => this._played().result() !== null);
     /** The seats are open until the game starts, and once it is over */
@@ -112,6 +114,15 @@ export abstract class CommitRevealSession<
         types: { seat: this.config.types.seat, unseat: this.config.types.unseat },
         open: (): boolean => this.seatsOpen(),
         sending: this.sending,
+    });
+    /** The settings the first player seated picks, and the players ready: the last one starts the game */
+    public readonly matchStart = new MatchStart<Setup>({
+        localName: this.room.localPlayer.name,
+        defaultSetup: this.config.defaultSetup,
+        open: (): boolean => !this.started(),
+        enough: (): boolean => this.enough(),
+        awayPlayers: (): ReadonlyArray<string> => this.awayPlayers(),
+        transmitReady: (message: ReadyMessage): void => this.readyRoom.transmitMessage(this.config.types.ready, message),
     });
     /** The seated players not connected: the seats are the players of the game while it is played */
     public readonly awayPlayers: Signal<ReadonlyArray<string>> = this.tableSeats.awayPlayers;
@@ -143,10 +154,6 @@ export abstract class CommitRevealSession<
     /** The seconds of the phase in progress */
     public readonly phaseTime: Signal<number> = computed((): number => this.game()?.phaseTime() ?? this.rules.drawTime);
 
-    /** Whether the local player may start the game: seated, with enough players, none started */
-    public readonly canStart: Signal<boolean> = computed((): boolean => !this._sending() && !this.started()
-        && this.tableSeats.mySeat() !== null && this.enough());
-
     /** The values the local player sealed, by round */
     protected readonly _seals = signal<ReadonlyMap<Key, Readonly<Seal>>>(new Map());
 
@@ -173,11 +180,15 @@ export abstract class CommitRevealSession<
     private pending: number = 0;
 
     // The room, as it sends each message the games share
+    private readonly readyRoom: Room<Record<Types['ready'], ReadyMessage>> = this.room;
     private readonly drawRoom: Room<Record<Types['draw'], DrawMessage>> = this.room;
     private readonly timeoutRoom: Room<Record<Types['timeout'], TimeoutMessage>> = this.room;
     private readonly rematchRoom: Room<Record<Types['rematch'], RematchMessage>> = this.room;
 
-    protected constructor(protected readonly room: Room<Payloads>, private readonly config: CommitRevealSessionConfig<Types, Payloads, Rules, Played>) {
+    protected constructor(protected readonly room: Room<Payloads>, private readonly config: CommitRevealSessionConfig<Types, Payloads, Rules, Setup, Played>) {
+        // What the players tell of the seats and of the start leaves their moves on their way
+        const { seat, setup, ready }: Types = config.types;
+        const moveless: ReadonlySet<string | undefined> = new Set([seat, setup, ready]);
         this.subscription = merge(...config.messages.map((type: keyof Payloads & string) => room.messenger(type)))
             .subscribe((message: AppMessagesOf<Payloads>) => {
                 this.pending++;
@@ -189,10 +200,11 @@ export abstract class CommitRevealSession<
                     }
                     const step: string = this.stepKey();
                     // The move of the local player is in the chain: it may act again
-                    if (message.from === room.localPlayer.name && message.type !== config.types.seat) {
+                    if (message.from === room.localPlayer.name && !moveless.has(message.type)) {
                         this._sending.set(false);
                     }
                     await logHandlingFailure(message, this.apply(message));
+                    this.matchStart.follow(this.tableSeats.seats());
                     if (this.stepKey() !== step) {
                         this.openedAt = room.sequencedAt(message) ?? 0;
                     }
@@ -243,20 +255,19 @@ export abstract class CommitRevealSession<
     /** The seated players are enough to start the game */
     protected abstract enough(): boolean;
 
-    /** The setup a start names, undefined when the rules do not offer it: the start is reported */
-    protected abstract setupOf(payload: Readonly<Draw>): Readonly<Setup> | undefined;
-
-    /** The game starts with the seated players and its setup: its draw opens */
-    protected abstract openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<Setup>, payload: Readonly<Draw>): void;
-
     /** The game its seed draws, alike on every page: the last part of the draw was revealed in the message */
-    protected abstract drawGame(seed: string, message: AppMessage<Types['draw'], Draw>): Promise<Game>;
+    protected abstract drawGame(seed: string, message: AppMessage<Types['draw'], DrawMessage>): Promise<Game>;
 
     /** The round of the values the phase of the game reveals, none out of a reveal */
     protected abstract revealKey(game: Game): Key | null;
 
     /** The local player reveals a value it sealed */
     protected abstract transmitReveal(game: Game, seal: Readonly<Seal>): void;
+
+    /** The game starts with the seated players and its settings: its draw opens */
+    protected openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<Setup>): void {
+        this._played().open(seated, setup);
+    }
 
     protected round(): GameRound {
         return { game: this._played().index, attempt: this._played().attempt };
@@ -320,22 +331,32 @@ export abstract class CommitRevealSession<
     }
 
     /**
-     * A seated player starts the game with the seated players it names, enough, and a setup the rules offer: a start
-     * naming others is void, a seat changed meanwhile. Then each player commits to its random part, and reveals it once
-     * every one committed: the seed draws the game before the next message applies, alike on every page, a page catching
-     * up included
+     * The first player seated picks the settings: ones the rules do not offer are reported
+     *
+     * @param setup undefined when the rules do not offer it
      */
-    protected async onDraw(message: AppMessage<Types['draw'], Draw>): Promise<void> {
-        const { players, commitment, part } = message.payload;
+    protected onSetup(message: AppMessage, setup: Readonly<Setup> | undefined): void {
+        this.matchStart.onSetup(message.from, setup);
+        if (setup === undefined) {
+            this.room.reportCheat(message, CheatReason.INVALID_MESSAGE);
+        }
+    }
 
-        if (!this.isRound(message.payload)) {
-            return;
+    /** A player is ready, or withdraws: once every seated player is, enough to play, the game starts on every page */
+    protected onReady(message: AppMessage<Types['ready'], ReadyMessage>): void {
+        if (this.matchStart.onReady(message.from, message.payload)) {
+            this.openPlayed(this.tableSeats.taken(), this.matchStart.setup());
         }
-        if (players !== undefined) {
-            this.open(message, players);
-            return;
-        }
-        if (!this.started() || this.game() !== null) {
+    }
+
+    /**
+     * The players of the game starting draw its seed: each one commits to its random part, and reveals it once every one
+     * committed. The seed draws the game before the next message applies, alike on every page, a page catching up included
+     */
+    protected async onDraw(message: AppMessage<Types['draw'], DrawMessage>): Promise<void> {
+        const { commitment, part } = message.payload;
+
+        if (!this.isRound(message.payload) || !this.started() || this.game() !== null) {
             return;
         }
 
@@ -393,7 +414,8 @@ export abstract class CommitRevealSession<
 
     /**
      * A seated player starts a new game once the former one is over, its seats open: the first request starts it, the
-     * others name a game started already. The new game has its own setup, commitments and seals
+     * others name a game started already. The new game has its own commitments and seals, and starts from the
+     * settings of the former one
      */
     protected onRematch(from: string, game: number): void {
         if (this.tableSeats.seatOf(from) === null || !this.over() || game !== this._pastGames().length + 1) {
@@ -422,21 +444,6 @@ export abstract class CommitRevealSession<
 
     private stepKey(): string {
         return `${ this._played().index }:${ this._played().attempt }:${ this.started() }:${ this.step() }`;
-    }
-
-    /** The game starts with the seated players, the ones the start names: its draw opens, with the salts of the players */
-    private open(message: AppMessage<Types['draw'], Draw>, players: unknown): void {
-        const seated: ReadonlyArray<Readonly<SeatedPlayer>> = this.tableSeats.taken();
-        const names: ReadonlyArray<string> = seated.map((player: Readonly<SeatedPlayer>) => player.name);
-        const setup: Readonly<Setup> | undefined = this.setupOf(message.payload);
-
-        if (setup === undefined) {
-            this.room.reportCheat(message, CheatReason.INVALID_MESSAGE);
-            return;
-        }
-        if (!this.started() && Array.isArray(players) && players.join('\n') === names.join('\n') && names.includes(message.from) && this.enough()) {
-            this.openPlayed(seated, setup, message.payload);
-        }
     }
 
     /**

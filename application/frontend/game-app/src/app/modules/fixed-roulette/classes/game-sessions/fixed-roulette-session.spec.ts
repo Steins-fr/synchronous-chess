@@ -7,6 +7,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { drawCroupier } from '../rules/croupier';
@@ -84,12 +85,30 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
         await settled((session: FixedRouletteSession) => session.players().length === 2);
     }
 
-    /** The players seated, Alice starts the match: every page draws the same croupier */
-    async function started(setup: FixedRouletteSetup = SETUP, tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
-        await seated(tampers);
-        of('alice').start(setup);
+    /** Alice, the first player seated, picks the settings, then the players get ready: every page draws the same croupier */
+    async function launched(setup: FixedRouletteSetup = SETUP): Promise<void> {
+        await configureMatch(sessions.values(), setup);
+        getReady(sessions.values());
         await settled((session: FixedRouletteSession) => session.game() !== null);
     }
+
+    /** The players seated, their match started */
+    async function started(setup: FixedRouletteSetup = SETUP, tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
+        await seated(tampers);
+        await launched(setup);
+    }
+
+    /** The players seated get ready, Bob first: the draw waits for his commitment, held */
+    async function waitingForBob(): Promise<void> {
+        of('bob').matchStart.toggle();
+        await settled((session: FixedRouletteSession) => session.matchStart.ready().includes('bob'));
+        hub.hold('bob');
+        of('alice').matchStart.toggle();
+        await settled((session: FixedRouletteSession) => session.awaited().length === 1);
+    }
+
+    /** The messages sent are applied on every page */
+    const applied = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve));
 
     /** The croupier places the ball and bets: the punter bets next on every page */
     async function placed(pocket: number, bets: Bets = CROUPIER_BETS): Promise<void> {
@@ -163,38 +182,43 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
     });
 
     describe('the start', () => {
-        test('should let a seated player start once both seats are taken, every page drawing the same croupier', async () => {
+        test('should start the match with the last ready, once both seats are taken, every page drawing the same croupier', async () => {
             // Given
             ['alice', 'bob', 'eve'].forEach((name: string) => page(name));
             of('alice').takeSeat(0);
             await settled((session: FixedRouletteSession) => session.players().length === 1);
 
-            // Then nobody starts, places nor bets
-            expect([of('alice').canStart(), of('alice').canPlace(), of('alice').canBet(), of('alice').myChips(), of('alice').game(), of('alice').myBall()])
+            // When
+            of('alice').matchStart.toggle();
+            await settled((session: FixedRouletteSession) => session.matchStart.ready().length === 1);
+
+            // Then Alice is alone: nobody places nor bets
+            expect([of('alice').started(), of('alice').canPlace(), of('alice').canBet(), of('alice').myChips(), of('alice').game(), of('alice').myBall()])
                 .toEqual([false, false, false, null, null, null]);
             expect([of('eve').croupier(), of('eve').punter(), of('eve').awaited(), of('eve').setup(), of('eve').myChips()]).toEqual([null, null, [], null, null]);
-            of('alice').start(SETUP);
             await of('alice').place(1, [1, 0, 0, 0]);
             of('alice').bet([1, 0, 0, 0]);
-            expect(hub.delivered).toHaveLength(1);
+            expect(hub.delivered).toHaveLength(2);
 
-            // When
+            // When Bob arrives, Eve telling herself ready without a seat
             of('bob').takeSeat(1);
             await settled((session: FixedRouletteSession) => session.players().length === 2);
+            of('eve').matchStart.toggle();
+            await applied();
 
-            // Then
-            expect([of('alice').canStart(), of('bob').canStart(), of('eve').canStart()]).toEqual([true, true, false]);
+            // Then the match waits for him
+            expect([of('eve').matchStart.ready(), of('eve').matchStart.waitingFor()]).toEqual([['alice'], ['bob']]);
             expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch()]).toEqual([false, true, false]);
 
             // When
-            of('alice').start(SETUP);
+            of('bob').matchStart.toggle();
 
             // Then the seats close at once, the players draw the seed
             await settled((session: FixedRouletteSession) => session.started());
             expect([of('bob').seatsOpen(), of('bob').inMatch(), of('eve').inMatch(), of('eve').setup()]).toEqual([false, true, false, SETUP]);
             await settled((session: FixedRouletteSession) => session.game() !== null);
-            // The start, then the commitment and the part of each player
-            expect(messagesOf(FRGameSessionType.DRAW)).toHaveLength(5);
+            // The commitment and the part of each player: nobody sends the start
+            expect(messagesOf(FRGameSessionType.DRAW)).toHaveLength(4);
             const seed: string = await (of('eve').played().draw as FairDraw).seed() as string;
             const first: number = await drawCroupier(seed, LIGHT);
             sessions.forEach((session: FixedRouletteSession) => expect([session.game()?.first, session.game()?.setup]).toEqual([first, SETUP]));
@@ -208,38 +232,62 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             expect(sessionStorage.getItem('synchronous-chess:sealed-draws:room:alice')).toEqual('{}');
         });
 
-        test('should send no start with a setup the rules do not offer, and report one', async () => {
+        test('should play with the settings the first player seated picks, the ones of another player ignored', async () => {
+            // Given
+            await seated();
+            expect([of('alice').matchStart.canPick(), of('bob').matchStart.canPick(), of('eve').matchStart.setup()]).toEqual([true, false, SETUP]);
+
+            // When
+            of('alice').configure(QUICK);
+            of('bob').configure({ betTime: 300 });
+            await settled((session: FixedRouletteSession) => session.matchStart.setup().betTime === QUICK.betTime);
+            await applied();
+
+            // Then every page shows them, the match not started
+            sessions.forEach((session: FixedRouletteSession) => expect([session.matchStart.shownSetup(), session.setup()]).toEqual([QUICK, null]));
+
+            // When
+            getReady(sessions.values());
+            await settled((session: FixedRouletteSession) => session.game() !== null);
+
+            // Then
+            sessions.forEach((session: FixedRouletteSession) => expect([session.setup(), session.game()?.setup]).toEqual([QUICK, QUICK]));
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should report the settings the rules do not offer, whoever sends them', async () => {
             // Given
             await seated();
 
             // When
-            of('alice').start({ betTime: 45 });
-            hub.send({ from: 'bob', type: FRGameSessionType.DRAW, payload: { ...ROUND, players: PLAYERS, betTime: 90 } });
+            hub.send({ from: 'alice', type: FRGameSessionType.SETUP, payload: { betTime: 45 } });
+            hub.send({ from: 'bob', type: FRGameSessionType.SETUP, payload: { betTime: '60' } });
 
             // Then
-            await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } bob`));
-            expect(messagesOf(FRGameSessionType.DRAW)).toHaveLength(1);
-            expect(of('eve').started()).toBe(false);
+            await eventually(() => expect(hub.reported().filter((report: string) => report.startsWith('eve '))).toEqual([
+                `eve ${ CheatReason.INVALID_MESSAGE } alice`, `eve ${ CheatReason.INVALID_MESSAGE } bob`,
+            ]));
+            expect(of('eve').matchStart.setup()).toEqual(SETUP);
         });
 
-        test('should ignore a start naming other players than the seated ones, of a spectator, of another match, or once started', async () => {
+        test('should ignore the moves and the parts of the draw before the start, of another match or of a spectator, and the settings once started', async () => {
             // Given
             await seated();
-            const start = { ...ROUND, players: PLAYERS, ...SETUP };
+            const draw = { ...ROUND, commitment: COMMITMENT };
 
             // When
             hub.send({ from: 'alice', type: FRGameSessionType.COMMIT, payload: { ...ROUND, round: 0, bets: CROUPIER_BETS, commitment: COMMITMENT } });
             hub.send({ from: 'bob', type: FRGameSessionType.BET, payload: { ...ROUND, round: 0, bets: PUNTER_BETS } });
             hub.send({ from: 'alice', type: FRGameSessionType.REVEAL, payload: { ...ROUND, round: 0, pocket: 1, salt: 'salt' } });
-            hub.send({ from: 'alice', type: FRGameSessionType.DRAW, payload: { ...start, players: ['bob', 'alice'] } });
-            hub.send({ from: 'eve', type: FRGameSessionType.DRAW, payload: start });
-            hub.send({ from: 'alice', type: FRGameSessionType.DRAW, payload: { ...start, game: 1 } });
-            of('alice').start(SETUP);
-            hub.send({ from: 'bob', type: FRGameSessionType.DRAW, payload: { ...start, betTime: 300 } });
+            hub.send({ from: 'alice', type: FRGameSessionType.DRAW, payload: draw });
+            getReady(sessions.values());
+            hub.send({ from: 'alice', type: FRGameSessionType.SETUP, payload: { betTime: 300 } });
+            hub.send({ from: 'alice', type: FRGameSessionType.DRAW, payload: { ...draw, game: 1 } });
+            hub.send({ from: 'eve', type: FRGameSessionType.DRAW, payload: draw });
             await settled((session: FixedRouletteSession) => session.game() !== null);
 
             // Then
-            expect([of('eve').players(), of('eve').setup(), hub.reports]).toEqual([PLAYERS, SETUP, []]);
+            expect([of('eve').players(), of('eve').setup(), of('eve').matchStart.setup(), hub.reports]).toEqual([PLAYERS, SETUP, SETUP, []]);
         });
 
         test('should draw the same croupier on a page joining late, with the same games', async () => {
@@ -352,7 +400,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
 
             // When the punter bets first
             hub.send({ from: punter(), type: FRGameSessionType.BET, payload: { ...ROUND, round: 0, bets: PUNTER_BETS } });
-            await new Promise((resolve) => setTimeout(resolve));
+            await applied();
 
             // Then
             expect(snapshot()).toEqual(before);
@@ -365,7 +413,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             const revealing: ReadonlyArray<unknown> = snapshot();
             hub.send({ from: croupier(), type: FRGameSessionType.COMMIT, payload: { ...ROUND, round: 0, bets: [0, 0, 0, 100], commitment: COMMITMENT } });
             hub.send({ from: punter(), type: FRGameSessionType.BET, payload: { ...ROUND, round: 0, bets: [0, 100, 0, 0] } });
-            await new Promise((resolve) => setTimeout(resolve));
+            await applied();
 
             // Then
             expect([snapshot(), hub.reports]).toEqual([revealing, []]);
@@ -597,9 +645,8 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             // Given
             hub.time = 0;
             await seated();
-            hub.hold('bob');
-            of('alice').start(SETUP);
-            await settled((session: FixedRouletteSession) => session.awaited().length === 1);
+            await configureMatch(sessions.values(), QUICK);
+            await waitingForBob();
             expect([of('eve').awaited(), of('eve').phaseTime(), of('eve').croupier()]).toEqual([['bob'], LIGHT.drawTime, null]);
 
             // When
@@ -607,15 +654,22 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
 
             // Then
             await settled((session: FixedRouletteSession) => !session.started());
-            expect([of('eve').tableSeats.seats(), of('eve').played().attempt, of('eve').setup(), of('alice').canStart()]).toEqual([['alice', null], 1, null, false]);
+            expect([of('eve').tableSeats.seats(), of('eve').played().attempt, of('eve').setup(), of('eve').matchStart.ready()]).toEqual([['alice', null], 1, null, []]);
 
-            // When the late part comes, Bob sits again, then the match starts again
+            // When the late part comes, Bob sits again and is ready
             hub.release();
             of('bob').takeSeat(1);
             await settled((session: FixedRouletteSession) => session.players().length === 2);
-            of('bob').start(QUICK);
+            of('bob').matchStart.toggle();
+            await settled((session: FixedRouletteSession) => session.matchStart.ready().length === 1);
 
-            // Then
+            // Then Alice has to be ready again
+            expect(of('alice').started()).toBe(false);
+
+            // When
+            of('alice').matchStart.toggle();
+
+            // Then the match starts with the settings picked before
             await settled((session: FixedRouletteSession) => session.game() !== null);
             expect([of('alice').players(), of('alice').setup()]).toEqual([PLAYERS, QUICK]);
         });
@@ -705,9 +759,27 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
     });
 
     describe('a new match', () => {
-        test('should play a new match once the former one is over, with its own setup and seals', async () => {
+        test('should ignore the players ready and the settings picked once the match is over, until a new one opens', async () => {
             // Given
             await started();
+            await playedThrough();
+            const over: FixedRouletteGameState = gameOf('eve');
+
+            // When
+            hub.send({ from: 'alice', type: FRGameSessionType.SETUP, payload: { ...QUICK } });
+            getReady(sessions.values());
+            await applied();
+
+            // Then the match over stays
+            sessions.forEach((session: FixedRouletteSession) => expect([session.over(), session.pastGames(), session.matchStart.ready(), session.matchStart.setup()])
+                .toEqual([true, [], [], SETUP]));
+            expect(of('eve').game()).toBe(over);
+            expect([of('eve').setup(), hub.reports]).toEqual([SETUP, []]);
+        });
+
+        test('should play a new match once the former one is over, from its settings, with its own seals', async () => {
+            // Given
+            await started(QUICK);
             await playedThrough();
 
             // When
@@ -718,15 +790,15 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             // Then
             await settled((session: FixedRouletteSession) => session.pastGames().length === 1);
             expect([of('eve').started(), of('eve').played().index, of('eve').pastGames()[0].result()?.winner]).toEqual([false, 1, null]);
-            expect([of('alice').canStart(), of('alice').myChips(), of('eve').setup(), of('eve').croupier()]).toEqual([true, null, null, null]);
+            expect([of('eve').matchStart.ready(), of('alice').myChips(), of('eve').setup(), of('eve').croupier()]).toEqual([[], null, null, null]);
+            sessions.forEach((session: FixedRouletteSession) => expect(session.matchStart.setup()).toEqual(QUICK));
 
-            // When
-            of('bob').start(QUICK);
-            await settled((session: FixedRouletteSession) => session.game() !== null);
+            // When Alice picks others
+            await launched({ betTime: 120 });
             await played(2);
 
             // Then
-            expect([of('eve').setup(), of('eve').played().index, gameOf('eve').round()]).toEqual([QUICK, 1, 1]);
+            expect([of('eve').setup(), of('eve').pastGames()[0].setup(), of('eve').played().index, gameOf('eve').round()]).toEqual([{ betTime: 120 }, QUICK, 1, 1]);
             expect(hub.reports).toEqual([]);
         });
 
@@ -745,8 +817,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             // When the croupier places in the next match, then reloads the page, its history caught up in two parts: the first match over
             ['eve', 'bob'].forEach((name: string) => of(name).rematch());
             await settled((session: FixedRouletteSession) => session.pastGames().length === 1);
-            of('alice').start(SETUP);
-            await settled((session: FixedRouletteSession) => session.game() !== null);
+            await launched();
             await placed(4);
             const name: string = croupier();
             of(name).destroy();
@@ -773,7 +844,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             expect(of('eve').conversations()).toEqual([]);
 
             // When
-            await started();
+            await launched();
 
             // Then
             sessions.forEach((session: FixedRouletteSession) => expect(session.conversations()).toEqual([conversation('fr-0-0', true)]));
@@ -792,7 +863,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             expect(of('eve').conversations()).toEqual([conversation('fr-0-0', false)]);
 
             // When
-            of('bob').start(SETUP);
+            getReady(sessions.values());
             await settled((session: FixedRouletteSession) => session.started());
 
             // Then
@@ -803,9 +874,7 @@ describe('FixedRouletteSession', { timeout: 30_000 }, () => {
             // Given
             hub.time = 0;
             await seated();
-            hub.hold('bob');
-            of('alice').start(SETUP);
-            await settled((session: FixedRouletteSession) => session.awaited().length === 1);
+            await waitingForBob();
             expect(of('eve').conversations()).toEqual([conversation('fr-0-0', true)]);
 
             // When

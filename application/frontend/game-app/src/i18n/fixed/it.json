@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Ogni giocatore parte con 500 fiche. La partita dura 10 manche, e i giocatori si scambiano i ruoli a ogni manche: il primo croupier è sorteggiato, poi ogni giocatore è il croupier 5 volte.",
-      "players": "2 giocatori occupano i posti, gli altri partecipanti guardano. Uno dei giocatori avvia la partita e sceglie il tempo delle puntate, da 30 secondi a 5 minuti: i posti restano occupati fino alla fine.",
+      "ready": "2 giocatori occupano i posti, gli altri partecipanti guardano. Il primo a sedersi sceglie il tempo delle puntate, da 30 secondi a 5 minuti, e la partita inizia quando entrambi sono pronti: i posti restano occupati fino alla fine.",
       "title": "Il tavolo"
     },
     "summary": "Regole della roulette fissa",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Gioca ancora",
-      "start": "Avvia la partita"
+      "rematch": "Gioca ancora"
     },
     "bank": "Banco: {chips, plural, one {# fiche} other {# fiche}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} mette la pallina e punta…",
       "revealing": "La pallina viene rivelata…",
       "sealed": "La tua pallina è sigillata: ora punta {name}…",
-      "seats": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: la partita inizia quando entrambi i posti sono occupati.",
-      "start": "Scegli il tempo delle puntate, poi avvia la partita.",
-      "waitingStart": "Entrambi i giocatori sono seduti: in attesa che uno di loro avvii la partita."
+      "seated": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: per la partita servono due giocatori."
     }
   },
   "wheel": {

@@ -1,16 +1,21 @@
 import { CommitRevealTypes, DrawMessage, GameRound, RematchMessage, TimeoutMessage } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
+import { ReadyMessage } from '@app/modules/game-table/classes/match-start';
 import { SeatMessage, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
-import { Call, ContrabandVariant } from '../rules/contraband-rules';
+import { Call, ContrabandSetup } from '../rules/contraband-rules';
 
 export enum CBGameSessionType {
     /** A participant takes a seat, or leaves its seat */
     SEAT = 'CB_seat',
     /** A player frees the seat of another one, away while the seats are open */
     UNSEAT = 'CB_unseat',
-    /** A player starts the match with its setup, or commits to its random part of the draw of the match, or reveals it */
+    /** The first player seated picks the settings of the match */
+    SETUP = 'CB_setup',
+    /** A player is ready to play, or withdraws: the match starts once every seated player is */
+    READY = 'CB_ready',
+    /** A player commits to its random part of the draw of the match, or reveals it */
     DRAW = 'CB_draw',
     /** The smuggler commits to its trunk */
     COMMIT = 'CB_commit',
@@ -28,20 +33,6 @@ export enum CBGameSessionType {
 export interface CrossingKey {
     /** The index of the game in the match */
     crossing: number;
-}
-
-/**
- * The start of the match, with the setup of its player, a commitment of a player to its random part, or a random part
- * revealed
- */
-export interface ContrabandDrawMessage extends DrawMessage {
-    /** The players of each country the start names, the North ones first: a start of other countries is void */
-    north?: number;
-    variant?: ContrabandVariant;
-    /** The seconds of the customs */
-    customsTime?: number;
-    /** The games of the match */
-    games?: number;
 }
 
 export interface ContrabandCommitMessage extends GameRound, CrossingKey {
@@ -62,6 +53,8 @@ export interface ContrabandRevealMessage extends GameRound, CrossingKey {
 export const CONTRABAND_TYPES = {
     seat: CBGameSessionType.SEAT,
     unseat: CBGameSessionType.UNSEAT,
+    setup: CBGameSessionType.SETUP,
+    ready: CBGameSessionType.READY,
     draw: CBGameSessionType.DRAW,
     timeout: CBGameSessionType.TIMEOUT,
     rematch: CBGameSessionType.REMATCH,
@@ -70,7 +63,9 @@ export const CONTRABAND_TYPES = {
 export interface ContrabandPayloads {
     [CBGameSessionType.SEAT]: SeatMessage;
     [CBGameSessionType.UNSEAT]: UnseatMessage;
-    [CBGameSessionType.DRAW]: ContrabandDrawMessage;
+    [CBGameSessionType.SETUP]: ContrabandSetup;
+    [CBGameSessionType.READY]: ReadyMessage;
+    [CBGameSessionType.DRAW]: DrawMessage;
     [CBGameSessionType.COMMIT]: ContrabandCommitMessage;
     [CBGameSessionType.CALL]: ContrabandCallMessage;
     [CBGameSessionType.REVEAL]: ContrabandRevealMessage;
@@ -85,6 +80,8 @@ export type ContrabandMessage = {
 export const contrabandBlockChains: BlockChainRouting<ContrabandPayloads> = {
     [CBGameSessionType.SEAT]: BlockChainName.CONTRABAND,
     [CBGameSessionType.UNSEAT]: BlockChainName.CONTRABAND,
+    [CBGameSessionType.SETUP]: BlockChainName.CONTRABAND,
+    [CBGameSessionType.READY]: BlockChainName.CONTRABAND,
     [CBGameSessionType.DRAW]: BlockChainName.CONTRABAND,
     [CBGameSessionType.COMMIT]: BlockChainName.CONTRABAND,
     [CBGameSessionType.CALL]: BlockChainName.CONTRABAND,

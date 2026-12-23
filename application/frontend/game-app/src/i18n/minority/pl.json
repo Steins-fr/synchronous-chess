@@ -39,9 +39,9 @@
       "title": "Wariant wynik"
     },
     "setup": {
-      "players": "Od 3 do 8 graczy zajmuje miejsca, potem jeden z nich rozpoczyna grę: miejsca pozostają zajęte do jej końca.",
-      "title": "Stół",
-      "variants": "Gracz, który rozpoczyna grę, wybiera jej wariant, eliminacja lub wynik, oraz czas głosowania, od 30 sekund do 5 minut."
+      "picks": "Pierwszy gracz przy stole wybiera wariant, eliminacja lub wynik, oraz czas głosowania, od 30 sekund do 5 minut.",
+      "ready": "Od 3 do 8 graczy zajmuje miejsca. Partia zaczyna się, gdy wszyscy są gotowi, a miejsca pozostają zajęte do jej końca.",
+      "title": "Stół"
     },
     "summary": "Zasady gry mniejszości",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Zagraj ponownie",
-      "start": "Rozpocznij partię"
+      "rematch": "Zagraj ponownie"
     },
     "camp": {
       "majority": "Większość",
@@ -147,10 +146,8 @@
       "revealing": "Głosy są ujawniane…",
       "sealed": "Zapieczętowano: czekamy na {names}.",
       "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia wymaga co najmniej {min} graczy.",
-      "start": "Wybierz wariant i czas na głosowanie, a potem rozpocznij grę.",
       "vote": "Zagłosuj tak lub nie, w tajemnicy.",
-      "voting": "Czekamy na głosy: {names}.",
-      "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
+      "voting": "Czekamy na głosy: {names}."
     },
     "urn": {
       "sealed": "Zapieczętowane głosy: {count}/{voters}"

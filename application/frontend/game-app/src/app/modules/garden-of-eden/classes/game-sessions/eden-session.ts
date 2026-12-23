@@ -4,14 +4,13 @@ import { GameRound } from '@app/modules/commit-reveal/classes/commit-reveal-mess
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
 import { PlayedCommitRevealGame } from '@app/modules/commit-reveal/classes/played-commit-reveal-game';
-import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { EdenGameState, EdenPhase } from '../rules/eden-game-state';
 import { Apple, EDEN_RULES, EdenRules, EdenSetup, isSetup } from '../rules/eden-rules';
 import {
-    EDEN_TYPES, EdenCommitMessage, EdenDrawMessage, EdenMessage, EdenPayloads, EdenRevealMessage, GEGameSessionType, RoundKey,
+    EDEN_TYPES, EdenCommitMessage, EdenMessage, EdenPayloads, EdenRevealMessage, GEGameSessionType, RoundKey,
 } from './eden-messages';
 
 /** A game of the Garden of Eden in the room */
@@ -29,21 +28,21 @@ interface Seal {
 }
 
 /**
- * The Garden of Eden in a room. The participants take the seats themselves; a seated player starts the game once 3
- * players or more are seated, with the time of a vote and the starting money it picked: the seats are final until it is
- * over. The players draw the seed of the game at once, as every game committing then revealing its moves, a seed this
- * game does not use. Then, each round, the players still in paradise vote at the same time: each one commits to its
- * apple, and reveals it once every voter committed. No participant, the sequencer included, reads an apple before the
- * vote is closed.
+ * The Garden of Eden in a room. The participants take the seats themselves; the first one seated picks the time of a
+ * vote and the starting money, and the game starts once every seated player is ready, 3 at least: the seats are final
+ * until it is over. The players draw the seed of the game at once, as every game committing then revealing its moves, a
+ * seed this game does not use. Then, each round, the players still in paradise vote at the same time: each one commits
+ * to its apple, and reveals it once every voter committed. No participant, the sequencer included, reads an apple
+ * before the vote is closed.
  *
  * A phase closes as soon as every player it waits for acted, else once its time is over: a player claims it, the first
  * claim in the chain counting, and the players it waited for missed it. A claim coming before the time of the phase, on
  * the time of the chain, is void.
  */
 export class EdenSession extends CommitRevealSession<
-    typeof EDEN_TYPES, EdenPayloads, EdenDrawMessage, EdenRules, EdenGameState, EdenSetup, PlayedEdenGame, number, Seal
+    typeof EDEN_TYPES, EdenPayloads, EdenRules, EdenGameState, EdenSetup, PlayedEdenGame, number, Seal
 > {
-    /** The setup of the game, once a player started it */
+    /** The setup of the game, once it started */
     public readonly setup: Signal<Readonly<EdenSetup> | null> = computed((): Readonly<EdenSetup> | null => this.played().setup());
 
     /** The local player lost paradise: it follows the game as a spectator */
@@ -83,8 +82,10 @@ export class EdenSession extends CommitRevealSession<
     });
 
     public constructor(room: Room<EdenPayloads>, options: EdenSessionOptions = {}) {
+        const rules: EdenRules = options.rules ?? EDEN_RULES;
         super(room, {
-            rules: options.rules ?? EDEN_RULES,
+            rules,
+            defaultSetup: { voteTime: rules.defaultVoteTime, startMoney: rules.defaultStartMoney },
             types: EDEN_TYPES,
             messages: Object.values(GEGameSessionType),
             sealKind: 'apples',
@@ -92,12 +93,10 @@ export class EdenSession extends CommitRevealSession<
         });
     }
 
-    /** The local player starts the game with the seated players and its setup: then each one commits to its part of the draw */
-    public start(setup: Readonly<EdenSetup>): void {
-        if (this.canStart() && isSetup(this.rules, setup)) {
-            this._sending.set(true);
-            this.room.transmitMessage(GEGameSessionType.DRAW, { ...this.round(), players: this.players(), voteTime: setup.voteTime, startMoney: setup.startMoney });
-        }
+    /** The first player seated picks the settings of the game */
+    public configure(setup: Readonly<EdenSetup>): void {
+        this.matchStart.pick(setup);
+        this.room.transmitMessage(GEGameSessionType.SETUP, setup);
     }
 
     /** The local player votes for an apple: sealed until the vote closes */
@@ -122,6 +121,12 @@ export class EdenSession extends CommitRevealSession<
             case GEGameSessionType.UNSEAT:
                 this.tableSeats.onUnseat(message);
                 break;
+            case GEGameSessionType.SETUP:
+                this.onSetup(message, this.setupOf(message.payload));
+                break;
+            case GEGameSessionType.READY:
+                this.onReady(message);
+                break;
             case GEGameSessionType.DRAW:
                 await this.onDraw(message);
                 break;
@@ -145,13 +150,10 @@ export class EdenSession extends CommitRevealSession<
         return this.tableSeats.taken().length >= this.rules.minPlayers;
     }
 
-    protected override setupOf({ voteTime, startMoney }: Readonly<EdenDrawMessage>): Readonly<EdenSetup> | undefined {
+    /** The settings of a message as the rules offer them, undefined else */
+    private setupOf({ voteTime, startMoney }: Readonly<EdenSetup>): Readonly<EdenSetup> | undefined {
         const setup: { voteTime: unknown; startMoney: unknown } = { voteTime, startMoney };
         return isSetup(this.rules, setup) ? setup : undefined;
-    }
-
-    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<EdenSetup>): void {
-        this.played().open(seated, setup);
     }
 
     /** The game: it draws nothing, its seed unused */

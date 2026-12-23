@@ -2,7 +2,7 @@ import {
     Component, computed, effect, ElementRef, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, viewChild, WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { FieldTree, form, max, min, required, submit, validate } from '@angular/forms/signals';
+import { disabled, FieldTree, form, max, min, required, submit, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
@@ -11,6 +11,8 @@ import { SECONDS_PER_MINUTE, setupTimeOptions, signed } from '@app/modules/commi
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { touchedError } from '@app/modules/form/field-error';
 import { StakeFieldComponent } from '@app/modules/form/stake-field/stake-field.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
@@ -32,7 +34,7 @@ import { map, switchMap } from 'rxjs';
 import { ContrabandPayloads } from '../../classes/game-sessions/contraband-messages';
 import { ContrabandSession, ContrabandSessionOptions } from '../../classes/game-sessions/contraband-session';
 import { ContrabandEvent, ContrabandEventKind, ContrabandGameState, ContrabandPhase } from '../../classes/rules/contraband-game-state';
-import { Call, CallKind, ContrabandVariant, Team, teamOf, trunkLimit } from '../../classes/rules/contraband-rules';
+import { Call, CallKind, ContrabandSetup, ContrabandVariant, Team, teamOf, trunkLimit } from '../../classes/rules/contraband-rules';
 import { Crossing } from '../../classes/rules/schedule';
 import { ContrabandResult, ContrabandStanding } from '../../classes/rules/standings';
 import { CrossingEvent, eventText, lastSettled, SettledEvent, trunkText } from '../../helpers/contraband-texts.helper';
@@ -148,18 +150,18 @@ interface LiveTable {
 }
 
 /**
- * The table of the Contraband: the customs on the cloth, with the players of the game, its trunk, the actions of the local
- * player and the last game over, between the seats of both countries, the one of the local player on the right, below on a
- * narrow page; the standings at the end. A trunk revealed holds the table while it opens, then while it is read. Before
- * the match, the player starting it picks its variant, the time of the customs and the games. The table holds the private
- * conversations of the room, the match declaring its own
+ * The table of the Contraband: the customs on the cloth, with the players of the game, its trunk, the actions of the
+ * local player and the last game over, between the seats of both countries, the one of the local player on the right,
+ * below on a narrow page; the standings at the end. A trunk revealed holds the table while it opens, then while it is
+ * read. Before the match, the first player seated picks its variant, the time of the customs and the games. The table
+ * holds the private conversations of the room, the match declaring its own
  */
 @Component({
     selector: 'app-contraband-table',
     templateUrl: './contraband-table.component.html',
     styleUrl: './contraband-table.component.scss',
     imports: [
-        ChipFlightsComponent, ChoiceFieldComponent, ContrabandMoneyComponent, ContrabandSeatComponent, ContrabandTrunkComponent, MatButtonModule, StakeFieldComponent, SteadyHeightDirective,
+        ChipFlightsComponent, ChoiceFieldComponent, ContrabandMoneyComponent, ContrabandSeatComponent, ContrabandTrunkComponent, MatButtonModule, MatchSetupComponent, StakeFieldComponent, SteadyHeightDirective,
         TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
@@ -194,14 +196,14 @@ export class ContrabandTableComponent implements OnDestroy {
     protected readonly bars = Bar;
     protected readonly variant: Signal<ContrabandVariant | undefined> = computed((): ContrabandVariant | undefined => this.game()?.variant);
 
-    /** The variant, the time of the customs and the games the local player picks before starting the match */
-    private readonly setupModel: WritableSignal<Readonly<{ variant: string; customsTime: string; games: string }>> = linkedSignal({
-        source: this.session,
-        computation: (session: ContrabandSession) => ({
-            variant: ContrabandVariant.CLASSIC, customsTime: String(session.rules.defaultCustomsTime), games: String(session.rules.defaultGames),
-        }),
+    /** The settings of the match, as the choice fields hold them: the first player seated picks them, the others read them */
+    private readonly setupModel: WritableSignal<Readonly<{ variant: string; customsTime: string; games: string }>> = linkedSignal(() => {
+        const setup: Readonly<ContrabandSetup> = this.session().matchStart.shownSetup();
+        return { variant: setup.variant, customsTime: String(setup.customsTime), games: String(setup.games) };
     });
-    protected readonly setupForm = form(this.setupModel, { name: 'contraband-setup' });
+    protected readonly setupForm = form(this.setupModel, (path) => {
+        disabled(path, { when: () => !this.session().matchStart.canPick() });
+    }, { name: 'contraband-setup' });
     protected readonly variantOptions: ReadonlyArray<Readonly<ChoiceOption>> = [
         { value: ContrabandVariant.CLASSIC, label: { key: this.key(marker('table.start.classic', undefined, 'contraband')) } },
         { value: ContrabandVariant.GOLD_RUSH, label: { key: this.key(marker('table.start.goldRush', undefined, 'contraband')) } },
@@ -494,13 +496,10 @@ export class ContrabandTableComponent implements OnDestroy {
         this.conversations().destroy();
     }
 
-    protected start(): void {
-        void submit(this.setupForm, {
-            action: () => {
-                const { variant, customsTime, games } = this.setupModel();
-                return Promise.resolve(this.session().start({ variant: variant as ContrabandVariant, customsTime: Number(customsTime), games: Number(games) }));
-            },
-        });
+    /** The first player seated picked a setting: every page shows it */
+    protected configure(): void {
+        const { variant, customsTime, games } = this.setupModel();
+        this.session().configure({ variant: variant as ContrabandVariant, customsTime: Number(customsTime), games: Number(games) });
     }
 
     /** The smuggler packs the money typed, in the classic variant */
@@ -726,9 +725,7 @@ export class ContrabandTableComponent implements OnDestroy {
         if (north !== south || north < session.rules.minTeam) {
             return { key: this.key(marker('table.status.seats', undefined, 'contraband')), params: { north, south, min: session.rules.minTeam } };
         }
-        return session.canStart()
-            ? { key: this.key(marker('table.status.start', undefined, 'contraband')) }
-            : { key: this.key(marker('table.status.waitingStart', undefined, 'contraband')), params: { count: session.players().length } };
+        return startText(session.matchStart);
     }
 
     private phaseStatus(game: ContrabandGameState): TranslatableText {

@@ -1,7 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { signed } from '@app/modules/commit-reveal/helpers/table-texts.helper';
-import { TranslocoDirective } from '@jsverse/transloco';
+import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { Team } from '../../classes/rules/contraband-rules';
 import { ContrabandMoneyComponent } from '../contraband-money/contraband-money.component';
 
@@ -19,7 +19,7 @@ export enum CustomsRole {
 @Component({
     selector: 'app-contraband-seat',
     templateUrl: './contraband-seat.component.html',
-    imports: [ContrabandMoneyComponent, MatButtonModule, TranslocoDirective],
+    imports: [ContrabandMoneyComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
     host: {
         'class': 'table-seat border-l-4',
         '[id]': '"seat-" + seat()',
@@ -36,6 +36,8 @@ export class ContrabandSeatComponent {
     public readonly team = input.required<Team>();
     /** Its player, null for a free seat */
     public readonly name = input.required<string | null>();
+    /** Its player is ready for the next match */
+    public readonly ready = input<boolean>(false);
     /** The game waits for its player */
     public readonly awaited = input<boolean>(false);
     /** Its player let a phase close without acting */

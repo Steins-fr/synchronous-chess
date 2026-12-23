@@ -1,6 +1,7 @@
 <section *transloco="let t; prefix: 'bid.table'" #tableSection class="relative flex flex-col gap-4 py-4">
     @let currentSession = session();
     @let seats = currentSession.tableSeats;
+    @let ready = currentSession.matchStart.ready();
     @let shown = view();
     @let held = busy();
     @let left = held ? null : clock.text();
@@ -155,8 +156,9 @@
         </div>
         }
 
-        @if (currentSession.canStart()) {
-        <button class="action-pulse self-center" mat-flat-button type="button" (click)="start()">{{ t('action.start') }}</button>
+        <!-- The players ready for the next game -->
+        @if (!currentSession.started()) {
+        <app-match-setup [start]="currentSession.matchStart" />
         }
     </div>
 
@@ -205,7 +207,7 @@
         @for (each of otherSeats(); track each.seat) {
         @if (!locked || each.name !== null) {
         <app-bid-seat class="px-2" [attr.data-place]="each.player"
-            [seat]="each.seat" [name]="each.name" [coins]="each.coins" [cards]="each.cards" [hand]="each.hand" [highlighted]="each.highlighted" [noCard]="each.noCard"
+            [seat]="each.seat" [name]="each.name" [ready]="ready.includes(each.name ?? '')" [coins]="each.coins" [cards]="each.cards" [hand]="each.hand" [highlighted]="each.highlighted" [noCard]="each.noCard"
             [awaited]="each.awaited" [sealed]="each.sealed" [absent]="each.absent" [standing]="each.standing" [tone]="each.tone"
             [canTake]="!held && seats.canTake(each.seat)" [canRelease]="!held && seats.canRelease(each.seat)"
             (take)="takeSeat(each.seat)" (release)="release(each.seat)" />
@@ -215,7 +217,7 @@
         @let mine = bottomSeat();
         @if (!locked || mine.name !== null) {
         <app-bid-seat class="col-span-2 px-2 @3xl:col-span-4" [attr.data-place]="mine.player"
-            [seat]="mine.seat" [name]="mine.name" [coins]="mine.coins" [cards]="mine.cards" [hand]="mine.hand" [highlighted]="mine.highlighted" [noCard]="mine.noCard"
+            [seat]="mine.seat" [name]="mine.name" [ready]="ready.includes(mine.name ?? '')" [coins]="mine.coins" [cards]="mine.cards" [hand]="mine.hand" [highlighted]="mine.highlighted" [noCard]="mine.noCard"
             [awaited]="mine.awaited" [sealed]="mine.sealed" [absent]="mine.absent" [standing]="mine.standing" [tone]="mine.tone"
             [canTake]="!held && seats.canTake(mine.seat)" [canLeave]="!held && seats.canLeave()" [canRelease]="!held && seats.canRelease(mine.seat)"
             (take)="takeSeat(mine.seat)" (leave)="leaveSeat()" (release)="release(mine.seat)" />

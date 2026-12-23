@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Cada jugador empieza con 300 monedas y debe 100 al final de la partida.",
-      "players": "De 4 a 8 jugadores ocupan los puestos y luego uno de ellos empieza la partida: los puestos siguen ocupados hasta que termina.",
+      "ready": "De 4 a 8 jugadores ocupan los puestos. La partida empieza cuando todos están listos, y los puestos siguen ocupados hasta que termina.",
       "title": "La mesa"
     },
     "summary": "Reglas del póker de subasta",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jugar otra vez",
-      "start": "Empezar la partida"
+      "rematch": "Jugar otra vez"
     },
     "bank": "Banca: {coins, plural, one {# moneda} other {# monedas}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "La partida ha terminado.",
       "revealing": "Se revelan las pujas por el lote {letter}…",
       "sealed": "Sellado: esperando a {names}.",
-      "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza con {min} como mínimo.",
-      "start": "Empieza la partida cuando todos los jugadores estén sentados.",
-      "waitingStart": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: esperando a que uno de ellos la empiece."
+      "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza con {min} como mínimo."
     }
   }
 }

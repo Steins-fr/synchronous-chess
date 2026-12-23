@@ -10,6 +10,7 @@ import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motio
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { getReady } from '@testing/match-start';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption, textFieldInput } from '@testing/text-field.helper';
@@ -27,6 +28,7 @@ import { MINORITY_SESSION_OPTIONS, MinorityTableComponent } from './minority-tab
 const LIGHT: MinorityRules = { ...MINORITY_RULES, rounds: 2 };
 const OTHERS: ReadonlyArray<string> = ['bob', 'carol', 'dave'];
 const QUESTION = 'Do you like rain?';
+const SETTINGS = 'Pick the settings, then click Ready.';
 /** The time of the chain past any phase: a claim then counts */
 const LATER: number = 1_000_000;
 /** The votes revealed hold the table for a turn of the event loop */
@@ -52,6 +54,14 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
     const buttons = (root: ParentNode = element()): HTMLButtonElement[] => Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     const button = (label: string, root?: ParentNode): HTMLButtonElement | undefined =>
         buttons(root).find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label);
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The players whose seat tells them ready */
+    const readySeats = (): string[] => Array.from(element().querySelectorAll('.ready'), (badge: Element) => badge.closest('[id^="seat-"]')?.id ?? '');
+    /** The option picked in a choice field, and whether the local player may pick another one */
+    const picked = (label: string, option: string): [string | null, boolean] => {
+        const choice: HTMLButtonElement = choiceFieldOption(element(), label, option);
+        return [choice.getAttribute('aria-checked'), !choice.disabled];
+    };
     const of = (name: string): MinoritySession => others.get(name) as MinoritySession;
     const session = (): MinoritySession => TestHelper.cast<{ session(): MinoritySession }>(fixture.componentInstance).session();
     const history = (): ReadonlyArray<string> => fixture.componentInstance.history().map(translated);
@@ -106,7 +116,24 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         await table();
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => status() === 'Pick the variant and the time to vote, then start the game.');
+        await until(() => status() === SETTINGS && text('#ready-count') === 'Ready: 0/4');
+    }
+
+    /** Every player gets ready once each page shows the settings of the first one, Alice the last by her button */
+    async function everyoneReady(): Promise<void> {
+        const setups = (): string[] => [session(), ...others.values()].map((page: MinoritySession) => JSON.stringify(page.matchStart.setup()));
+        await until(() => readyButton()?.disabled === false && new Set(setups()).size === 1);
+        getReady(others.values());
+        readyButton()?.click();
+        await fixture.whenStable();
+    }
+
+    /** Every player ready, the messages of Dave waiting from then on: the draw of the game waits for him */
+    async function drawnWithoutDave(): Promise<void> {
+        of('dave').matchStart.toggle();
+        await until(() => session().matchStart.ready().join() === 'dave');
+        hub.hold('dave');
+        await everyoneReady();
     }
 
     /** Alice starts the game with the options picked: she asks the first question, the askers drawn first in their candidates */
@@ -120,7 +147,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             choiceFieldOption(element(), label, option).click();
             await fixture.whenStable();
         }
-        await click('Start the game');
+        await everyoneReady();
         await until(() => status() === 'Ask a question answered by yes or no.');
     }
 
@@ -176,7 +203,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         // When
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => button('Start the game') !== undefined);
+        await until(() => status() === SETTINGS);
         await start(['Variant', 'Score'], ['Time to vote', '30 s']);
 
         // Then
@@ -199,28 +226,102 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             .toEqual(['false', 'true', 'false', 'false']);
 
         // When
-        await click('Start the game');
+        await everyoneReady();
         await until(() => session().game() !== null);
 
         // Then
         expect([text('#round'), text('#variant'), text('#stakes')]).toEqual(['Question 1 · 4 players in', 'Elimination · votes of 1 min', 'Prize pool: 400 million']);
     });
 
-    test('should tell the players seated wait for one of them to start, and the players drawing who asks', async () => {
+    test('should let the first player seated pick the settings on every page, then start once the last player is ready', async () => {
+        // Given
+        await seated();
+        expect(picked('Variant', 'Elimination')).toEqual(['true', true]);
+        getReady(others.values());
+        await until(() => text('#ready-count') === 'Ready: 3/4');
+
+        // Then
+        expect(readySeats()).toEqual(['seat-1', 'seat-2', 'seat-3']);
+
+        // When
+        choiceFieldOption(element(), 'Variant', 'Score').click();
+        choiceFieldOption(element(), 'Time to vote', '2 min').click();
+
+        // Then the others are to be ready again, for these settings
+        await until(() => text('#ready-count') === 'Ready: 0/4' && of('eve').matchStart.setup().voteTime === 120);
+        others.forEach((other: MinoritySession) => expect(other.matchStart.setup()).toEqual({ variant: MinorityVariant.SCORE, voteTime: 120 }));
+        expect([picked('Variant', 'Score'), picked('Time to vote', '2 min')]).toEqual([['true', true], ['true', true]]);
+        expect([readySeats(), status()]).toEqual([[], SETTINGS]);
+
+        // When
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([text('#ready-count'), readySeats(), readyButton()?.getAttribute('aria-pressed')]).toEqual(['Ready: 1/4', ['seat-0'], 'true']);
+
+        // When
+        getReady(others.values());
+
+        // Then
+        await until(() => status() === 'Ask a question answered by yes or no.');
+        expect(element().querySelector('#setup, .ready')).toBeNull();
+        expect(text('#variant')).toEqual('Score · votes of 2 min');
+    });
+
+    test('should show the settings the first player seated picks to another one, who starts the game as the last one ready', async () => {
+        // Given Bob seated first
+        await table();
+        of('bob').takeSeat(1);
+        await until(() => session().players().length === 1);
+        await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
+        ['carol', 'dave'].forEach((name: string, index: number) => of(name).takeSeat(index + 2));
+
+        // Then
+        await until(() => status() === 'bob picks the settings: click Ready if they suit you.');
+        expect([picked('Variant', 'Elimination'), picked('Time to vote', '1 min')]).toEqual([['true', false], ['true', false]]);
+
+        // When
+        of('bob').configure({ variant: MinorityVariant.SCORE, voteTime: 30 });
+
+        // Then
+        await until(() => picked('Variant', 'Score')[0] === 'true');
+        expect([picked('Variant', 'Score'), picked('Time to vote', '30 s'), picked('Time to vote', '1 min')]).toEqual([['true', false], ['true', false], ['false', false]]);
+
+        // When
+        getReady(others.values());
+        await until(() => text('#ready-count') === 'Ready: 3/4');
+        readyButton()?.click();
+
+        // Then
+        await until(() => session().game() !== null);
+        expect([element().querySelector('#setup'), session().setup()]).toEqual([null, { variant: MinorityVariant.SCORE, voteTime: 30 }]);
+    });
+
+    test('should tell a spectator the players to be ready, then the ones drawing who asks', async () => {
         // Given
         await table();
+        expect([element().querySelector('#setup') === null, element().querySelector('#ready-count')]).toEqual([false, null]);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
 
         // Then
-        await until(() => status() === '3 players seated: waiting for one of them to start.');
-        expect(button('Start the game')).toBeUndefined();
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([readyButton(), picked('Variant', 'Score')]).toEqual([null, ['false', false]]);
+
+        // When
+        of('dave').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol to be ready.');
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 1/3', ['seat-3']]);
 
         // When
         hub.hold('dave');
-        of('bob').start({ variant: MinorityVariant.ELIMINATION, voteTime: 30 });
+        getReady(others.values());
 
         // Then
         await until(() => status() === 'The players draw who asks: waiting for dave.');
+        expect(element().querySelector('#setup, .ready')).toBeNull();
     });
 
     test('should tell the asker is drawn, until it is', async () => {
@@ -229,7 +330,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
 
         // When
         await seated();
-        await click('Start the game');
+        await everyoneReady();
 
         // Then
         await until(() => status() === 'Drawing the player who asks…');
@@ -325,7 +426,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => fixture.componentInstance.pastResults().length === 1);
         expect(pastLine(fixture.componentInstance.pastResults()[0])).toEqual('Game 1: Winner: dave');
-        expect(status()).toEqual('Pick the variant and the time to vote, then start the game.');
+        expect(status()).toEqual(SETTINGS);
     });
 
     test('should count the length of a question without its spaces around, and tell the votes revealed next once the others are sealed', async () => {
@@ -458,6 +559,8 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => fixture.componentInstance.pastResults().length === 1);
         expect(pastLine(fixture.componentInstance.pastResults()[0])).toEqual('Game 1: First place, 3 points: dave');
+        // The settings of the former game are kept
+        expect([status(), picked('Variant', 'Score')]).toEqual([SETTINGS, ['true', true]]);
     });
 
     test('should let the host free the first seat, its player away, every seat taken', async () => {
@@ -490,10 +593,13 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         // When
         hub.leave(rooms.get('dave') as Room<MinorityPayloads>);
         await until(() => button('Free the seat', element().querySelector('#seat-3') as HTMLElement) !== undefined);
+        expect(status()).toEqual('Waiting for dave to come back, or for the seat to be freed.');
+        expect(readyButton()?.disabled).toBe(true);
         await click('Free the seat', element().querySelector('#seat-3') as HTMLElement);
 
         // Then
         await until(() => session().players().length === 3);
+        expect([status(), readyButton()?.disabled]).toEqual([SETTINGS, false]);
 
         // When
         await click('Leave', element().querySelector('#seat-0') as HTMLElement);
@@ -516,9 +622,8 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         // When
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => button('Start the game') !== undefined);
-        await click('Start the game');
-        await until(() => status() === 'Ask a question answered by yes or no.');
+        await until(() => status() === SETTINGS);
+        await start();
         await asked();
 
         // Then
@@ -691,7 +796,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             of('bob').rematch();
 
             // Then
-            await until(() => status() === 'Pick the variant and the time to vote, then start the game.');
+            await until(() => status() === SETTINGS);
             expect(timer.running).toBeNull();
 
             // When
@@ -888,7 +993,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             await table();
             ['bob', 'carol', 'dave'].forEach((name: string, index: number) => of(name).takeSeat(index));
             await until(() => session().tableSeats.taken().length === 3);
-            of('bob').start({ variant: MinorityVariant.ELIMINATION, voteTime: 60 });
+            getReady(others.values());
             await until(() => status() === 'bob asks a question…');
             const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-0'];
             expect(seatIds()).toEqual(playing);
@@ -947,7 +1052,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         await table();
         ['bob', 'carol', 'dave'].forEach((name: string, index: number) => of(name).takeSeat(index));
         await until(() => session().tableSeats.taken().length === 3);
-        of('bob').start({ variant: MinorityVariant.ELIMINATION, voteTime: 60 });
+        getReady(others.values());
         await until(() => status() === 'bob asks a question…');
         of('bob').ask(QUESTION);
         await until(() => session().game()?.phase() === MinorityPhase.VOTING);
@@ -1078,8 +1183,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
         test('should wait longer for a player away during the draw', async () => {
             // Given the draw waiting for Dave
             await seated();
-            hub.hold('dave');
-            await click('Start the game');
+            await drawnWithoutDave();
             await until(() => status() === 'The players draw who asks: waiting for dave.');
 
             // When
@@ -1095,7 +1199,7 @@ describe('MinorityTableComponent', { timeout: 30_000 }, () => {
             // Given Dave drawn to ask among the 4 players, on every page, then the first candidate; Dave away
             vi.mocked(SeededRandom.prototype.below).mockImplementation((count: number) => Promise.resolve(count === 4 ? 3 : 0));
             await seated();
-            await click('Start the game');
+            await everyoneReady();
             await until(() => status() === 'dave asks a question…');
             hub.leave(rooms.get('dave') as Room<MinorityPayloads>);
             await until(() => session().awayPlayers().length === 1);

@@ -106,7 +106,7 @@ export class EdenGameState {
 
     /**
      * @param players the number of players, 3 at least
-     * @param setup the seconds of a vote and the starting money, picked by the player who started the game
+     * @param setup the seconds of a vote and the starting money, picked by the first player seated
      */
     public constructor(
         public readonly rules: EdenRules,

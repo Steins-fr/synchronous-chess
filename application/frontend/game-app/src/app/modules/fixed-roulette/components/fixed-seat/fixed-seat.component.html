@@ -7,6 +7,10 @@
     @if (clock(); as left) {
     <span class="clock-ring ml-auto" [class.clock-low]="clockLow()" [style.--clock-left]="timeLeft()">{{ left.key | transloco: left.params }}</span>
     }
+    @if (ready()) {
+    <!-- On the border of the seat: it moves nothing as the player gets ready or withdraws -->
+    <span class="ready ready-badge">{{ 'rooms.start.ready' | transloco }}</span>
+    }
     @if (canTake()) {
     <button class="action-pulse ml-auto" mat-flat-button type="button" (click)="take.emit()">{{ t('take') }}</button>
     }

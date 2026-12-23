@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Jeder Spieler beginnt mit 300 Münzen und schuldet am Ende des Spiels 100.",
-      "players": "4 bis 8 Spieler nehmen die Plätze ein, dann startet einer von ihnen das Spiel: Die Plätze bleiben besetzt, bis es vorbei ist.",
+      "ready": "4 bis 8 Spieler nehmen die Plätze ein. Die Partie beginnt, sobald alle bereit sind, und die Plätze bleiben besetzt, bis sie vorbei ist.",
       "title": "Der Tisch"
     },
     "summary": "Regeln des Auktionspokers",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Nochmal spielen",
-      "start": "Spiel starten"
+      "rematch": "Nochmal spielen"
     },
     "bank": "Bank: {coins, plural, one {# Münze} other {# Münzen}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "Das Spiel ist vorbei.",
       "revealing": "Die Gebote auf Los {letter} werden aufgedeckt…",
       "sealed": "Verdeckt: Warte auf {names}.",
-      "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Das Spiel startet mit mindestens {min}.",
-      "start": "Starte das Spiel, sobald alle Spieler sitzen.",
-      "waitingStart": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Warte, bis einer von ihnen startet."
+      "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Das Spiel startet mit mindestens {min}."
     }
   }
 }

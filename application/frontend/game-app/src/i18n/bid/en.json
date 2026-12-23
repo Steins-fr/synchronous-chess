@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Each player starts with 300 coins, and owes 100 at the end of the game.",
-      "players": "4 to 8 players take the seats, then one of them starts the game: the seats stay taken until it is over.",
+      "ready": "4 to 8 players take the seats. The game starts once every one of them is ready, and the seats stay taken until it is over.",
       "title": "The table"
     },
     "summary": "Rules of the bid poker",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Play again",
-      "start": "Start the game"
+      "rematch": "Play again"
     },
     "bank": "Bank: {coins, plural, one {# coin} other {# coins}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "The game is over.",
       "revealing": "The bids on lot {letter} are revealed…",
       "sealed": "Sealed: waiting for {names}.",
-      "seats": "{count, plural, one {# player seated} other {# players seated}}: the game starts with {min} at least.",
-      "start": "Start the game once every player is seated.",
-      "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
+      "seats": "{count, plural, one {# player seated} other {# players seated}}: the game starts with {min} at least."
     }
   }
 }

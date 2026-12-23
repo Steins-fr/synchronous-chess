@@ -24,6 +24,8 @@ export class MinoritySeatComponent {
     public readonly seat = input.required<number>();
     /** Its player, null for a free seat */
     public readonly name = input.required<string | null>();
+    /** Its player is ready for the next game */
+    public readonly ready = input<boolean>(false);
     /** The game waits for its player */
     public readonly awaited = input<boolean>(false);
     /** Its player sealed its vote */

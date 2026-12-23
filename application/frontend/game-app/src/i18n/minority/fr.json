@@ -39,9 +39,9 @@
       "title": "La variante score"
     },
     "setup": {
-      "players": "De 3 à 8 joueurs prennent les places, puis l'un d'eux lance la partie : les places restent prises jusqu'à sa fin.",
-      "title": "La table",
-      "variants": "Le joueur qui lance la partie choisit sa variante, élimination ou score, et la durée d'un vote, de 30 secondes à 5 minutes."
+      "picks": "Le premier joueur assis choisit la variante, élimination ou score, et la durée d'un vote, de 30 secondes à 5 minutes.",
+      "ready": "De 3 à 8 joueurs prennent les places. La partie commence quand chacun est prêt, et les places restent prises jusqu'à sa fin.",
+      "title": "La table"
     },
     "summary": "Règles du jeu de la minorité",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Rejouer",
-      "start": "Lancer la partie"
+      "rematch": "Rejouer"
     },
     "camp": {
       "majority": "Majorité",
@@ -147,10 +146,8 @@
       "revealing": "Les votes sont révélés…",
       "sealed": "Scellé : en attente de {names}.",
       "seats": "{count, plural, one {# joueur assis} other {# joueurs assis}} : la partie commence à {min} au moins.",
-      "start": "Choisissez la variante et la durée du vote, puis lancez la partie.",
       "vote": "Votez oui ou non, en secret.",
-      "voting": "En attente des votes de {names}.",
-      "waitingStart": "{count, plural, one {# joueur assis} other {# joueurs assis}} : en attente que l'un d'eux lance la partie."
+      "voting": "En attente des votes de {names}."
     },
     "urn": {
       "sealed": "Votes scellés : {count}/{voters}"

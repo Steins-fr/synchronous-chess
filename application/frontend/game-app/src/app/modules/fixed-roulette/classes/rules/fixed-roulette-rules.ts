@@ -23,7 +23,7 @@ export enum BetError {
     UNDER = 'under',
 }
 
-/** What the player starting a match picks: the seconds of the croupier's and the punter's bets */
+/** What the first player seated picks: the seconds of the croupier's and the punter's bets */
 export interface FixedRouletteSetup {
     readonly betTime: number;
 }
@@ -38,7 +38,7 @@ export interface FixedRouletteRules {
      */
     readonly drawTime: number;
     readonly revealTime: number;
-    /** The seconds of the bets the player starting a match may pick, the default among them */
+    /** The seconds of the bets the first player seated may pick, the default among them */
     readonly betTimes: ReadonlyArray<number>;
     readonly defaultBetTime: number;
     /** The seconds more a phase waits for a player away, once */

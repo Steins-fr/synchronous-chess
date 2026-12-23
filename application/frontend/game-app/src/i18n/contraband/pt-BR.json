@@ -63,8 +63,8 @@
       "turns": "Os países passam por turnos, o mesmo número de vezes cada um, até o número de rodadas escolhido: em 3 contra 3, alguns jogadores passam uma vez a mais que outros."
     },
     "setup": {
-      "players": "A mesa tem 8 lugares, 4 para o país do Norte e 4 para o país do Sul. A partida começa quando os dois países têm o mesmo número de jogadores, de 1 contra 1 a 4 contra 4: os outros participantes são espectadores.",
-      "settings": "O jogador que inicia a partida escolhe a variante, clássica ou Corrida do ouro, a duração da alfândega, 1, 2 ou 5 minutos, e o número de rodadas, 10, 20 ou 30: os lugares ficam ocupados até o fim.",
+      "countries": "A mesa tem 8 lugares, 4 para o país do Norte e 4 para o país do Sul. A partida começa quando os dois países têm o mesmo número de jogadores, de 1 contra 1 a 4 contra 4, e todos estão prontos: os outros participantes são espectadores.",
+      "picks": "O primeiro jogador sentado escolhe a variante, clássica ou Corrida do ouro, a duração da alfândega, 1, 2 ou 5 minutos, e o número de rodadas, 10, 20 ou 30: os lugares ficam ocupados até o fim.",
       "title": "A mesa"
     },
     "summary": "Regras do contrabando",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jogar de novo",
-      "start": "Iniciar a partida"
+      "rematch": "Jogar de novo"
     },
     "call": {
       "check": "Revistar",
@@ -182,9 +181,7 @@
       "packing": "{name} arruma uma mala…",
       "revealing": "A mala é revelada…",
       "sealing": "Sua mala está lacrada: a alfândega abre…",
-      "seats": "País do Norte: {north}, país do Sul: {south}. A partida precisa de tantos jogadores em cada um, {min} pelo menos.",
-      "start": "Escolha a variante, a alfândega e as rodadas, e inicie.",
-      "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: aguardando que um deles inicie."
+      "seats": "País do Norte: {north}, país do Sul: {south}. A partida precisa de tantos jogadores em cada um, {min} pelo menos."
     },
     "team": {
       "atms": "Caixas eletrônicos: {amount, plural, one {# milhão} other {# milhões}}",

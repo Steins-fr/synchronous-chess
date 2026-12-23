@@ -73,8 +73,8 @@
       "title": "Ein Durchgang"
     },
     "setup": {
-      "choices": "Wer das Spiel startet, wählt die Dauer einer Abstimmung, von 30 Sekunden bis 5 Minuten, und das Startgeld jedes Spielers: 0, 500 oder 1.000 Millionen.",
-      "players": "3 bis 8 Spieler nehmen die Plätze ein, dann startet einer von ihnen das Spiel: Die Plätze bleiben bis zum Ende besetzt.",
+      "picks": "Der erste Spieler am Tisch wählt die Dauer einer Abstimmung, von 30 Sekunden bis 5 Minuten, und das Startgeld jedes Spielers: 0, 500 oder 1.000 Millionen.",
+      "ready": "3 bis 8 Spieler nehmen die Plätze ein. Die Partie beginnt, sobald alle bereit sind, und die Plätze bleiben besetzt, bis sie vorbei ist.",
       "title": "Der Tisch"
     },
     "summary": "Regeln des Gartens Eden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Nochmal spielen",
-      "start": "Spiel starten"
+      "rematch": "Nochmal spielen"
     },
     "apple": "{apple, select, gold {Gold} silver {Silber} other {Rot}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Die Äpfel werden aufgedeckt…",
       "sealed": "Dein Apfel ist versiegelt: Warten auf {names}.",
       "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Das Spiel startet mit mindestens {min}.",
-      "start": "Wähle die Abstimmungszeit und das Startgeld, dann starte das Spiel.",
-      "voting": "Warten auf die Äpfel von {names}.",
-      "waitingStart": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Warte, bis einer von ihnen startet."
+      "voting": "Warten auf die Äpfel von {names}."
     },
     "tree": {
       "sealed": "Versiegelte Äpfel: {count}/{voters}"

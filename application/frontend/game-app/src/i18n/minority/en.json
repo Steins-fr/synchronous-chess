@@ -39,9 +39,9 @@
       "title": "The score variant"
     },
     "setup": {
-      "players": "3 to 8 players take the seats, then one of them starts the game: the seats stay taken until it is over.",
-      "title": "The table",
-      "variants": "The player who starts the game picks its variant, elimination or score, and the time of a vote, from 30 seconds to 5 minutes."
+      "picks": "The first player seated picks the variant, elimination or score, and the time of a vote, from 30 seconds to 5 minutes.",
+      "ready": "3 to 8 players take the seats. The game starts once every one of them is ready, and the seats stay taken until it is over.",
+      "title": "The table"
     },
     "summary": "Rules of the minority game",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Play again",
-      "start": "Start the game"
+      "rematch": "Play again"
     },
     "camp": {
       "majority": "Majority",
@@ -147,10 +146,8 @@
       "revealing": "The votes are revealed…",
       "sealed": "Sealed: waiting for {names}.",
       "seats": "{count, plural, one {# player seated} other {# players seated}}: the game starts with {min} at least.",
-      "start": "Pick the variant and the time to vote, then start the game.",
       "vote": "Vote yes or no, sealed.",
-      "voting": "Waiting for the votes of {names}.",
-      "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
+      "voting": "Waiting for the votes of {names}."
     },
     "urn": {
       "sealed": "Sealed votes: {count}/{voters}"

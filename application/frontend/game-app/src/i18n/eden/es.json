@@ -73,8 +73,8 @@
       "title": "Una ronda"
     },
     "setup": {
-      "choices": "El jugador que inicia la partida elige la duración de un voto, de 30 segundos a 5 minutos, y el dinero inicial de cada jugador: 0, 500 o 1000 millones.",
-      "players": "De 3 a 8 jugadores ocupan los puestos y luego uno de ellos inicia la partida: los puestos siguen ocupados hasta el final.",
+      "picks": "El primer jugador sentado elige la duración de un voto, de 30 segundos a 5 minutos, y el dinero inicial de cada jugador: 0, 500 o 1000 millones.",
+      "ready": "De 3 a 8 jugadores ocupan los puestos. La partida empieza cuando todos están listos, y los puestos siguen ocupados hasta que termina.",
       "title": "La mesa"
     },
     "summary": "Reglas del jardín del Edén",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jugar otra vez",
-      "start": "Empezar la partida"
+      "rematch": "Jugar otra vez"
     },
     "apple": "{apple, select, gold {Oro} silver {Plata} other {Roja}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Se revelan las manzanas…",
       "sealed": "Tu manzana está sellada: esperando a {names}.",
       "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza con {min} como mínimo.",
-      "start": "Elige la duración del voto y el dinero inicial, y empieza la partida.",
-      "voting": "Esperando las manzanas de {names}.",
-      "waitingStart": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: esperando a que uno de ellos la empiece."
+      "voting": "Esperando las manzanas de {names}."
     },
     "tree": {
       "sealed": "Manzanas selladas: {count}/{voters}"

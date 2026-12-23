@@ -63,8 +63,8 @@
       "turns": "Die Länder schmuggeln abwechselnd, jedes gleich oft, bis zur gewählten Zahl der Durchgänge: Bei 3 gegen 3 schmuggeln manche Spieler einmal mehr als andere."
     },
     "setup": {
-      "players": "Der Tisch hat 8 Plätze, 4 für das Nordland und 4 für das Südland. Die Partie beginnt, sobald beide Länder gleich viele Spieler haben, von 1 gegen 1 bis 4 gegen 4: Die anderen Teilnehmer sind Zuschauer.",
-      "settings": "Der Spieler, der die Partie startet, wählt ihre Variante, klassisch oder Goldrausch, die Zeit des Zolls, 1, 2 oder 5 Minuten, und die Zahl ihrer Durchgänge, 10, 20 oder 30: Die Plätze bleiben bis zum Ende besetzt.",
+      "countries": "Der Tisch hat 8 Plätze, 4 für das Nordland und 4 für das Südland. Die Partie beginnt, sobald beide Länder gleich viele Spieler haben, von 1 gegen 1 bis 4 gegen 4, und alle bereit sind: Die anderen Teilnehmer sind Zuschauer.",
+      "picks": "Der erste Spieler am Tisch wählt die Variante, klassisch oder Goldrausch, die Zeit des Zolls, 1, 2 oder 5 Minuten, und die Zahl der Durchgänge, 10, 20 oder 30: Die Plätze bleiben bis zum Ende besetzt.",
       "title": "Der Tisch"
     },
     "summary": "Regeln des Schmuggels",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Nochmal spielen",
-      "start": "Spiel starten"
+      "rematch": "Nochmal spielen"
     },
     "call": {
       "check": "Kontrollieren",
@@ -182,9 +181,7 @@
       "packing": "{name} packt einen Koffer…",
       "revealing": "Der Koffer wird aufgedeckt…",
       "sealing": "Dein Koffer ist versiegelt: Der Zoll öffnet…",
-      "seats": "Nordland: {north}, Südland: {south}. Die Partie braucht in beiden gleich viele Spieler, mindestens {min}.",
-      "start": "Wähle die Variante, den Zoll und die Durchgänge, dann starte.",
-      "waitingStart": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Warte, bis einer von ihnen startet."
+      "seats": "Nordland: {north}, Südland: {south}. Die Partie braucht in beiden gleich viele Spieler, mindestens {min}."
     },
     "team": {
       "atms": "Geldautomaten: {amount, plural, one {# Million} other {# Millionen}}",

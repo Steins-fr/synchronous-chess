@@ -63,8 +63,8 @@
       "turns": "Los países pasan por turnos, las mismas veces cada uno, hasta el número de rondas elegido: con 3 contra 3, algunos jugadores pasan una vez más que otros."
     },
     "setup": {
-      "players": "La mesa tiene 8 puestos, 4 para el país del Norte y 4 para el país del Sur. La partida empieza cuando ambos países tienen tantos jugadores como el otro, de 1 contra 1 a 4 contra 4: los demás participantes son espectadores.",
-      "settings": "El jugador que inicia la partida elige su variante, clásica o Fiebre del oro, la duración de la aduana, 1, 2 o 5 minutos, y su número de rondas, 10, 20 o 30: los puestos siguen ocupados hasta el final.",
+      "countries": "La mesa tiene 8 puestos, 4 para el país del Norte y 4 para el país del Sur. La partida empieza cuando ambos países tienen tantos jugadores como el otro, de 1 contra 1 a 4 contra 4, y todos están listos: los demás participantes son espectadores.",
+      "picks": "El primer jugador sentado elige la variante, clásica o Fiebre del oro, la duración de la aduana, 1, 2 o 5 minutos, y el número de rondas, 10, 20 o 30: los puestos siguen ocupados hasta el final.",
       "title": "La mesa"
     },
     "summary": "Reglas del contrabando",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jugar otra vez",
-      "start": "Empezar la partida"
+      "rematch": "Jugar otra vez"
     },
     "call": {
       "check": "Registrar",
@@ -182,9 +181,7 @@
       "packing": "{name} prepara una maleta…",
       "revealing": "Se revela la maleta…",
       "sealing": "Tu maleta está sellada: la aduana se abre…",
-      "seats": "País del Norte: {north}, país del Sur: {south}. La partida necesita tantos jugadores en cada uno, {min} como mínimo.",
-      "start": "Elige la variante, la aduana y las rondas, y empieza.",
-      "waitingStart": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: esperando a que uno de ellos la empiece."
+      "seats": "País del Norte: {north}, país del Sur: {south}. La partida necesita tantos jugadores en cada uno, {min} como mínimo."
     },
     "team": {
       "atms": "Cajeros: {amount, plural, one {# millón} other {# millones}}",

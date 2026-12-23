@@ -11,7 +11,7 @@ export enum Vote {
     NO = 'no',
 }
 
-/** What the player starting a game picks: the variant, and the seconds of a vote */
+/** What the first player seated picks: the variant, and the seconds of a vote */
 export interface MinoritySetup {
     readonly variant: MinorityVariant;
     readonly voteTime: number;
@@ -30,7 +30,7 @@ export interface MinorityRules {
     readonly drawTime: number;
     readonly questionTime: number;
     readonly revealTime: number;
-    /** The seconds of a vote the player starting a game may pick, the default among them */
+    /** The seconds of a vote the first player seated may pick, the default among them */
     readonly voteTimes: ReadonlyArray<number>;
     readonly defaultVoteTime: number;
     /** The seconds more a phase waits for a player away, once */

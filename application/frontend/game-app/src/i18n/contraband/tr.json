@@ -63,8 +63,8 @@
       "turns": "Ülkeler sırayla, her biri eşit sayıda, seçilen raunt sayısına kadar para kaçırır: 3'e 3'te bazı oyuncular diğerlerinden bir kez fazla kaçırır."
     },
     "setup": {
-      "players": "Masada 8 yer vardır: 4'ü Kuzey ülkesi, 4'ü Güney ülkesi için. Maç, iki ülkede eşit sayıda oyuncu olunca başlar, 1'e 1'den 4'e 4'e kadar: diğer katılımcılar izleyicidir.",
-      "settings": "Maçı başlatan oyuncu varyantı, klasik ya da Altına hücum, gümrük süresini, 1, 2 ya da 5 dakika, ve raunt sayısını, 10, 20 ya da 30, seçer: yerler maç bitene kadar dolu kalır.",
+      "countries": "Masada 8 yer vardır: 4'ü Kuzey ülkesi, 4'ü Güney ülkesi için. Maç, iki ülkede eşit sayıda oyuncu olunca, 1'e 1'den 4'e 4'e kadar, ve herkes hazır olunca başlar: diğer katılımcılar izleyicidir.",
+      "picks": "İlk oturan oyuncu varyantı, klasik ya da Altına hücum, gümrük süresini, 1, 2 ya da 5 dakika, ve raunt sayısını, 10, 20 ya da 30, seçer: yerler maç bitene kadar dolu kalır.",
       "title": "Masa"
     },
     "summary": "Kaçakçılık kuralları",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Tekrar oyna",
-      "start": "Oyunu başlat"
+      "rematch": "Tekrar oyna"
     },
     "call": {
       "check": "Kontrol et",
@@ -182,9 +181,7 @@
       "packing": "{name} bir bavul hazırlıyor…",
       "revealing": "Bavul açılıyor…",
       "sealing": "Bavulunuz mühürlendi: gümrük açılıyor…",
-      "seats": "Kuzey ülkesi: {north}, Güney ülkesi: {south}. Maç her ülkede eşit sayıda, en az {min} oyuncu ister.",
-      "start": "Varyantı, gümrüğü ve rauntları seçin, sonra başlatın.",
-      "waitingStart": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: içlerinden birinin başlatması bekleniyor."
+      "seats": "Kuzey ülkesi: {north}, Güney ülkesi: {south}. Maç her ülkede eşit sayıda, en az {min} oyuncu ister."
     },
     "team": {
       "atms": "ATM'ler: {amount, plural, one {# milyon} other {# milyon}}",

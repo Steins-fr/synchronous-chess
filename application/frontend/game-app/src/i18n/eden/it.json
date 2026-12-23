@@ -73,8 +73,8 @@
       "title": "Una manche"
     },
     "setup": {
-      "choices": "Il giocatore che avvia la partita sceglie la durata di un voto, da 30 secondi a 5 minuti, e il capitale iniziale di ogni giocatore: 0, 500 o 1000 milioni.",
-      "players": "Da 3 a 8 giocatori occupano i posti, poi uno di loro avvia la partita: i posti restano occupati fino alla fine.",
+      "picks": "Il primo giocatore seduto sceglie la durata di un voto, da 30 secondi a 5 minuti, e il capitale iniziale di ogni giocatore: 0, 500 o 1000 milioni.",
+      "ready": "Da 3 a 8 giocatori prendono posto. La partita inizia quando tutti sono pronti, e i posti restano occupati fino alla sua fine.",
       "title": "Il tavolo"
     },
     "summary": "Regole del giardino dell'Eden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Gioca ancora",
-      "start": "Avvia la partita"
+      "rematch": "Gioca ancora"
     },
     "apple": "{apple, select, gold {Oro} silver {Argento} other {Rossa}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "Le mele vengono rivelate…",
       "sealed": "La tua mela è sigillata: in attesa di {names}.",
       "seats": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: la partita inizia con almeno {min}.",
-      "start": "Scegli la durata del voto e il capitale iniziale, poi avvia la partita.",
-      "voting": "In attesa delle mele di {names}.",
-      "waitingStart": "{count, plural, one {# giocatore seduto: in attesa che avvii la partita.} other {# giocatori seduti: in attesa che uno di loro avvii la partita.}}"
+      "voting": "In attesa delle mele di {names}."
     },
     "tree": {
       "sealed": "Mele sigillate: {count}/{voters}"

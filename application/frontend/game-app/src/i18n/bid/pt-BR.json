@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Cada jogador começa com 300 moedas e deve 100 no fim da partida.",
-      "players": "De 4 a 8 jogadores ocupam os lugares, depois um deles inicia a partida: os lugares ficam ocupados até o fim.",
+      "ready": "De 4 a 8 jogadores ocupam os lugares. A partida começa quando todos estão prontos, e os lugares ficam ocupados até o fim.",
       "title": "A mesa"
     },
     "summary": "Regras do pôquer de leilão",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Jogar de novo",
-      "start": "Iniciar a partida"
+      "rematch": "Jogar de novo"
     },
     "bank": "Banca: {coins, plural, one {# moeda} other {# moedas}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "A partida terminou.",
       "revealing": "Os lances do lote {letter} são revelados…",
       "sealed": "Lacrado: aguardando {names}.",
-      "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com pelo menos {min}.",
-      "start": "Inicie a partida quando todos os jogadores estiverem sentados.",
-      "waitingStart": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: aguardando que um deles inicie."
+      "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com pelo menos {min}."
     }
   }
 }

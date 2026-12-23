@@ -9,6 +9,7 @@ import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { getReady } from '@testing/match-start';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
 import { choiceFieldOption } from '@testing/text-field.helper';
@@ -31,6 +32,7 @@ const LATER: number = 1_000_000;
 const AT_ONCE: AppleRevealTimes = { lead: 0, fall: 0, stay: 0 };
 /** Each step of the apples revealed told apart by its time, no other timer lasting as long */
 const HELD: AppleRevealTimes = { lead: 625, fall: 375, stay: 1625 };
+const SETTINGS = 'Pick the settings, then click Ready.';
 const PICK = 'Pick your apple, gold, silver or red, then seal it.';
 const { GOLD, SILVER, RED } = Apple;
 
@@ -58,6 +60,14 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
     const buttons = (root: ParentNode = element()): HTMLButtonElement[] => Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
     const button = (label: string, root?: ParentNode): HTMLButtonElement | undefined =>
         buttons(root).find((candidate: HTMLButtonElement) => candidate.textContent?.trim() === label);
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The players whose seat tells them ready */
+    const readySeats = (): string[] => Array.from(element().querySelectorAll('.ready'), (badge: Element) => badge.closest('[id^="seat-"]')?.id ?? '');
+    /** The option picked in a choice field, and whether the local player may pick another one */
+    const picked = (label: string, option: string): [string | null, boolean] => {
+        const choice: HTMLButtonElement = choiceFieldOption(element(), label, option);
+        return [choice.getAttribute('aria-checked'), !choice.disabled];
+    };
     const of = (name: string): EdenSession => others.get(name) as EdenSession;
     const session = (): EdenSession => TestHelper.cast<{ session(): EdenSession }>(fixture.componentInstance).session();
     const inMatch = (): boolean => TestHelper.cast<{ inMatch(): boolean }>(fixture.componentInstance).inMatch();
@@ -117,7 +127,24 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         await table(tampers);
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => status() === 'Pick the time to vote and the starting money, then start the game.');
+        await until(() => status() === SETTINGS && text('#ready-count') === 'Ready: 0/4');
+    }
+
+    /** Every player gets ready once each page shows the settings of the first one, Alice the last by her button */
+    async function everyoneReady(): Promise<void> {
+        const setups = (): string[] => [session(), ...others.values()].map((page: EdenSession) => JSON.stringify(page.matchStart.setup()));
+        await until(() => readyButton()?.disabled === false && new Set(setups()).size === 1);
+        getReady(others.values());
+        readyButton()?.click();
+        await fixture.whenStable();
+    }
+
+    /** Every player ready, the messages of Dave waiting from then on: the draw of the game waits for him */
+    async function drawnWithoutDave(): Promise<void> {
+        of('dave').matchStart.toggle();
+        await until(() => session().matchStart.ready().join() === 'dave');
+        hub.hold('dave');
+        await everyoneReady();
     }
 
     /** Alice starts the game with the options picked: the first vote opens */
@@ -131,7 +158,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             choiceFieldOption(element(), label, option).click();
             await fixture.whenStable();
         }
-        await click('Start the game');
+        await everyoneReady();
         await until(() => status() === PICK);
     }
 
@@ -171,7 +198,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         // When
         await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
-        await until(() => button('Start the game') !== undefined);
+        await until(() => status() === SETTINGS);
         await start(['Time to vote', '30 s'], ['Starting money', '500 million']);
 
         // Then
@@ -193,7 +220,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             .toEqual(['true', 'false', 'false']);
 
         // When
-        await click('Start the game');
+        await everyoneReady();
         await until(() => session().game() !== null);
 
         // Then
@@ -201,21 +228,95 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         expect(seat(0)).toEqual('alice | Balance: 0 million');
     });
 
-    test('should tell the players seated wait for one of them to start, then the start the pages wait for', async () => {
+    test('should let the first player seated pick the settings on every page, then start once the last player is ready', async () => {
+        // Given
+        await seated();
+        getReady(others.values());
+        await until(() => text('#ready-count') === 'Ready: 3/4');
+
+        // Then
+        expect(readySeats()).toEqual(['seat-1', 'seat-2', 'seat-3']);
+
+        // When
+        choiceFieldOption(element(), 'Time to vote', '2 min').click();
+        choiceFieldOption(element(), 'Starting money', '1,000 million').click();
+
+        // Then the others are to be ready again, for these settings
+        await until(() => text('#ready-count') === 'Ready: 0/4' && of('eve').matchStart.setup().startMoney === 1000);
+        others.forEach((other: EdenSession) => expect(other.matchStart.setup()).toEqual({ voteTime: 120, startMoney: 1000 }));
+        expect([picked('Time to vote', '2 min'), picked('Starting money', '1,000 million')]).toEqual([['true', true], ['true', true]]);
+        expect([readySeats(), status()]).toEqual([[], SETTINGS]);
+
+        // When
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([text('#ready-count'), readySeats(), readyButton()?.getAttribute('aria-pressed')]).toEqual(['Ready: 1/4', ['seat-0'], 'true']);
+
+        // When
+        getReady(others.values());
+
+        // Then
+        await until(() => status() === PICK);
+        expect(element().querySelector('#setup, .ready')).toBeNull();
+        expect(text('#terms')).toEqual('Votes of 2 min · starting money 1,000 million');
+    });
+
+    test('should show the settings the first player seated picks to another one, who starts the game as the last one ready', async () => {
+        // Given Bob seated first
+        await table();
+        of('bob').takeSeat(1);
+        await until(() => session().players().length === 1);
+        await click('Sit here', element().querySelector('#seat-0') as HTMLElement);
+        ['carol', 'dave'].forEach((name: string, index: number) => of(name).takeSeat(index + 2));
+
+        // Then
+        await until(() => status() === 'bob picks the settings: click Ready if they suit you.');
+        expect([picked('Time to vote', '1 min'), picked('Starting money', '0 million')]).toEqual([['true', false], ['true', false]]);
+
+        // When
+        of('bob').configure({ voteTime: 30, startMoney: 500 });
+
+        // Then
+        await until(() => picked('Time to vote', '30 s')[0] === 'true');
+        expect([picked('Time to vote', '30 s'), picked('Starting money', '500 million'), picked('Starting money', '0 million')])
+            .toEqual([['true', false], ['true', false], ['false', false]]);
+
+        // When
+        getReady(others.values());
+        await until(() => text('#ready-count') === 'Ready: 3/4');
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === PICK);
+        expect([element().querySelector('#setup'), session().setup()]).toEqual([null, { voteTime: 30, startMoney: 500 }]);
+    });
+
+    test('should tell a spectator the players to be ready, then the start the pages wait for', async () => {
         // Given
         await table();
+        expect([element().querySelector('#setup') === null, element().querySelector('#ready-count')]).toEqual([false, null]);
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index + 1));
 
         // Then
-        await until(() => status() === '3 players seated: waiting for one of them to start.');
-        expect(button('Start the game')).toBeUndefined();
+        await until(() => status() === 'Waiting for bob, carol, dave to be ready.');
+        expect([readyButton(), picked('Time to vote', '30 s')]).toEqual([null, ['false', false]]);
+
+        // When
+        of('dave').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob, carol to be ready.');
+        expect([text('#ready-count'), readySeats()]).toEqual(['Ready: 1/3', ['seat-3']]);
 
         // When
         hub.hold('dave');
-        of('bob').start({ voteTime: 30, startMoney: 0 });
+        getReady(others.values());
 
         // Then
         await until(() => status() === 'The game starts: waiting for dave.');
+        expect(element().querySelector('#setup, .ready')).toBeNull();
     });
 
     test('should seal the apple of the local player, then show the count kept during the next vote, and the standings', async () => {
@@ -288,7 +389,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => fixture.componentInstance.pastResults().length === 1);
         expect(pastLine(fixture.componentInstance.pastResults()[0])).toEqual('Game 1: Winner: alice, +300 million');
-        expect(status()).toEqual('Pick the time to vote and the starting money, then start the game.');
+        expect(status()).toEqual(SETTINGS);
     });
 
     test('should tell the apples revealed next once the others are sealed', async () => {
@@ -389,10 +490,13 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         // When
         hub.leave(rooms.get('dave') as Room<EdenPayloads>);
         await until(() => button('Free the seat', element().querySelector('#seat-3') as HTMLElement) !== undefined);
+        expect(status()).toEqual('Waiting for dave to come back, or for the seat to be freed.');
+        expect(readyButton()?.disabled).toBe(true);
         await click('Free the seat', element().querySelector('#seat-3') as HTMLElement);
 
         // Then
         await until(() => session().players().length === 3);
+        expect([status(), readyButton()?.disabled]).toEqual([SETTINGS, false]);
 
         // When
         await click('Leave', element().querySelector('#seat-0') as HTMLElement);
@@ -474,7 +578,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         await table(Object.fromEntries(OTHERS.map((name: string) => [name, withholding(0)])));
         OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index));
         await until(() => session().tableSeats.taken().length === 3);
-        of('bob').start({ voteTime: 30, startMoney: 0 });
+        getReady(others.values());
         await until(() => status() === 'Waiting for the apples of bob, carol, dave.');
 
         // When nobody reveals its apple
@@ -666,7 +770,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             of('bob').rematch();
 
             // Then
-            await until(() => status() === 'Pick the time to vote and the starting money, then start the game.');
+            await until(() => status() === SETTINGS);
             expect(timer.running).toBeNull();
 
             // When
@@ -803,7 +907,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
             await table();
             OTHERS.forEach((name: string, index: number) => of(name).takeSeat(index));
             await until(() => session().tableSeats.taken().length === 3);
-            of('bob').start({ voteTime: 30, startMoney: 0 });
+            getReady(others.values());
             await until(() => status() === 'Waiting for the apples of bob, carol, dave.');
             const playing: ReadonlyArray<string> = ['seat-1', 'seat-2', 'seat-0'];
             expect(seatIds()).toEqual(playing);
@@ -919,8 +1023,7 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         test('should wait longer for a player away during the draw', async () => {
             // Given the draw waiting for Dave
             await seated();
-            hub.hold('dave');
-            await click('Start the game');
+            await drawnWithoutDave();
             await until(() => status() === 'The game starts: waiting for dave.');
 
             // When

@@ -28,6 +28,8 @@ export class BidSeatComponent {
     public readonly seat = input.required<number>();
     /** Its player, null for a free seat */
     public readonly name = input.required<string | null>();
+    /** Its player is ready for the next game */
+    public readonly ready = input<boolean>(false);
     /** The coins of its player, none before the game */
     public readonly coins = input<number | null>(null);
     public readonly cards = input<ReadonlyArray<Readonly<TileCard>>>([]);

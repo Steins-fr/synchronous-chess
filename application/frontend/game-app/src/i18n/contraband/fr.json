@@ -63,8 +63,8 @@
       "turns": "Les pays passent à tour de rôle, autant de fois chacun, jusqu'au nombre de manches choisi : à 3 contre 3, certains joueurs passent une fois de plus que d'autres."
     },
     "setup": {
-      "players": "La table compte 8 places, 4 pour le pays du Nord et 4 pour le pays du Sud. La partie commence quand les deux pays comptent autant de joueurs, de 1 contre 1 à 4 contre 4 : les autres participants sont spectateurs.",
-      "settings": "Le joueur qui lance la partie choisit sa variante, classique ou Ruée vers l'or, la durée de la douane, 1, 2 ou 5 minutes, et son nombre de manches, 10, 20 ou 30 : les places restent prises jusqu'à la fin.",
+      "countries": "La table compte 8 places, 4 pour le pays du Nord et 4 pour le pays du Sud. La partie commence quand les deux pays comptent autant de joueurs, de 1 contre 1 à 4 contre 4, et que chacun est prêt : les autres participants sont spectateurs.",
+      "picks": "Le premier joueur assis choisit la variante, classique ou Ruée vers l'or, la durée de la douane, 1, 2 ou 5 minutes, et le nombre de manches, 10, 20 ou 30 : les places restent prises jusqu'à la fin.",
       "title": "La table"
     },
     "summary": "Règles de la contrebande",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Rejouer",
-      "start": "Lancer la partie"
+      "rematch": "Rejouer"
     },
     "call": {
       "check": "Contrôler",
@@ -182,9 +181,7 @@
       "packing": "{name} remplit une malle…",
       "revealing": "La malle est révélée…",
       "sealing": "Votre malle est scellée : la douane ouvre…",
-      "seats": "Pays du Nord : {north}, pays du Sud : {south}. La partie demande autant de joueurs dans chacun, {min} au moins.",
-      "start": "Choisissez la variante, la douane et les manches, puis lancez.",
-      "waitingStart": "{count, plural, one {# joueur assis} other {# joueurs assis}} : en attente que l'un d'eux lance la partie."
+      "seats": "Pays du Nord : {north}, pays du Sud : {south}. La partie demande autant de joueurs dans chacun, {min} au moins."
     },
     "team": {
       "atms": "Distributeurs : {amount, plural, one {# million} other {# millions}}",

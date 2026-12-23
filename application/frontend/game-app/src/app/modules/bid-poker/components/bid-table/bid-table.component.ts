@@ -6,6 +6,8 @@ import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-rev
 import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
 import { touchedError } from '@app/modules/form/field-error';
 import { StakeFieldComponent } from '@app/modules/form/stake-field/stake-field.component';
+import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { middle, TablePoint } from '@app/modules/game-table/helpers/table-point.helper';
 import { CardHandComponent } from '@app/modules/playing-cards/components/card-hand/card-hand.component';
@@ -126,7 +128,7 @@ interface StandingView {
     styleUrl: './bid-table.component.scss',
     imports: [
         BidEnvelopeComponent, BidLotComponent, BidSeatComponent, CardHandComponent, CardTilesComponent, ChipFlightsComponent, CoinStackComponent, MatButtonModule,
-        StakeFieldComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
+        MatchSetupComponent, StakeFieldComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
     host: { class: '@container block max-w-[1100px] mx-auto px-4' },
@@ -445,10 +447,6 @@ export class BidTableComponent implements OnDestroy {
         this.session().destroy();
     }
 
-    protected start(): void {
-        this.session().start();
-    }
-
     protected bid(): void {
         // Required: the amount of a valid form is a number
         void submit(this.bidForm, { action: () => this.session().bid(this.bidModel().amount as number).then(() => undefined) });
@@ -578,9 +576,7 @@ export class BidTableComponent implements OnDestroy {
         if (seated < session.rules.minPlayers) {
             return { key: this.key(marker('table.status.seats', undefined, 'bid')), params: { count: seated, min: session.rules.minPlayers } };
         }
-        return session.canStart()
-            ? { key: this.key(marker('table.status.start', undefined, 'bid')) }
-            : { key: this.key(marker('table.status.waitingStart', undefined, 'bid')), params: { count: seated } };
+        return startText(session.matchStart);
     }
 
     private phaseStatus(game: BidPokerGame, names: string): TranslatableText {

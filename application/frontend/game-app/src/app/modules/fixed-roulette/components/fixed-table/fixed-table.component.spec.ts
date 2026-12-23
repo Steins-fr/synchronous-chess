@@ -11,6 +11,7 @@ import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motio
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
 import { SoundService } from '@app/services/sound/sound.service';
+import { getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { choiceAreaOption, choiceFieldOption, stakeFieldInput } from '@testing/text-field.helper';
 import { TestHelper } from '@testing/test.helper';
@@ -64,6 +65,17 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         seat(place).querySelector('.badge:not(.gain)')?.textContent?.trim() ?? null,
         seat(place).querySelector('span.font-medium.tabular-nums')?.textContent?.trim() ?? null,
     ];
+    /** The button of the local player ready, none for a spectator */
+    const readyButton = (): HTMLButtonElement | null => element().querySelector<HTMLButtonElement>('#ready');
+    /** The players whose seat shows them ready, the top one first */
+    const readyPlayers = (): ReadonlyArray<string | null> => (['top', 'bottom'] as const).filter((place: 'top' | 'bottom') => seat(place).querySelector('.ready') !== null)
+        .map((place: 'top' | 'bottom') => seatOf(place)[0]);
+    /** The times to bet the table offers: the one picked, and the ones the local player may pick */
+    const betTimes = (): Readonly<Record<'picked' | 'offered', ReadonlyArray<string>>> => {
+        const options: ReadonlyArray<HTMLButtonElement> = ['30 s', '1 min', '2 min', '5 min'].map((option: string) => choiceFieldOption(element(), 'Time to bet', option));
+        const labels = (kept: (option: HTMLButtonElement) => boolean): ReadonlyArray<string> => options.filter(kept).map((option: HTMLButtonElement) => option.textContent.trim());
+        return { picked: labels((option: HTMLButtonElement) => option.getAttribute('aria-checked') === 'true'), offered: labels((option: HTMLButtonElement) => !option.disabled) };
+    };
     /** The chips flown, by their amounts and delays, in the order they took off */
     const flown = (launch: MockInstance<ChipFlightsComponent['launch']>): ReadonlyArray<[number, number | undefined]> =>
         launch.mock.calls.flatMap(([launched]: [ReadonlyArray<Readonly<ChipFlight>>]) => launched.map((flight: Readonly<ChipFlight>): [number, number | undefined] => [flight.amount, flight.delay]));
@@ -144,13 +156,22 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         await fixture.whenStable();
     }
 
-    /** Alice at the bottom, the first seat, Bob at the top, Alice starts the match: she is the croupier of the first game */
+    /** Both players get ready, once every page shows the same table: the match starts */
+    async function allReady(): Promise<void> {
+        const sessions: ReadonlyArray<FixedRouletteSession> = [session(), ...others.values()];
+        await eventually(() => sessions.forEach((page: FixedRouletteSession) =>
+            expect([page.started(), page.pastGames().length, page.players()]).toEqual([false, session().pastGames().length, session().players()])));
+        getReady(sessions);
+        await until(() => session().started());
+    }
+
+    /** Alice at the bottom, the first seat, Bob at the top, both ready: she is the croupier of the first game */
     async function started(rules?: FixedRouletteRules): Promise<void> {
         await table(rules);
         await click('Sit here', seat('bottom'));
         of('bob').takeSeat(1);
-        await until(() => button('Start the match') !== undefined);
-        await click('Start the match');
+        await until(() => session().players().length === 2);
+        await allReady();
         await until(() => status() === 'Place the ball and bet: the ball stays sealed until the punter bet.');
     }
 
@@ -204,13 +225,13 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         vi.restoreAllMocks();
     });
 
-    test('should show the two seats before the match, and start it once both are taken, with the time of the bets picked', async () => {
+    test('should show the two seats before the match, and start it once both players are ready, with the time of the bets the first one picked', async () => {
         // Given
         await table();
 
         // Then the first seat at the bottom for a spectator, the only one offered
         expect(element().querySelectorAll('app-fixed-seat')).toHaveLength(2);
-        expect(status()).toEqual('0 players seated: the match starts once both seats are taken.');
+        expect(status()).toEqual('0 players seated: the match needs two players.');
         expect(text('#seat-top')).toEqual('Free seat');
         expect(button('Sit here', seat('top'))).toBeUndefined();
         expect(element().querySelector('#game')).toBeNull();
@@ -223,20 +244,32 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         await click('Sit here', seat('bottom'));
 
         // Then
-        await until(() => status() === '1 player seated: the match starts once both seats are taken.');
+        await until(() => status() === '1 player seated: the match needs two players.');
         expect(button('Leave', seat('bottom'))).toBeDefined();
 
         // When
         of('bob').takeSeat(1);
-        await until(() => button('Start the match') !== undefined);
 
         // Then
-        expect(status()).toEqual('Pick the time of the bets, then start the match.');
-        expect(choiceFieldOption(element(), 'Time to bet', '1 min').getAttribute('aria-checked')).toEqual('true');
+        await until(() => status() === 'Pick the settings, then click Ready.');
+        expect(betTimes()).toEqual({ picked: ['1 min'], offered: ['30 s', '1 min', '2 min', '5 min'] });
 
         // When
         await pick('Time to bet', '30 s');
-        await click('Start the match');
+
+        // Then every page shows it
+        await until(() => ['bob', 'eve'].every((name: string) => of(name).matchStart.setup().betTime === 30));
+        expect(betTimes().picked).toEqual(['30 s']);
+
+        // When Bob is ready
+        of('bob').matchStart.toggle();
+
+        // Then the match waits for Alice
+        await until(() => text('#ready-count') === 'Ready: 1/2');
+        expect([readyPlayers(), status(), session().started()]).toEqual([['bob'], 'Pick the settings, then click Ready.', false]);
+
+        // When
+        readyButton()?.click();
         await until(() => status() === 'Place the ball and bet: the ball stays sealed until the punter bet.');
 
         // Then
@@ -245,26 +278,34 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         expect(seatOf('bottom')).toEqual(['alice', 'Croupier', '500 chips']);
         expect(seatOf('top')).toEqual(['bob', 'Punter', '500 chips']);
         expect(text('#last-game')).toEqual('');
-        expect(element().querySelector('#setup')).toBeNull();
+        expect([element().querySelector('#setup'), readyButton(), readyPlayers()]).toEqual([null, null, []]);
         expect(inMatch()).toBe(true);
         expect(conversations().map((conversation: Readonly<PrivateConversation>) => [conversation.id, conversation.members, conversation.open, conversation.watched]))
             .toEqual([['fr-0-0', ['alice', 'bob'], true, true]]);
     });
 
-    test('should tell the players seated wait for one of them to start, then the draw of the croupier', async () => {
+    test('should tell a spectator the settings and the players ready, then the draw of the croupier', async () => {
         // Given
         await table();
         of('bob').takeSeat(0);
         of('eve').takeSeat(1);
 
         // Then
-        await until(() => status() === 'Both players are seated: waiting for one of them to start the match.');
-        expect(button('Start the match')).toBeUndefined();
+        await until(() => status() === 'Waiting for bob, eve to be ready.');
+        expect([readyButton(), text('#ready-count'), betTimes()]).toEqual([null, 'Ready: 0/2', { picked: ['1 min'], offered: [] }]);
+
+        // When
+        of('bob').configure({ betTime: 120 });
+        await until(() => betTimes().picked.join() === '2 min');
+        of('eve').matchStart.toggle();
+
+        // Then
+        await until(() => status() === 'Waiting for bob to be ready.');
+        expect([text('#ready-count'), readyPlayers()]).toEqual(['Ready: 1/2', ['eve']]);
 
         // When
         hub.hold('eve');
-        await eventually(() => expect(of('bob').canStart()).toBe(true));
-        of('bob').start({ betTime: 120 });
+        of('bob').matchStart.toggle();
 
         // Then
         await until(() => status() === 'The match starts: waiting for eve.');
@@ -280,14 +321,69 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         expect(text('#terms')).toEqual('Bets of 2 min');
     });
 
+    test('should follow the settings the first player seated picks, the local player seated second agreeing to them', async () => {
+        // Given
+        await table();
+        of('bob').takeSeat(0);
+        await until(() => session().players().length === 1);
+        await click('Sit here', seat('bottom'));
+
+        // Then
+        await until(() => status() === 'bob picks the settings: click Ready if they suit you.');
+        expect(betTimes()).toEqual({ picked: ['1 min'], offered: [] });
+
+        // When
+        readyButton()?.click();
+
+        // Then
+        await until(() => status() === 'Waiting for bob to be ready.');
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count'), readyPlayers()]).toEqual(['true', 'Ready: 1/2', ['alice']]);
+
+        // When Bob picks another time
+        of('bob').configure({ betTime: 300 });
+
+        // Then Alice has to agree again
+        await until(() => betTimes().picked.join() === '5 min');
+        expect([status(), betTimes().offered]).toEqual(['bob picks the settings: click Ready if they suit you.', []]);
+        expect([readyButton()?.getAttribute('aria-pressed'), text('#ready-count'), readyPlayers()]).toEqual(['false', 'Ready: 0/2', []]);
+
+        // When
+        await allReady();
+
+        // Then
+        expect([text('#terms'), element().querySelector('#setup')]).toEqual(['Bets of 5 min', null]);
+    });
+
+    test('should wait for a player away before the match, the local player getting ready once it is back', async () => {
+        // Given
+        await table();
+        await click('Sit here', seat('bottom'));
+        of('bob').takeSeat(1);
+        await until(() => session().players().length === 2);
+
+        // When
+        hub.leave(rooms.get('bob') as Room<Payloads>);
+
+        // Then
+        await until(() => status() === 'Waiting for bob to come back, or for the seat to be freed.');
+        expect(readyButton()?.disabled).toBe(true);
+
+        // When
+        hub.back(rooms.get('bob') as Room<Payloads>);
+
+        // Then
+        await until(() => status() === 'Pick the settings, then click Ready.');
+        expect(readyButton()?.disabled).toBe(false);
+    });
+
     test('should show the stakes of the top seat above, the local player seated second', async () => {
         // Given Bob in the first seat, Alice below him in the second one
         await table();
         of('bob').takeSeat(0);
         await until(() => session().players().length === 1);
         await click('Sit here', seat('bottom'));
-        await until(() => button('Start the match') !== undefined);
-        await click('Start the match');
+        await until(() => session().players().length === 2);
+        await allReady();
         await until(() => phase() === FixedRoulettePhase.PLACING);
 
         // Then
@@ -561,7 +657,7 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
         // Then the conversation of the match over kept, closed
         await until(() => fixture.componentInstance.pastResults().length === 1);
         expect(pastLine(fixture.componentInstance.pastResults()[0])).toEqual('Match 1: A draw, 500 chips each');
-        expect(status()).toEqual('Pick the time of the bets, then start the match.');
+        expect(status()).toEqual('Pick the settings, then click Ready.');
         expect(element().querySelector('#game')).toBeNull();
         expect(text('#last-game')).toEqual('');
         expect(conversations().map((conversation: Readonly<PrivateConversation>) => [conversation.id, conversation.open])).toEqual([['fr-0-0', false]]);
@@ -609,8 +705,8 @@ describe('FixedTableComponent', { timeout: 30_000 }, () => {
 
         // When a new match starts, Alice the croupier of its first game again
         await click('Play again');
-        await until(() => button('Start the match') !== undefined);
-        await click('Start the match');
+        await until(() => !session().started());
+        await allReady();
         await until(() => status() === 'Place the ball and bet: the ball stays sealed until the punter bet.');
 
         // Then

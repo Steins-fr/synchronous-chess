@@ -78,6 +78,20 @@ describe('BidSeatComponent', () => {
         expect(badges()).toEqual(['Pig']);
     });
 
+    test('should tell its player ready for the next game', async () => {
+        // When
+        await show({ name: 'bob', ready: true });
+
+        // Then
+        expect(host().querySelector('.ready')?.textContent).toEqual('Ready');
+
+        // When
+        await show({ ready: false });
+
+        // Then
+        expect(host().querySelector('.ready')).toBeNull();
+    });
+
     test.each([
         { tone: 'win', badge: 'badge-win' },
         { tone: 'loss', badge: 'badge-loss' },

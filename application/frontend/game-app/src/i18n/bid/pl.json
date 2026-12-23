@@ -39,7 +39,7 @@
     },
     "setup": {
       "coins": "Każdy gracz zaczyna z 300 monetami, a na koniec partii jest winien 100.",
-      "players": "Od 4 do 8 graczy zajmuje miejsca, potem jeden z nich rozpoczyna partię: miejsca pozostają zajęte do jej końca.",
+      "ready": "Od 4 do 8 graczy zajmuje miejsca. Partia zaczyna się, gdy wszyscy są gotowi, a miejsca pozostają zajęte do jej końca.",
       "title": "Stół"
     },
     "summary": "Zasady pokera licytacyjnego",
@@ -53,8 +53,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Zagraj ponownie",
-      "start": "Rozpocznij partię"
+      "rematch": "Zagraj ponownie"
     },
     "bank": "Bank: {coins, plural, one {# moneta} few {# monety} many {# monet} other {# monety}}",
     "bid": {
@@ -154,9 +153,7 @@
       "over": "Partia się skończyła.",
       "revealing": "Oferty na pakiet {letter} są ujawniane…",
       "sealed": "Zapieczętowano: czekamy na {names}.",
-      "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia wymaga co najmniej {min} graczy.",
-      "start": "Rozpocznij partię, gdy wszyscy gracze usiądą.",
-      "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
+      "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: partia wymaga co najmniej {min} graczy."
     }
   }
 }

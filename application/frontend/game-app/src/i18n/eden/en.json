@@ -73,8 +73,8 @@
       "title": "A round"
     },
     "setup": {
-      "choices": "The player who starts the game picks the time of a vote, from 30 seconds to 5 minutes, and the starting money of every player: 0, 500 or 1,000 million.",
-      "players": "3 to 8 players take the seats, then one of them starts the game: the seats stay taken until it is over.",
+      "picks": "The first player seated picks the time of a vote, from 30 seconds to 5 minutes, and the starting money of every player: 0, 500 or 1,000 million.",
+      "ready": "3 to 8 players take the seats. The game starts once every one of them is ready, and the seats stay taken until it is over.",
       "title": "The table"
     },
     "summary": "Rules of the garden of Eden",
@@ -87,8 +87,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Play again",
-      "start": "Start the game"
+      "rematch": "Play again"
     },
     "apple": "{apple, select, gold {Gold} silver {Silver} other {Red}}",
     "basket": {
@@ -166,9 +165,7 @@
       "revealing": "The apples are revealed…",
       "sealed": "Your apple is sealed: waiting for {names}.",
       "seats": "{count, plural, one {# player seated} other {# players seated}}: the game starts with {min} at least.",
-      "start": "Pick the time to vote and the starting money, then start the game.",
-      "voting": "Waiting for the apples of {names}.",
-      "waitingStart": "{count, plural, one {# player seated} other {# players seated}}: waiting for one of them to start."
+      "voting": "Waiting for the apples of {names}."
     },
     "tree": {
       "sealed": "Sealed apples: {count}/{voters}"

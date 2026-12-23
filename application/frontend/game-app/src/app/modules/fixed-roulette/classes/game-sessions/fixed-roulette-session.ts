@@ -4,7 +4,6 @@ import { GameRound } from '@app/modules/commit-reveal/classes/commit-reveal-mess
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
 import { PlayedCommitRevealGame } from '@app/modules/commit-reveal/classes/played-commit-reveal-game';
-import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
 import { scopedKey } from '@app/services/language/scoped-key';
@@ -18,7 +17,7 @@ import {
     Bets, FIXED_ROULETTE_RULES, FixedRouletteRules, FixedRouletteSetup, isBets, isCroupierBet, isPocket, isPunterBet, isSetup, Side, totalOf,
 } from '../rules/fixed-roulette-rules';
 import {
-    FIXED_ROULETTE_TYPES, FixedRouletteBetMessage, FixedRouletteCommitMessage, FixedRouletteDrawMessage, FixedRouletteMessage, FixedRoulettePayloads,
+    FIXED_ROULETTE_TYPES, FixedRouletteBetMessage, FixedRouletteCommitMessage, FixedRouletteMessage, FixedRoulettePayloads,
     FixedRouletteRevealMessage, FRGameSessionType, RoundKey,
 } from './fixed-roulette-messages';
 
@@ -42,12 +41,12 @@ interface Seal {
 
 /**
  * The Fixed Roulette in a room: a duel on a wheel of 4 pockets that does not spin. The participants take the two seats
- * themselves; a seated player starts the match once both seats are taken, with the time of the bets it picked: the seats
- * are final until it is over. The players draw the seed of the match at once, each one committing to a random part then
- * revealing it: the seed draws the croupier of the first game, alike on every page, then the players swap their roles each
- * game. In each game, the croupier commits to the pocket of the ball and bets in public in one message, the punter bets,
- * then the page of the croupier reveals the ball by itself. No participant, the sequencer included, reads the ball before
- * the punter bet.
+ * themselves; the first one seated picks the time of the bets, and the match starts once both players are ready: the
+ * seats are final until it is over. The players draw the seed of the match at once, each one committing to a random
+ * part then revealing it: the seed draws the croupier of the first game, alike on every page, then the players swap
+ * their roles each game. In each game, the croupier commits to the pocket of the ball and bets in public in one
+ * message, the punter bets, then the page of the croupier reveals the ball by itself. No participant, the sequencer
+ * included, reads the ball before the punter bet.
  *
  * A move out of its phase is ignored by every page, a move of the other player in its phase reported. A phase closes as
  * soon as its player acted, else once its time is over: a player claims it, the first claim in the chain counting, and
@@ -55,10 +54,10 @@ interface Seal {
  * void.
  */
 export class FixedRouletteSession extends CommitRevealSession<
-    typeof FIXED_ROULETTE_TYPES, FixedRoulettePayloads, FixedRouletteDrawMessage, FixedRouletteRules, FixedRouletteGameState, FixedRouletteSetup,
+    typeof FIXED_ROULETTE_TYPES, FixedRoulettePayloads, FixedRouletteRules, FixedRouletteGameState, FixedRouletteSetup,
     PlayedFixedRouletteGame, number, Seal
 > {
-    /** The setup of the match, once a player started it */
+    /** The setup of the match, once it started */
     public readonly setup: Signal<Readonly<FixedRouletteSetup> | null> = computed((): Readonly<FixedRouletteSetup> | null => this.played().setup());
 
     /** The local player plays the match in progress: leaving it asks to confirm */
@@ -127,8 +126,10 @@ export class FixedRouletteSession extends CommitRevealSession<
     });
 
     public constructor(room: Room<FixedRoulettePayloads>, options: FixedRouletteSessionOptions = {}) {
+        const rules: FixedRouletteRules = options.rules ?? FIXED_ROULETTE_RULES;
         super(room, {
-            rules: options.rules ?? FIXED_ROULETTE_RULES,
+            rules,
+            defaultSetup: { betTime: rules.defaultBetTime },
             types: FIXED_ROULETTE_TYPES,
             messages: Object.values(FRGameSessionType),
             sealKind: 'balls',
@@ -136,12 +137,10 @@ export class FixedRouletteSession extends CommitRevealSession<
         });
     }
 
-    /** The local player starts the match with the seated players and its setup: then each one commits to its part of the draw */
-    public start(setup: Readonly<FixedRouletteSetup>): void {
-        if (this.canStart() && isSetup(this.rules, setup)) {
-            this._sending.set(true);
-            this.room.transmitMessage(FRGameSessionType.DRAW, { ...this.round(), players: this.players(), betTime: setup.betTime });
-        }
+    /** The first player seated picks the settings of the match */
+    public configure(setup: Readonly<FixedRouletteSetup>): void {
+        this.matchStart.pick(setup);
+        this.room.transmitMessage(FRGameSessionType.SETUP, setup);
     }
 
     /** The croupier places the ball, sealed until the punter bet, and bets in public */
@@ -177,6 +176,12 @@ export class FixedRouletteSession extends CommitRevealSession<
             case FRGameSessionType.UNSEAT:
                 this.tableSeats.onUnseat(message);
                 break;
+            case FRGameSessionType.SETUP:
+                this.onSetup(message, this.setupOf(message.payload));
+                break;
+            case FRGameSessionType.READY:
+                this.onReady(message);
+                break;
             case FRGameSessionType.DRAW:
                 await this.onDraw(message);
                 break;
@@ -203,13 +208,10 @@ export class FixedRouletteSession extends CommitRevealSession<
         return this.tableSeats.taken().length === this.rules.seats;
     }
 
-    protected override setupOf({ betTime }: Readonly<FixedRouletteDrawMessage>): Readonly<FixedRouletteSetup> | undefined {
+    /** The settings of a message as the rules offer them, undefined else */
+    private setupOf({ betTime }: Readonly<FixedRouletteSetup>): Readonly<FixedRouletteSetup> | undefined {
         const setup: { betTime: unknown } = { betTime };
         return isSetup(this.rules, setup) ? setup : undefined;
-    }
-
-    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<FixedRouletteSetup>): void {
-        this.played().open(seated, setup);
     }
 
     /** The match: its seed draws the croupier of its first game */

@@ -4,16 +4,15 @@ import { GameRound } from '@app/modules/commit-reveal/classes/commit-reveal-mess
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
 import { PlayedCommitRevealGame } from '@app/modules/commit-reveal/classes/played-commit-reveal-game';
-import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { AskerDraw, drawAsker } from '../rules/asker';
 import { MinorityGameState, MinorityPhase } from '../rules/minority-game-state';
-import { isSetup, MINORITY_RULES, MinorityRules, MinoritySetup, Vote } from '../rules/minority-rules';
+import { isSetup, MINORITY_RULES, MinorityRules, MinoritySetup, MinorityVariant, Vote } from '../rules/minority-rules';
 import { isQuestionText } from '../rules/question';
 import {
-    MGGameSessionType, MINORITY_TYPES, MinorityCommitMessage, MinorityDrawMessage, MinorityMessage, MinorityPayloads, MinorityQuestionMessage,
+    MGGameSessionType, MINORITY_TYPES, MinorityCommitMessage, MinorityMessage, MinorityPayloads, MinorityQuestionMessage,
     MinorityRevealMessage, QuestionKey,
 } from './minority-messages';
 
@@ -34,21 +33,21 @@ interface Seal {
 const keyOf = (question: Readonly<QuestionKey>): string => `${ question.round }:${ question.ask }`;
 
 /**
- * The Minority Game in a room. The participants take the seats themselves; a seated player starts the game once 3
- * players or more are seated, with the variant and the time of a vote it picked: the seats are final until it is over.
- * The players draw the seed of the game at once, each one committing to a random part then revealing it: the seed draws
- * the asker of each question, alike on every page. Then the asker asks its question, and the players still in vote at
- * the same time: each one commits to its vote, and reveals it once every voter committed. No participant, the sequencer
- * included, reads a vote before the vote is closed.
+ * The Minority Game in a room. The participants take the seats themselves; the first one seated picks the variant and
+ * the time of a vote, and the game starts once every seated player is ready, 3 at least: the seats are final until it
+ * is over. The players draw the seed of the game at once, each one committing to a random part then revealing it: the
+ * seed draws the asker of each question, alike on every page. Then the asker asks its question, and the players still
+ * in vote at the same time: each one commits to its vote, and reveals it once every voter committed. No participant,
+ * the sequencer included, reads a vote before the vote is closed.
  *
  * A phase closes as soon as every player it waits for acted, else once its time is over: a player claims it, the first
  * claim in the chain counting, and the players it waited for missed it. A claim coming before the time of the phase, on
  * the time of the chain, is void.
  */
 export class MinoritySession extends CommitRevealSession<
-    typeof MINORITY_TYPES, MinorityPayloads, MinorityDrawMessage, MinorityRules, MinorityGameState, MinoritySetup, PlayedMinorityGame, string, Seal
+    typeof MINORITY_TYPES, MinorityPayloads, MinorityRules, MinorityGameState, MinoritySetup, PlayedMinorityGame, string, Seal
 > {
-    /** The setup of the game, once a player started it */
+    /** The setup of the game, once it started */
     public readonly setup: Signal<Readonly<MinoritySetup> | null> = computed((): Readonly<MinoritySetup> | null => this.played().setup());
 
     /** The local player was eliminated: it follows the game as a spectator */
@@ -103,8 +102,10 @@ export class MinoritySession extends CommitRevealSession<
     });
 
     public constructor(room: Room<MinorityPayloads>, options: MinoritySessionOptions = {}) {
+        const rules: MinorityRules = options.rules ?? MINORITY_RULES;
         super(room, {
-            rules: options.rules ?? MINORITY_RULES,
+            rules,
+            defaultSetup: { variant: MinorityVariant.ELIMINATION, voteTime: rules.defaultVoteTime },
             types: MINORITY_TYPES,
             messages: Object.values(MGGameSessionType),
             sealKind: 'votes',
@@ -112,12 +113,10 @@ export class MinoritySession extends CommitRevealSession<
         });
     }
 
-    /** The local player starts the game with the seated players and its setup: then each one commits to its part of the draw */
-    public start(setup: Readonly<MinoritySetup>): void {
-        if (this.canStart() && isSetup(this.rules, setup)) {
-            this._sending.set(true);
-            this.room.transmitMessage(MGGameSessionType.DRAW, { ...this.round(), players: this.players(), variant: setup.variant, voteTime: setup.voteTime });
-        }
+    /** The first player seated picks the settings of the game */
+    public configure(setup: Readonly<MinoritySetup>): void {
+        this.matchStart.pick(setup);
+        this.room.transmitMessage(MGGameSessionType.SETUP, setup);
     }
 
     /** The asker asks its question, trimmed */
@@ -154,6 +153,12 @@ export class MinoritySession extends CommitRevealSession<
             case MGGameSessionType.UNSEAT:
                 this.tableSeats.onUnseat(message);
                 break;
+            case MGGameSessionType.SETUP:
+                this.onSetup(message, this.setupOf(message.payload));
+                break;
+            case MGGameSessionType.READY:
+                this.onReady(message);
+                break;
             case MGGameSessionType.DRAW:
                 await this.onDraw(message);
                 break;
@@ -181,13 +186,10 @@ export class MinoritySession extends CommitRevealSession<
         return this.tableSeats.taken().length >= this.rules.minPlayers;
     }
 
-    protected override setupOf({ variant, voteTime }: Readonly<MinorityDrawMessage>): Readonly<MinoritySetup> | undefined {
+    /** The settings of a message as the rules offer them, undefined else */
+    private setupOf({ variant, voteTime }: Readonly<MinoritySetup>): Readonly<MinoritySetup> | undefined {
         const setup: { variant: unknown; voteTime: unknown } = { variant, voteTime };
         return isSetup(this.rules, setup) ? setup : undefined;
-    }
-
-    protected override openPlayed(seated: ReadonlyArray<Readonly<SeatedPlayer>>, setup: Readonly<MinoritySetup>): void {
-        this.played().open(seated, setup);
     }
 
     /** The game: its seed draws the asker of each question */

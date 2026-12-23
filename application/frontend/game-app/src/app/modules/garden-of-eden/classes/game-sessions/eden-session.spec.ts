@@ -5,6 +5,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AppleOutcome } from '../rules/apple-count';
@@ -62,14 +63,20 @@ describe('EdenSession', { timeout: 30_000 }, () => {
         players.forEach((name: string) => page(name, tampers[name]));
         page('eve');
         players.forEach((name: string, seat: number) => of(name).takeSeat(seat));
-        await settled((session: EdenSession) => session.players().length === players.length);
+        await settled((session: EdenSession) => session.matchStart.players().length === players.length);
     }
 
-    /** The players seated, Alice starts the game: the vote of the first round opens on every page */
+    /** The settings picked by the first player seated, then every player ready: the vote of the first round opens on every page */
+    async function start(setup: EdenSetup = SETUP): Promise<void> {
+        await configureMatch(sessions.values(), setup);
+        getReady(sessions.values());
+        await settled((session: EdenSession) => session.game() !== null);
+    }
+
+    /** The players seated, then the game started */
     async function started(setup: EdenSetup = SETUP, tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
         await seated(PLAYERS, tampers);
-        of('alice').start(setup);
-        await settled((session: EdenSession) => session.game() !== null);
+        await start(setup);
     }
 
     /** Each player votes, none for undefined, then every page counts the apples */
@@ -120,29 +127,41 @@ describe('EdenSession', { timeout: 30_000 }, () => {
     });
 
     describe('the start', () => {
-        test('should let a seated player start once 3 players are seated, with its setup, every page opening the first vote', async () => {
+        test('should start once every player is ready, 3 at least, with the settings of the first one, every page opening the first vote', async () => {
             // Given
             PLAYERS.slice(0, 3).forEach((name: string) => page(name));
             page('eve');
             of('alice').takeSeat(0);
             of('bob').takeSeat(4);
-            await settled((session: EdenSession) => session.players().length === 2);
+            await settled((session: EdenSession) => session.matchStart.players().length === 2);
 
-            // Then nobody starts nor votes
-            expect([of('alice').canStart(), of('alice').myApple(), of('alice').canVote(), of('eve').setup()]).toEqual([false, null, false, null]);
+            // Then nobody votes
+            expect([of('alice').myApple(), of('alice').canVote(), of('eve').setup()]).toEqual([null, false, null]);
             expect([of('alice').lostParadise(), of('eve').extendingAway()]).toEqual([false, []]);
-            of('alice').start(RICH);
             await of('alice').vote(RED);
             expect(hub.delivered).toHaveLength(2);
 
+            // When both players are ready
+            await configureMatch(sessions.values(), RICH);
+            getReady(sessions.values());
+            await settled((session: EdenSession) => session.matchStart.ready().length === 2);
+
+            // Then they are too few
+            expect([of('alice').started(), of('alice').seatsOpen(), of('alice').inMatch()]).toEqual([false, true, false]);
+
             // When
             of('carol').takeSeat(7);
-            await settled((session: EdenSession) => session.players().length === 3);
-            of('alice').start(RICH);
+            await settled((session: EdenSession) => session.matchStart.players().length === 3);
+
+            // Then the game waits for Carol, the others ready still
+            expect([of('eve').matchStart.waitingFor(), of('eve').started()]).toEqual([['carol'], false]);
+
+            // When
+            of('carol').matchStart.toggle();
 
             // Then the seats close, the players draw the seed, then vote
             await settled((session: EdenSession) => session.game() !== null);
-            expect(messagesOf(GEGameSessionType.DRAW)).toHaveLength(7);
+            expect(messagesOf(GEGameSessionType.DRAW)).toHaveLength(6);
             const game: EdenGameState = gameOf('eve');
             expect([game.setup, game.players, game.balances()]).toEqual([RICH, 3, [1000, 1000, 1000]]);
             expect([of('eve').step(), of('eve').awaited(), of('eve').phaseTime()]).toEqual([2, ['alice', 'bob', 'carol'], RICH.voteTime]);
@@ -151,18 +170,61 @@ describe('EdenSession', { timeout: 30_000 }, () => {
             expect(hub.reports).toEqual([]);
         });
 
-        test('should send no start with a setup the rules do not offer, and report one', async () => {
+        test('should take the settings of the first player seated only, the ones of another player no cheating', async () => {
+            // Given
+            await seated();
+            expect(of('eve').matchStart.setup()).toEqual({ voteTime: LIGHT.defaultVoteTime, startMoney: LIGHT.defaultStartMoney });
+
+            // When
+            of('alice').configure(RICH);
+            of('bob').configure({ voteTime: 300, startMoney: 500 });
+            of('eve').configure({ voteTime: 120, startMoney: 500 });
+            await settled((session: EdenSession) => session.matchStart.setup().startMoney === RICH.startMoney);
+
+            // Then
+            sessions.forEach((session: EdenSession) => expect(session.matchStart.setup()).toEqual(RICH));
+            await start(RICH);
+            sessions.forEach((session: EdenSession) => expect(session.setup()).toEqual(RICH));
+            expect(hub.reports).toEqual([]);
+        });
+
+        test.each([
+            { name: 'time to vote', change: { voteTime: 45 } },
+            { name: 'starting money', change: { startMoney: 250 } },
+        ])('should report settings of a $name the rules do not offer, whoever sends them', async ({ change }) => {
+            // Given
+            await seated();
+            const payload: EdenSetup = { ...RICH, ...change };
+
+            // When
+            hub.send({ from: 'alice', type: GEGameSessionType.SETUP, payload });
+            hub.send({ from: 'bob', type: GEGameSessionType.SETUP, payload });
+
+            // Then
+            await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } bob`));
+            expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } alice`);
+            expect(of('eve').matchStart.setup()).toEqual({ voteTime: LIGHT.defaultVoteTime, startMoney: LIGHT.defaultStartMoney });
+        });
+
+        test('should ignore the ready of a spectator', async () => {
             // Given
             await seated();
 
             // When
-            of('alice').start({ voteTime: 30, startMoney: 250 });
-            hub.send({ from: 'bob', type: GEGameSessionType.DRAW, payload: { game: 0, attempt: 0, players: PLAYERS, voteTime: 30, startMoney: 250 } });
+            of('eve').matchStart.toggle();
+            getReady(['alice', 'bob', 'carol'].map(of));
+            await settled((session: EdenSession) => session.matchStart.ready().length === 3);
 
             // Then
-            await eventually(() => expect(hub.reported()).toContain(`eve ${ CheatReason.INVALID_MESSAGE } bob`));
-            expect(messagesOf(GEGameSessionType.DRAW)).toHaveLength(1);
-            expect(of('eve').started()).toBe(false);
+            expect([of('eve').matchStart.ready(), of('eve').started()]).toEqual([['alice', 'bob', 'carol'], false]);
+
+            // When
+            of('dave').matchStart.toggle();
+
+            // Then
+            await settled((session: EdenSession) => session.game() !== null);
+            expect(of('eve').players()).toEqual(PLAYERS);
+            expect(hub.reports).toEqual([]);
         });
     });
 
@@ -304,6 +366,33 @@ describe('EdenSession', { timeout: 30_000 }, () => {
     });
 
     describe('the timeouts', () => {
+        test('should start the game again once the draw times out, every player ready again, its settings kept', async () => {
+            // Given Dave ready, his messages waiting from then on
+            await seated();
+            await configureMatch(sessions.values(), RICH);
+            of('dave').matchStart.toggle();
+            await settled((session: EdenSession) => session.matchStart.ready().join() === 'dave');
+            hub.hold('dave');
+            getReady(sessions.values());
+            await settled((session: EdenSession) => session.awaited().join() === 'dave');
+
+            // When
+            claim('alice');
+
+            // Then his seat is freed, nobody ready any more
+            await settled((session: EdenSession) => !session.started());
+            expect([of('eve').players(), of('eve').setup()]).toEqual([['alice', 'bob', 'carol'], null]);
+            sessions.forEach(({ matchStart }: EdenSession) => expect([matchStart.ready(), matchStart.setup()]).toEqual([[], RICH]));
+
+            // When
+            hub.release();
+            getReady(sessions.values());
+
+            // Then
+            await settled((session: EdenSession) => session.game() !== null);
+            expect([of('eve').players(), of('eve').setup()]).toEqual([['alice', 'bob', 'carol'], RICH]);
+        });
+
         test('should take 100 million from a player away not voting in time, the next votes giving it no more time', async () => {
             // Given Dave away during the first vote
             await started();
@@ -428,7 +517,7 @@ describe('EdenSession', { timeout: 30_000 }, () => {
         await settled((session: EdenSession) => session.players().length === 3);
     });
 
-    test('should play a new game once the former one is over, with its own setup', async () => {
+    test('should play a new game once the former one is over, from its settings, whatever a player told of it before', async () => {
         // Given
         await started();
         await voted([RED, RED, RED, RED]);
@@ -436,12 +525,20 @@ describe('EdenSession', { timeout: 30_000 }, () => {
         await settled((session: EdenSession) => session.over());
         expect(of('eve').played().result()?.winners).toEqual([0, 1, 2]);
 
+        const last: EdenGameState = gameOf('eve');
+
         // When
+        of('alice').configure(RICH);
+        getReady(sessions.values());
         ['eve', 'bob', 'carol'].forEach((name: string) => of(name).rematch());
         await settled((session: EdenSession) => session.pastGames().length === 1);
-        expect([of('alice').canStart(), of('eve').setup()]).toEqual([true, null]);
-        of('dave').start(RICH);
-        await settled((session: EdenSession) => session.game() !== null);
+
+        // Then the game over is kept, the settings and the readies sent meanwhile are not
+        expect([of('eve').pastGames()[0].game(), of('eve').pastGames()[0].setup(), of('eve').setup(), of('eve').started()]).toEqual([last, SETUP, null, false]);
+        sessions.forEach(({ matchStart }: EdenSession) => expect([matchStart.ready(), matchStart.setup()]).toEqual([[], SETUP]));
+
+        // When
+        await start(RICH);
 
         // Then
         expect([gameOf('eve').setup, gameOf('eve').balances()]).toEqual([RICH, [1000, 1000, 1000, 1000]]);

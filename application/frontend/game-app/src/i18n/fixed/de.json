@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Jeder Spieler beginnt mit 500 Chips. Die Partie dauert 10 Durchgänge, die Spieler tauschen in jedem Durchgang die Rollen: Der erste Croupier wird ausgelost, dann ist jeder Spieler 5-mal der Croupier.",
-      "players": "2 Spieler nehmen die Plätze ein, die anderen Teilnehmer schauen zu. Einer der Spieler startet die Partie und wählt die Zeit der Einsätze, von 30 Sekunden bis 5 Minuten: Die Plätze bleiben bis zum Ende besetzt.",
+      "ready": "2 Spieler nehmen die Plätze ein, die anderen Teilnehmer schauen zu. Wer zuerst sitzt, wählt die Zeit der Einsätze, von 30 Sekunden bis 5 Minuten, und die Partie beginnt, sobald beide bereit sind: Die Plätze bleiben bis zum Ende besetzt.",
       "title": "Der Tisch"
     },
     "summary": "Regeln des festen Roulettes",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Nochmal spielen",
-      "start": "Partie starten"
+      "rematch": "Nochmal spielen"
     },
     "bank": "Bank: {chips, plural, one {# Chip} other {# Chips}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} legt die Kugel und setzt…",
       "revealing": "Die Kugel wird aufgedeckt…",
       "sealed": "Deine Kugel ist versiegelt: {name} setzt als Nächstes…",
-      "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Die Partie beginnt, sobald beide Plätze besetzt sind.",
-      "start": "Wähle die Zeit der Einsätze, dann starte die Partie.",
-      "waitingStart": "Beide Spieler sitzen: Warte, bis einer von ihnen die Partie startet."
+      "seated": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Die Partie braucht zwei Spieler."
     }
   },
   "wheel": {

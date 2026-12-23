@@ -63,7 +63,7 @@
     },
     "setup": {
       "match": "Setiap pemain mulai dengan 500 chip. Pertandingan berlangsung 10 ronde, dan para pemain bertukar peran di setiap ronde: bandar pertama diundi, lalu setiap pemain menjadi bandar 5 kali.",
-      "players": "2 pemain menempati kursi, peserta lain menonton. Salah satu pemain memulai pertandingan dan memilih waktu taruhan, dari 30 detik hingga 5 menit: kursi tetap terisi sampai pertandingan selesai.",
+      "ready": "2 pemain menempati kursi, peserta lain menonton. Yang pertama duduk memilih waktu taruhan, dari 30 detik hingga 5 menit, dan pertandingan dimulai setelah keduanya siap: kursi tetap terisi sampai pertandingan selesai.",
       "title": "Meja"
     },
     "summary": "Aturan rulet tetap",
@@ -76,8 +76,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Main lagi",
-      "start": "Mulai pertandingan"
+      "rematch": "Main lagi"
     },
     "bank": "Bank: {chips, plural, other {# chip}}",
     "bets": {
@@ -146,9 +145,7 @@
       "placing": "{name} menaruh bola dan bertaruh…",
       "revealing": "Bola dibuka…",
       "sealed": "Bola Anda tersegel: berikutnya {name} bertaruh…",
-      "seats": "{count, plural, other {# pemain duduk}}: pertandingan dimulai setelah kedua kursi terisi.",
-      "start": "Pilih waktu taruhan, lalu mulai pertandingan.",
-      "waitingStart": "Kedua pemain sudah duduk: menunggu salah satu dari mereka memulai pertandingan."
+      "seated": "{count, plural, other {# pemain duduk}}: pertandingan memerlukan dua pemain."
     }
   },
   "wheel": {

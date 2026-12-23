@@ -39,9 +39,9 @@
       "title": "Varian skor"
     },
     "setup": {
-      "players": "3 sampai 8 pemain menempati kursi, lalu salah satu dari mereka memulai permainan: kursi tetap terisi sampai permainan selesai.",
-      "title": "Meja",
-      "variants": "Pemain yang memulai permainan memilih variannya, eliminasi atau skor, dan durasi pemberian suara, dari 30 detik hingga 5 menit."
+      "picks": "Pemain pertama yang duduk memilih varian, eliminasi atau skor, dan durasi pemberian suara, dari 30 detik hingga 5 menit.",
+      "ready": "3 hingga 8 pemain menempati kursi. Permainan dimulai setelah semuanya siap, dan kursi tetap terisi hingga permainan selesai.",
+      "title": "Meja"
     },
     "summary": "Aturan permainan minoritas",
     "times": {
@@ -58,8 +58,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Main lagi",
-      "start": "Mulai permainan"
+      "rematch": "Main lagi"
     },
     "camp": {
       "majority": "Mayoritas",
@@ -147,10 +146,8 @@
       "revealing": "Suara sedang diungkap…",
       "sealed": "Tertutup: menunggu {names}.",
       "seats": "{count, plural, other {# pemain duduk}}: permainan dimulai dengan paling sedikit {min} pemain.",
-      "start": "Pilih varian dan waktu memberi suara, lalu mulai permainan.",
       "vote": "Berikan suara ya atau tidak, secara rahasia.",
-      "voting": "Menunggu suara {names}.",
-      "waitingStart": "{count, plural, other {# pemain duduk}}: menunggu salah satu dari mereka memulai."
+      "voting": "Menunggu suara {names}."
     },
     "urn": {
       "sealed": "Suara tersegel: {count}/{voters}"

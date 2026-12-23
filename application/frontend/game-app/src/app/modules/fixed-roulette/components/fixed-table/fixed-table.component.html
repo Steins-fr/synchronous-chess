@@ -1,6 +1,7 @@
 <section *transloco="let t; prefix: 'fixed.table'" #tableSection class="relative flex flex-col gap-3 py-4">
     @let currentSession = session();
     @let seats = currentSession.tableSeats;
+    @let ready = currentSession.matchStart.ready();
     @let shown = view();
     @let held = busy();
     @let left = held ? null : clock.text();
@@ -16,7 +17,7 @@
     <!-- The other player above; the local player below, a spectator seeing the table from the first free seat -->
     @let top = shown.top;
     <app-fixed-seat #topSeatView appSteadyHeight id="seat-top"
-        [name]="top.name" [awaited]="top.awaited && !held" [side]="top.side" [chips]="top.chips" [gain]="top.gain"
+        [name]="top.name" [ready]="ready.includes(top.name ?? '')" [awaited]="top.awaited && !held" [side]="top.side" [chips]="top.chips" [gain]="top.gain"
         [clock]="top.awaited ? left : null" [clockLow]="clock.low()" [timeLeft]="part"
         [canRelease]="seats.canRelease(top.seat)" (release)="release(top.seat)" />
 
@@ -80,7 +81,7 @@
 
     @let bottom = shown.bottom;
     <app-fixed-seat #bottomSeatView appSteadyHeight id="seat-bottom"
-        [name]="bottom.name" [awaited]="bottom.awaited && !held" [side]="bottom.side" [chips]="bottom.chips" [gain]="bottom.gain"
+        [name]="bottom.name" [ready]="ready.includes(bottom.name ?? '')" [awaited]="bottom.awaited && !held" [side]="bottom.side" [chips]="bottom.chips" [gain]="bottom.gain"
         [clock]="bottom.awaited ? left : null" [clockLow]="clock.low()" [timeLeft]="part"
         [canTake]="seats.canTake(bottom.seat)" [canLeave]="seats.mySeat() === bottom.seat && seats.canLeave()" [canRelease]="seats.canRelease(bottom.seat)"
         (take)="takeSeat(bottom.seat)" (leave)="leaveSeat()" (release)="release(bottom.seat)" />
@@ -104,12 +105,11 @@
         </p>
     </div>
 
-    <!-- The setup of the next match, apart from the actions of the game: their height holds the game only -->
-    @if (currentSession.canStart()) {
-    <form id="setup" class="flex flex-wrap items-end justify-center gap-4" (submit)="$event.preventDefault(); start()">
-        <app-choice-field [field]="setupForm.betTime" [label]="t('start.betTime')" [options]="betTimes()" />
-        <button class="action-pulse" mat-flat-button type="submit">{{ t('action.start') }}</button>
-    </form>
+    <!-- The settings of the next match, apart from the actions of the game: their height holds the game only, and the players ready -->
+    @if (!currentSession.started()) {
+    <app-match-setup [start]="currentSession.matchStart">
+        <app-choice-field [field]="setupForm.betTime" [label]="t('start.betTime')" [options]="betTimes()" (picked)="configure()" />
+    </app-match-setup>
     }
 
     <!-- The chips moved from a place of the table to another one, flying over it -->

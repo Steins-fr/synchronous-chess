@@ -63,8 +63,8 @@
       "turns": "Kraje przemycają na zmianę, tyle samo razy, aż do wybranej liczby rund: przy 3 na 3 niektórzy gracze przemycają raz więcej niż inni."
     },
     "setup": {
-      "players": "Stół ma 8 miejsc, 4 dla kraju Północy i 4 dla kraju Południa. Partia zaczyna się, gdy oba kraje mają tylu samo graczy, od 1 na 1 do 4 na 4: pozostali uczestnicy są widzami.",
-      "settings": "Gracz, który rozpoczyna partię, wybiera jej wariant, klasyczny albo Gorączkę złota, czas kontroli celnej, 1, 2 lub 5 minut, oraz liczbę rund, 10, 20 lub 30: miejsca pozostają zajęte do końca.",
+      "countries": "Stół ma 8 miejsc, 4 dla kraju Północy i 4 dla kraju Południa. Partia zaczyna się, gdy oba kraje mają tylu samo graczy, od 1 na 1 do 4 na 4, i wszyscy są gotowi: pozostali uczestnicy są widzami.",
+      "picks": "Pierwszy gracz przy stole wybiera wariant, klasyczny albo Gorączkę złota, czas kontroli celnej, 1, 2 lub 5 minut, oraz liczbę rund, 10, 20 lub 30: miejsca pozostają zajęte do końca.",
       "title": "Stół"
     },
     "summary": "Zasady przemytu",
@@ -78,8 +78,7 @@
   },
   "table": {
     "action": {
-      "rematch": "Zagraj ponownie",
-      "start": "Rozpocznij partię"
+      "rematch": "Zagraj ponownie"
     },
     "call": {
       "check": "Skontroluj",
@@ -182,9 +181,7 @@
       "packing": "{name} pakuje walizkę…",
       "revealing": "Walizka zostaje odkryta…",
       "sealing": "Twoja walizka jest zapieczętowana: kontrola celna się otwiera…",
-      "seats": "Kraj Północy: {north}, Kraj Południa: {south}. Partia wymaga tylu samo graczy w każdym, co najmniej {min}.",
-      "start": "Wybierz wariant, kontrolę celną i rundy, potem zacznij.",
-      "waitingStart": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: czekamy, aż jeden z nich rozpocznie partię."
+      "seats": "Kraj Północy: {north}, Kraj Południa: {south}. Partia wymaga tylu samo graczy w każdym, co najmniej {min}."
     },
     "team": {
       "atms": "Bankomaty: {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
