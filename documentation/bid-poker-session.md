@@ -37,13 +37,14 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 | `BidPokerGame` | `classes/rules/bid-poker-game.ts` | The game in signals: the phases, the auctions, the discards, the coins, the bank, the cards held, the events, each lot closed with the table before and after it |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A game of the room (`PlayedBidGame` of `bid-poker-session.ts`), without a setup: its players, the id of its secrets, the draw of its deck, then the game |
 | `BidPokerSession` | `classes/game-sessions/bid-poker-session.ts` | The games of the room, built on `CommitRevealSession`: the catalogue drawn, the bids and the discards committed then revealed |
-| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
+| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the settings and the players ready, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
 | `heldReveal` | `modules/commit-reveal/helpers` | The result holding the table while it is revealed step by step, then read: what the page told already, the step shown and its timer, a page hidden or asking for no motion. The game gives its steps and their times |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | The seed of the deck no player chose alone, and the shuffle every page makes alike from it |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the values of the local player kept across the reloads of the page |
 | `bestHand`, `compareHands` | `modules/playing-cards/helpers/hand-evaluator.helper.ts` | The best 5 cards of a player, and their ranking |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
+| `MatchStart`, `MatchSetupComponent`, `startText` | `modules/game-table` | The start shared by every game (see [Settings and start](minority-game-session.md#settings-and-start)): the players ready, without settings |
 | `BidTableComponent` | `components/bid-table` | Shows the session, turns the clicks into seats, bids and discards, runs the clock of each phase, holds the table while a lot is revealed |
 | `BidSeatComponent`, `BidLotComponent` | `components/bid-seat`, `components/bid-lot` | A seat with the cards, their best hand and the coins of its player; a lot of the catalogue with what became of it |
 | `BidEnvelopeComponent`, `CoinStackComponent` | `components/bid-envelope`, `components/coin-stack` | The envelope of a player: missing, sealed, open on its bid, or not counted; the gold coins, decorative |
@@ -56,7 +57,8 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 
 ## Rules
 
-- 4 to 8 players take the seats; one of them starts the game. Each player gets 300 coins, and owes 100 at the end.
+- 4 to 8 players take the seats, and the game starts once every one of them is ready. Each player gets 300 coins, and
+  owes 100 at the end.
 - **The dealing session.** The 52 cards, no joker, are shuffled and cut into 9 or 10 lots of 5 or 6 cards, the
   catalogue. Each lot is auctioned in turn: every player bids at the same time, sealed, 0 for no bid. The highest bid
   wins the lot; on a tie, the first bid committed in the chain wins. The coins go to the bank; a lot nobody bids on
@@ -78,11 +80,12 @@ The code lives in `application/frontend/game-app/src/app/modules/bid-poker`.
 
 No player shuffles alone (`FairDraw`):
 
-1. A seated player starts the game with `BP_draw` naming the seated players, 4 at least. A start naming others, a seat
-   changed meanwhile, is void. The players of the game are then final, in the order of their seats.
-2. Each player commits to a random part: the SHA-256 of the context of the draw, its index and its part. The context is
-   the id of the game, made of the salts of the players (drawn when each took its seat), the index of the game in the
-   room and its attempt: no commitment of another game, nor of another room of the same name, counts here.
+1. The game starts once every seated player is ready (`BP_ready`), 4 at least, without any setting to pick: see
+   [Settings and start](minority-game-session.md#settings-and-start), shared by every game. The players of the game are
+   then final, in the order of their seats.
+2. Each player commits to a random part (`BP_draw`): the SHA-256 of the context of the draw, its index and its part. The
+   context is the id of the game, made of the salts of the players (drawn when each took its seat), the index of the
+   game in the room and its attempt: no commitment of another game, nor of another room of the same name, counts here.
 3. Once every player committed, each one reveals its part. A part not matching its commitment is reported
    (`invalidReveal`) and not kept.
 4. The seed is the SHA-256 of the parts in the order of the seats. Every page shuffles the deck from it
@@ -113,7 +116,7 @@ the phase waits for committed, or its time is over, each page reveals the value 
 
 ```mermaid
 flowchart LR
-    Seats --> Draw["Draw of the deck"] --> Dealing["Dealing session: an auction per lot"]
+    Seats -->|every player ready| Draw["Draw of the deck"] --> Dealing["Dealing session: an auction per lot"]
     Dealing --> Change["Change session: discards, then an auction per lot"]
     Change -->|5 times| Change
     Change --> Over["End: standings"] -->|Play again| Seats
@@ -184,8 +187,8 @@ cards of a player holding more are outlined on its seat, on the cloth for the lo
 ## A new game
 
 Once the game is over, a seated player clicks `Play again`: the game joins the former games of the room (in the history,
-`Game 1: bob first, 2 pigs: alice, dave`, or `Game 1: No winner, 4 pigs: …` when every player is a pig), the seats stay open, and a seated player starts the next one. The new game has
-its own commitments and its own seals.
+`Game 1: bob first, 2 pigs: alice, dave`, or `Game 1: No winner, 4 pigs: …` when every player is a pig), the seats stay
+open, and the players get ready for the next one. The new game has its own commitments and its own seals.
 
 ## The clock of a phase
 
@@ -201,8 +204,8 @@ the first claim in the chain counts, a claim naming a step past is void.
 - The players late, the local player included, bid or discard nothing, and are **absent**: the game no longer waits for
   them, until they commit again. A lot or discards opening with every player they would wait for absent wait for every
   player again: the game does not play its phases out at once, every lot unsold. A player who sealed a value and did not reveal it withheld it.
-- The draw timing out frees the seats of its late players and opens the seats again: a seated player starts the game
-  again (a new attempt, with its own commitments) once 4 players are seated.
+- The draw timing out frees the seats of its late players and opens the seats again: the game starts again (a new
+  attempt, with its own commitments) once every seated player is ready again, 4 at least.
 
 ## Reloading the page
 
@@ -218,7 +221,7 @@ same part again. Without session storage, a value sealed is lost: its player wit
 |---|---|---|---|
 | `BP_seat` | `{ seat, salt }` / `{ seat: null }` | a participant | the seats open |
 | `BP_unseat` | `{ seat, name }` | another seated player, the host | a player away, the seats open |
-| `BP_draw` | `{ game, attempt, players }` | a seated player | the start, 4 players at least |
+| `BP_ready` | `{ ready, revision }` | a seated player | ready, or withdrawing, before the game |
 | `BP_draw` | `{ game, attempt, commitment }`, then `{ game, attempt, part }` | each player, by its page | the draw |
 | `BP_commit` | `{ game, attempt, session, lot, commitment }` (`lot` null for the discards) | a player | a bid, discards |
 | `BP_reveal` | `{ game, attempt, session, lot, amount, salt }` | each bidder, by its page | the bidding closed |
@@ -238,6 +241,7 @@ same part again. Without session storage, a value sealed is lost: its player wit
 - The help to bid, for the local player: the best hand of its cards (`Your hand: One pair`, or `3 cards missing`), and the
   one they would make with the lot (`#with-lot`, `With this lot: Full house`, marked when better), until the hammer. The
   seat of each other player tells its best hand too. No advice on the price.
+- Before the game, `Ready` and the count of the players ready (`#setup`).
 - Under the cloth, the standings of the game over (`#standings`), the catalogue of the session (`#catalogue`) and the seats
   (`#seat-0` to `#seat-7`), the one of the local player at the bottom, full width, without its cards. The seats left free
   show before the game and once it is over only.
@@ -258,6 +262,7 @@ same part again. Without session storage, a value sealed is lost: its player wit
   is one too.
 - **The draw.** The last player to reveal its part reads the seed first: by withholding its part, it times the draw
   out and starts it again. It learns nothing of the bids, and every lot is public anyway.
+- **A player never ready** blocks the start (see the [limits of the start](minority-game-session.md#limits)).
 - **8 players** leave no seat to a spectator: the room holds 8 participants, the WebRTC mesh of a phone.
 - A reloaded page starts the clock of the phase again.
 
@@ -269,9 +274,9 @@ same part again. Without session storage, a value sealed is lost: its player wit
   shares, rounding, every hand equal).
 - The draw and the shuffle: `fair-draw.spec.ts`, `seeded-random.spec.ts` of `modules/commit-reveal`.
 - The session: `bid-poker-session.spec.ts`, a `RoomHub` of 4 players and a spectator, lighter rules (3 lots of 5 cards,
-  1 change session): the start, the draw, the auctions, the cheats, the timeouts (an early claim void, a bid sealed as
-  the bidding closes naming its lot, the draw timing out), a reload keeping a sealed bid, the seals leaving the tab
-  (revealed, refused, withheld, refused by the chain, the game over, a new game), a new game.
+  1 change session): the players ready, the draw, the auctions, the cheats, the timeouts (an early claim void, a bid
+  sealed as the bidding closes naming its lot, the draw timing out), a reload keeping a sealed bid, the seals leaving
+  the tab (revealed, refused, withheld, refused by the chain, the game over, a new game), a new game.
 - The table: `bid-table.component.spec.ts`, the clock on fake timers (`setInterval` and `performance` only), a player
   without a card or lacking cards for a hand, each step of a lot revealed (its timer run by the specs), a page hidden or
   without motion; the seat, the lot, the envelope, the coins, the hands, the texts and the sounds have their own specs.

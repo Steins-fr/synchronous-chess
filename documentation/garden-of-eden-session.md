@@ -40,12 +40,13 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 | `EdenGameState` | `classes/rules/eden-game-state.ts` | The game in signals: the phases, the apples committed then revealed, the apples missed, the balances, the players out of paradise, the absent players, the events |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes/played-commit-reveal-game.ts` | A game of the room (`PlayedEdenGame` of `eden-session.ts`): its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `EdenSession` | `classes/game-sessions/eden-session.ts` | The games of the room, built on `CommitRevealSession`: the setup, the apples committed then revealed, the loss of paradise |
-| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
+| `CommitRevealSession` | `modules/commit-reveal/classes/commit-reveal-session.ts` | The session of every game committing then revealing its moves, shared by the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette: the messages applied in the order of the chain, the seats, the settings and the players ready, the draw of the seed, the values the local player seals and their reveals, the claims of a timeout, a new game |
 | `phaseClock`, `watchMatch`, `canRematchOf`, `pastResultsOf` | `modules/commit-reveal/helpers` | What the tables of these games share: the clock of a phase in minutes and seconds and the claims of its timeout, the warning before leaving a game in progress, a new game, the games over |
 | `heldReveal` | `modules/commit-reveal/helpers` | The result holding the table while it is revealed step by step, then read: what the page told already, the step shown and its timer, a page hidden or asking for no motion. The game gives its steps and their times |
 | `FairDraw` | `modules/commit-reveal/classes` | The seed no player chose alone, drawn as in the other games, unused by this one |
 | `SealedCommitments`, `SealedStore`, `commitmentOf` | `modules/commit-reveal/classes` | The commitments of the players, and the apple of the local player kept across the reloads of the page |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The 8 seats of the table: the requests of the participants, the salts, a seat freed |
+| `MatchStart`, `MatchSetupComponent`, `startText` | `modules/game-table` | The start shared by every game (see [Settings and start](minority-game-session.md#settings-and-start)): the settings of the first player seated, and the players ready |
 | `EdenTableComponent` | `components/eden-table` | Shows the session, turns the clicks into seats, a setup and apples, runs the clock of each phase, holds the table while the apples are revealed |
 | `EdenSeatComponent` | `components/eden-seat` | A seat: its player, its state (sealed, late, out of paradise, its place at the end), its balance, its last gain, the gauge of what parts it from the loss of paradise |
 | `EdenTreeComponent` | `components/eden-tree` | The tree and the apples sealed, all alike: none tells its color, the one of the local player included. Decorative |
@@ -59,8 +60,9 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 
 ## Rules
 
-- 3 to 8 players take the seats; one of them starts the game, picking the **time of a vote**, 30 seconds, 1, 2 or 5
-  minutes (1 by default), and the **starting money** of every player, 0, 500 or 1,000 million (0 by default).
+- 3 to 8 players take the seats. The first one seated picks the **time of a vote**, 30 seconds, 1, 2 or 5 minutes (1 by
+  default), and the **starting money** of every player, 0, 500 or 1,000 million (0 by default). The game starts once
+  every seated player is ready.
 - **A round.** The game lasts 13 rounds. In each round, every player still in paradise picks an apple at the same time,
   sealed: gold, silver or red, the apple of truth. An apple picked may be changed until it is sealed. Nobody has to keep its word: the chat is there to agree, or to
   betray. Once revealed, the apples are counted by the table of gains (see [The count](#the-count)).
@@ -80,15 +82,15 @@ The code lives in `application/frontend/game-app/src/app/modules/garden-of-eden`
 
 ## The setup
 
-1. A seated player starts the game with `GE_draw` naming the seated players, 3 at least, with the time of a vote
-   (`voteTime`, in seconds) and the starting money (`startMoney`, in millions). A setup the rules do not offer is
-   reported (`invalidMessage`); a start naming others, a seat changed meanwhile, is void. The players and the setup are
-   then final, in the order of the seats.
-2. The players draw a seed (`FairDraw`), as every game built on `CommitRevealSession`: each one commits to a random part,
-   then reveals it once every player committed; the seed is the SHA-256 of the parts in the order of the seats. The
-   context of the draw is the id of the game, made of the salts of the players, the index of the game in the room and
-   its attempt. The Garden of Eden draws nothing from it (see [Limits](#limits)): the id of the game is all it uses, in
-   the commitments of the apples.
+1. The first player seated picks the time of a vote (`voteTime`, in seconds) and the starting money (`startMoney`, in
+   millions) with `GE_setup`, and the game starts once every seated player is ready (`GE_ready`), 3 at least: see
+   [Settings and start](minority-game-session.md#settings-and-start), shared by every game. The players and the setup
+   are then final, in the order of the seats.
+2. The players draw a seed (`FairDraw`), as every game built on `CommitRevealSession`: each one commits to a random
+   part, then reveals it once every player committed (`GE_draw`); the seed is the SHA-256 of the parts in the order of
+   the seats. The context of the draw is the id of the game, made of the salts of the players, the index of the game in
+   the room and its attempt. The Garden of Eden draws nothing from it (see [Limits](#limits)): the id of the game is all
+   it uses, in the commitments of the apples.
 3. Every player starts with the starting money, and the vote of the first round opens.
 
 ## Sealed apples
@@ -116,7 +118,7 @@ in committed, or the time of the vote is over, each page reveals the apple of it
 
 ```mermaid
 flowchart LR
-    Seats -->|setup| Draw["Draw of the seed"] --> Voting["A round: the apples, sealed"]
+    Seats -->|every player ready| Draw["Draw of the seed"] --> Voting["A round: the apples, sealed"]
     Voting --> Revealing["The reveals"] --> Count["The count, the loss of paradise"]
     Voting -->|nobody committed| Count
     Count -->|next round| Voting
@@ -208,7 +210,7 @@ round 3`), and its balance.
 
 Once the game is over, a seated player, one out of paradise included, clicks `Play again`: the game joins the former
 games of the room (in the history, `Game 1: Winner: alice, +2,400 million`, or `Game 1: No winner`), the seats stay open,
-and a seated player starts the next one with a setup of its own. The new game has its own commitments and its own seals.
+and the settings and `Ready` come back, the settings kept. The new game has its own commitments and its own seals.
 
 ## The clock of a phase
 
@@ -223,7 +225,7 @@ step its clock ran for): the first claim in the chain counts, a claim naming a s
   still in, absent ones too: a player back always gets the time to vote, and a player gone makes each vote last its
   time. A player away who missed the phase before gives it no more time: the 15 seconds go to the other players away
   only.
-- The draw timing out frees the seats of its late players and opens the seats again.
+- The draw timing out frees the seats of its late players and opens the seats again: the players left get ready again.
 
 ## Reloading the page
 
@@ -238,7 +240,8 @@ storage, an apple sealed is lost: its player withholds it.
 |---|---|---|---|
 | `GE_seat` | `{ seat, salt }` / `{ seat: null }` | a participant | the seats open |
 | `GE_unseat` | `{ seat, name }` | another seated player, the host | a player away, the seats open |
-| `GE_draw` | `{ game, attempt, players, voteTime, startMoney }` | a seated player | the start, 3 players at least |
+| `GE_setup` | `{ voteTime, startMoney }` | the first player seated | a setting picked, before the game |
+| `GE_ready` | `{ ready, revision }` | a seated player | ready, or withdrawing, before the game |
 | `GE_draw` | `{ game, attempt, commitment }`, then `{ game, attempt, part }` | each player, by its page | the draw |
 | `GE_commit` | `{ game, attempt, round, commitment }` | a player still in paradise | its apple |
 | `GE_reveal` | `{ game, attempt, round, apple, salt }` | each player who committed, by its page | the vote closed |
@@ -258,8 +261,8 @@ storage, an apple sealed is lost: its player withholds it.
   sealed, `You lost paradise: follow the rest of the game and the chat.`, `Play again`. They lie under the tree, over the
   baskets, in reach without scrolling; the winners (`#winners`) join them once the game is over, the standings
   (`#standings`) in a card of their own under the garden.
-- Before the game, the setup (`#setup`: the time to vote and the starting money as radio buttons, then `Start the game`),
-  without garden nor rounds.
+- Before the game, the setup (`#setup`: the time to vote and the starting money as radio buttons, then `Ready` and the
+  count of the players ready), without garden nor rounds.
 - A seat shows a single state (its place at the end, `Out`, `Sealed` or `Late`), its balance (`Balance: −900 million`),
   its last gain on its border, and its gauge from −500 to 1,000 million, full over them: red when losing 100 million is
   enough to lose paradise, orange when a lone red apple is, green else. Its text tells the exact margin (`400 million
@@ -290,6 +293,7 @@ storage, an apple sealed is lost: its player withholds it.
 - **A long vote.** The clock of a page starts again when it is reloaded, and a frozen page (a phone in the background)
   claims nothing: fine for minutes, not for the hours of the film.
 - **A player gone** makes each vote last its time, losing 100 million a round, until it loses paradise.
+- **A player never ready** blocks the start (see the [limits of the start](minority-game-session.md#limits)).
 - **8 players** leave no seat to a spectator: the room holds 8 participants, the WebRTC mesh of a phone.
 
 ## Testing
@@ -299,10 +303,10 @@ storage, an apple sealed is lost: its player withholds it.
   (`eden-game-state.spec.ts`: the phases, the moves ignored, the lone red apple out from no money and kept in from 1,000
   million, a vote missed, no apple counted, an apple withheld, refused or of no apple, the end with fewer than 2 players
   in, after its rounds, every player out).
-- The session: `eden-session.spec.ts`, a `RoomHub` of 4 players and a spectator, 2 rounds: the start and its setup, the
-  votes sealed then revealed by themselves, the cheats, the loss of paradise, the timeouts (a vote missed, an apple sealed
-  as the vote times out, an early claim void, a reveal withheld), a reload keeping a sealed apple, a seat freed, a new
-  game.
+- The session: `eden-session.spec.ts`, a `RoomHub` of 4 players and a spectator, 2 rounds: the settings and the players
+  ready, the votes sealed then revealed by themselves, the cheats, the loss of paradise, the timeouts (a vote missed, an
+  apple sealed as the vote times out, an early claim void, a reveal withheld), a reload keeping a sealed apple, a seat
+  freed, a new game.
 - The table: `eden-table.component.spec.ts`, 2 rounds, the clock on fake timers: the setup, the statuses, the apple picked
   then sealed, the count kept during the next vote, the standings, the loss of paradise, the seats freed, the sounds; the
   apples revealed, their timer run by the specs (`HELD`), the other ones revealing at once (`APPLE_REVEAL` at 0): each

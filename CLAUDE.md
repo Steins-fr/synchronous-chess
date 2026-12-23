@@ -168,8 +168,8 @@ run by the CI.
   (`ChatPreferencesService`, the local storage), the history closed until opened, never remembered; narrower, the panel
   opens over the game, closed when the page shows, and the back gesture closes it. A hidden chat keeps receiving its
   messages, its unread ones on its button.
-- The history of a game lists the moves of the game in progress (`#history-current li`, the latest first) and, for the
-  poker and the roulette, the past matches or games of the room (`#history-past li`): `openHistory()`,
+- The history of a game lists the moves of the game in progress (`#history-current li`, the latest first) and the past
+  matches or games of the room (`#history-past li`), once `Play again` cleared the table: `openHistory()`,
   `historyLines()` and `pastLines()` of `e2e/room-participant.ts`. `#history-close` closes it.
 - The private conversations a game declares (`PrivateConversations`, see `documentation/blockchain-and-anti-cheat.md`)
   are a third content of the panel (`#room-private`), shown by the button `#room-private-toggle` (`Private`, the unread
@@ -210,6 +210,25 @@ run by the CI.
   MCP server share their local storage, so one browser id. Play a removed participant in a second server
   (`playwright2`), else the removal refuses every tab.
 
+### Starting a match
+
+Common to the eight games, before each match (`MatchStart` and `app-match-setup` of `modules/game-table`):
+
+- Every seated player clicks `Ready` (`#ready`, `aria-pressed` once ready, a second click withdraws) in the band
+  `#setup` of the table: the match starts by itself with the last one, enough players seated, and the band leaves the
+  page. Every page reads the players ready in `#ready-count` (`Ready: 1/3`) and on their seats (`.ready`), and what the
+  table waits for in its status (`Click Ready when you want to start.`, `Waiting for bob to be ready.`).
+- The first player seated, in the order of arrival, picks the settings, radio buttons of `#setup` (`Pick the settings,
+  then click Ready.`): the others see them live, disabled (`alice picks the settings: click Ready if they suit you.`). A
+  setting changed, or a player leaving or changing its seat, withdraws every ready, an arrival none.
+- While the seats are open, the seat of a player away shows `Free the seat` to the other seated players and to the host,
+  a spectator included. Until it is freed, or its player back, `#ready` only withdraws.
+- Once the match is over, a seated player clicks `Play again` (both seats taken at the chess, the poker and the Russian
+  roulette): the table is cleared, the settings kept, and every player gets ready again.
+- `e2e/match-start.ts`: `startMatch(players)` gets every seated player ready and waits for the start, `getReady(player)`
+  a single one, others still awaited, `pickSettings(players, picks)` picks settings other than the ones shown, the first
+  player seated given first.
+
 ### Testing a chess game
 
 - The chess page is `/synchronous-chess`, the chat page `/simple-chat`, the Seventeen Poker page `/seventeen-poker`,
@@ -217,7 +236,8 @@ run by the CI.
   the Contraband page `/contraband`, the Garden of Eden page `/garden-of-eden`, the Fixed Roulette page `/fixed-roulette`:
   the home page only links to them. The sound lab `/sound-lab` plays every sound effect of the games, linked from nowhere.
 - Each participant, the host included, takes a seat with the single button below the board (`#seat-bottom`):
-  `Play white`, or `Play black` once white is taken. Two tabs are enough. See `documentation/chess-game-session.md`.
+  `Play white`, or `Play black` once white is taken. Two tabs are enough. No piece moves before both players are ready.
+  See `documentation/chess-game-session.md`.
 - The pieces only move by drag and drop (CDK drag). Drive the mouse from
   `mcp__playwright__browser_run_code_unsafe`: `mouse.down()` on the origin cell, a first small
   `mouse.move` to start the drag, then a `mouse.move` with `steps` to the destination and
@@ -228,24 +248,25 @@ run by the CI.
 - The MCP only records the console of the selected tab: select each tab and call
   `mcp__playwright__browser_console_messages` to check it.
 - The history of the room lists the moves of each turn (`Turn 1 · White: F2 → F3`), the latest turn first, white
-  first in a turn.
-- Before the first move, the seat of a player away (its tab closed) shows `Free the seat` to the other player and to
-  the host, a spectator included. Once the game started, a status line below the board tells the wait to every page
-  (`#game-status`, `Waiting for bob to come back…`), and the player who played sees a clock of 30 seconds beside it
+  first in a turn, then the past games (`Game 1, alice (White) and bob (Black): Checkmate: Black wins`).
+- Once the game is over, the seats open again (the players may swap their colors), and `Play again` (`#rematch`) clears
+  the board.
+- The status of the game is a line below the board (`#game-status`). Once the game started, it tells every page the wait
+  for a player away (`Waiting for bob to come back…`), and the player who played sees a clock of 30 seconds beside it
   (`#away-clock`, `29 s`): once over, it wins the game (`Black was away when the time ran out: White wins`, the first
   line of the history `Black was away when the time ran out`). The scenario of the clock is `SLOW`.
 
 ### Testing a poker game
 
 - Each participant takes a seat with `Sit here`, on the free seat at the bottom of the table only (`#seat-bottom`
-  of `app-poker-table`, `#seat-top` the other one), then the dealer clicks `Deal`: the second seat deals the first
-  hand, then the players deal by turns. From the second hand of a match, the seat of the dealer shows a clock of 45
-  seconds, then its page deals by itself: the first hand waits for `Deal`. The table shows the local player at its
-  bottom, a spectator the free seat it may take, else the first seat. See `documentation/seventeen-poker-session.md`.
-- The actions are buttons named by their text (`Check`, `Bet 6`, `Call 6`, `Raise to 13`, `Fold`, `Bet more`,
-  `Min`, `Max`, `Keep my hand`, `Exchange 2 cards`, `Play again` once the match is over, `Free the seat` of a player away); the cards of the player are buttons during the exchange,
-  `aria-pressed` once selected. A card is an image named by its card (`Ace of spades`, `Face-down card`), and
-  the `status` role (`<output>`) tells what the table waits for.
+  of `app-poker-table`, `#seat-top` the other one). Both players ready deal the first hand by themselves, the first seat
+  speaking first. The dealer of each next hand clicks `Deal`, by turns, the first seat for the second hand: its seat
+  shows a clock of 45 seconds, then its page deals by itself. The table shows the local player at its bottom, a spectator the
+  free seat it may take, else the first seat. See `documentation/seventeen-poker-session.md`.
+- The actions are buttons named by their text (`Check`, `Bet 6`, `Call 6`, `Raise to 13`, `Fold`, `Bet more`, `Min`,
+  `Max`, `Keep my hand`, `Exchange 2 cards`); the cards of the player are buttons during the exchange, `aria-pressed`
+  once selected. A card is an image named by its card (`Ace of spades`, `Face-down card`), and the `status` role
+  (`<output>`) tells what the table waits for.
 - The bets of the round lie on the cloth (`#bet-top` / `#bet-bottom`, `Bet 6`), and the outcome of a hand over
   shows in `#hand-outcome` until the next deal. The chips are decorative (`aria-hidden`): read the amounts in
   the texts. The chips moved fly over the table (`.chip-flight`) until their animation ends.
@@ -253,17 +274,16 @@ run by the CI.
   without it, as `e2e/seventeen-poker.e2e.ts` does.
 - The hands played (`Hand 1: …`) and the matches played (`Match 1: …`) are in the history of the room, out of the
   table.
-- While the seats are open, the seat of a player away shows `Free the seat` to the other player and to the host, a
-  spectator included: the host frees the seat of a player alone at the table.
 
 ### Testing a Russian roulette game
 
 - Each participant takes a seat with `Sit here`, on the free seat at the bottom of the table only (`#seat-bottom` of
-  `app-roulette-table`, as for the poker), then each player picks the chambers of its bullets, buttons named
-  `Chamber 1` to `Chamber 24` (`aria-pressed` once picked), and clicks `Load (3/3)`. The pages load and spin the cylinder by themselves, then the player drawn plays first. See
+  `app-roulette-table`, as for the poker). Once both are ready, each player picks the chambers of its bullets, buttons
+  named `Chamber 1` to `Chamber 24` (`aria-pressed` once picked), and clicks `Load (3/3)`, its clock running. The pages
+  load and spin the cylinder by themselves, then the player drawn plays first. See
   `documentation/russian-roulette-session.md`.
-- The moves are buttons named by their text (`Shoot`, `Pass (1)`, `Play again`, `Free the seat`), the `status` role
-  (`<output>`) tells what the table waits for, `#last-move` the latest move, `#bank` and `#table-chips` the chips.
+- The moves are buttons named by their text (`Shoot`, `Pass (1)`), the `status` role (`<output>`) tells what the table
+  waits for, `#last-move` the latest move, `#bank` and `#table-chips` the chips.
 - The chambers of the cylinder are images named by their state once fired (`Chamber 3: empty`, `Chamber 3: a bullet`,
   `Chamber 3: two bullets`), `Chamber 3` while hidden. The result shows in `.badge`, provisional until the cylinder is
   checked (`The cylinder was fair.`).
@@ -271,13 +291,13 @@ run by the CI.
   shows the state before the shot (`#last-move`, the chambers, the stacks), and no button of the next move.
 - The moves of the game and the games played (`Game 1: …`) are in the history of the room, out of the table: a move
   joins it once its shot is over.
-- While the seats are open, the seat of a player away shows `Free the seat` to the other player and to the host, a
-  spectator included, as at poker.
+- The seat of a player away may still be freed once both players are ready, until one of them loaded its bullets: it
+  cancels the start.
 
 ### Testing a Bid Poker game
 
-- The table has 8 seats, `#seat-0` to `#seat-7` of `app-bid-table`: each participant takes one with `Sit here`, then a
-  seated player clicks `Start the game` once 4 players are seated. The pages draw the deck by themselves, then the
+- The table has 8 seats, `#seat-0` to `#seat-7` of `app-bid-table`: each participant takes one with `Sit here`, 4
+  players at least, without any setting. Once every one is ready, the pages draw the deck by themselves, then the
   catalogue of the lots shows (`#catalogue app-bid-lot`, 9 or 10 lots of 5 or 6 cards: read their sizes). See
   `documentation/bid-poker-session.md`.
 - A player bids in the number field `Your bid` (role `spinbutton`), or raises it with `+1`, `+5`, `+10` and `All`, then
@@ -296,28 +316,27 @@ run by the CI.
   1.3 seconds: 2.7 seconds for 4 bids, 1 for a lot unsold. The next lot, the discards or the end of the game shows after
   it: wait on the status. A page asking for no motion skips the opening only: `still()` of `e2e/bid-poker.e2e.ts`
   emulates it for the scenarios playing the whole catalogue.
-- The `status` role (`<output>`) tells what the table waits for (`Lot A on auction: waiting for alice, bob.`), `#session`
-  the session, `#bank` the coins of the bank, `#auction h2` the lot auctioned, `#last-lot` the lot closed last (`Lot A:
-  alice wins for 12 coins`), `#result` the end for the local player and `#standings` the standings once the game is
-  over, then `Play again` starts a new one. The catalogue shows the session in progress only: read a lot sold in the
-  history of the room (`Lot A: bob wins for 12 coins (bids: …)`, the latest first).
+- The `status` role (`<output>`) tells what the table waits for (`Lot A on auction: waiting for alice, bob.`),
+  `#session` the session, `#bank` the coins of the bank, `#auction h2` the lot auctioned, `#last-lot` the lot closed
+  last (`Lot A: alice wins for 12 coins`), `#result` the end for the local player and `#standings` the standings once
+  the game is over. The catalogue shows the session in progress only: read a lot sold in the history of the room (`Lot
+  A: bob wins for 12 coins (bids: …)`, the latest first).
 - The seats left free show before the game and once it is over only.
 - A phase waits 90 seconds for the first lot, 30 for the others, 45 for the discards: every phase closes as soon as every
   player acted, a full game takes about 20 seconds without motion when every player acts.
 
 ### Testing a Minority Game
 
-- The table has 8 seats, `#seat-0` to `#seat-7` of `app-minority-table`: each participant takes one with `Sit here`, then a
-  seated player picks the variant (`Elimination`, `Score`) and the time to vote (`30 s` to `5 min`), radio buttons of
-  `#setup`, and clicks `Start the game` once 3 players are seated. The pages draw the seed by themselves, then the asker
-  drawn (`bob asks a question…` in the `status` role) types in the textbox `Your question`, then `Ask`. See
-  `documentation/minority-game-session.md`.
+- The table has 8 seats, `#seat-0` to `#seat-7` of `app-minority-table`: each participant takes one with `Sit here`, 3
+  players at least. The settings: the variant (`Elimination`, `Score`) and the time to vote (`30 s` to `5 min`). Once
+  every player is ready, the pages draw the seed by themselves, then the asker drawn (`bob asks a question…` in the
+  `status` role) types in the textbox `Your question`, then `Ask`. See `documentation/minority-game-session.md`.
 - A player still in picks a ballot, `Yes` or `No` (`aria-pressed`, changed at will), then seals it with `Vote`; its seat
   shows `Sealed` to every page, its page `Your vote, yes, is sealed` (`#actions`), `#urn-count` the votes sealed (`Sealed
   votes: 1/4`). An eliminated player reads `You are eliminated: follow the rest of the game and the chat.` there.
-- `#round`, `#variant` and `#stakes` tell what the game is at, `#question-text` the question, `#last-vote` the count of the
-  question before (`Question 1: 3 yes, 1 no. Eliminated: alice, bob, carol`), `#winners` and `#standings` the end, then
-  `Play again` starts a new one. The asker is drawn: read it from the status of a spectator.
+- `#round`, `#variant` and `#stakes` tell what the game is at, `#question-text` the question, `#last-vote` the count of
+  the question before (`Question 1: 3 yes, 1 no. Eliminated: alice, bob, carol`), `#winners` and `#standings` the end.
+  The asker is drawn: read it from the status of a spectator.
 - The votes revealed hold the table, on every page (`The votes are revealed…`): the urn opens for 0.6 second, a ballot
   joins its camp every 0.3 second (`#camp-yes`, `#camp-no`), then the verdict (`Majority`, `Minority`, `#last-vote`, the
   seats, the history) is read for 1.5 seconds. The next question, or the end of the game, shows after it: wait on the
@@ -330,10 +349,10 @@ run by the CI.
 ### Testing a Contraband game
 
 - The table has 8 seats of `app-contraband-table`, `#seat-0` to `#seat-3` of the Northern country (`#team-north`),
-  `#seat-4` to `#seat-7` of the Southern one (`#team-south`): each participant takes one with `Sit here`, then a seated
-  player picks the variant (`Classic`, `Gold Rush`), the customs (`1 min` to `5 min`) and the games (`10 games` to
-  `30 games`), radio buttons of `#setup`, and clicks `Start the game` once both countries hold as many players, from 1
-  against 1. The pages draw the pairs by themselves. See `documentation/contraband-session.md`.
+  `#seat-4` to `#seat-7` of the Southern one (`#team-south`): each participant takes one with `Sit here`, as many
+  players in both countries, from 1 against 1. The settings: the variant (`Classic`, `Gold Rush`), the customs (`1 min`
+  to `5 min`) and the games (`10 games` to `30 games`). Once every player is ready, the pages draw the pairs by
+  themselves. See `documentation/contraband-session.md`.
 - The pair of each game is drawn: read it from `#smuggler` and `#inspector` (`Smuggler: alice`) of a spectator once
   `#crossing` shows the game (`Game 1 of 10`) and its status ends with `packs a trunk…`. The North smuggles the first
   game, then the countries by turns.
@@ -351,7 +370,7 @@ run by the CI.
   game over last (`Game 1: bob doubts 30 million, alice smuggles 40 million and receives 15 million`), kept while the next
   one is played, as the history of the room, the seats the ATM and the account of each player (`ATM: 260
   million`, `Account: 155 million`, `Late` for a player who missed its time), `#winners` and `#standings` the
-  end (`The Northern country wins by 150 million`), then `Play again` starts a new match.
+  end (`The Northern country wins by 150 million`).
 - The private conversations: `Northern country` and `Southern country` for a country of 2 players or more, `Customs of
   game 1: alice and bob` for the smuggler and the inspector of a game, closed once called.
 - The seats left free show before the match and once it is over only.
@@ -360,20 +379,20 @@ run by the CI.
 
 ### Testing a Garden of Eden game
 
-- The table has 8 seats, `#seat-0` to `#seat-7` of `app-eden-table`: each participant takes one with `Sit here`, then a
-  seated player picks the time to vote (`30 s` to `5 min`) and the starting money (`0 million`, `500 million`,
-  `1,000 million`), radio buttons of `#setup`, and clicks `Start the game` once 3 players are seated. The pages draw the
-  seed by themselves, then the first vote opens. See `documentation/garden-of-eden-session.md`.
+- The table has 8 seats, `#seat-0` to `#seat-7` of `app-eden-table`: each participant takes one with `Sit here`, 3
+  players at least. The settings: the time to vote (`30 s` to `5 min`) and the starting money (`0 million`,
+  `500 million`, `1,000 million`). Once every player is ready, the pages draw the seed by themselves, then the first
+  vote opens. See `documentation/garden-of-eden-session.md`.
 - A player still in paradise picks `Gold apple`, `Silver apple` or `Red apple` (`aria-pressed`, changed at will), then seals
   it with `Seal`; its seat shows `Sealed` to every page, its page `Your apple, red, is sealed` (`#actions`), `#tree-count`
   the apples sealed (`Sealed apples: 3/4`). A player out of paradise reads `You lost paradise: follow the rest of
   the game and the chat.` there.
-- `#round` (`Round 3 of 13 · 4 players in`) and `#terms` (`Votes of 1 min · starting money 0 million`) tell what the game
-  is at, `#last-round` the count of the round before (`Round 1: 3 gold, 0 silver, 1 red. alice alone picked red and loses
-  1,000 million, the other apples win 100 million`), kept during the next vote, as the baskets (`#basket-gold`,
+- `#round` (`Round 3 of 13 · 4 players in`) and `#terms` (`Votes of 1 min · starting money 0 million`) tell what the
+  game is at, `#last-round` the count of the round before (`Round 1: 3 gold, 0 silver, 1 red. alice alone picked red and
+  loses 1,000 million, the other apples win 100 million`), kept during the next vote, as the baskets (`#basket-gold`,
   `#basket-silver`, `#basket-red`, the players of their apples and their gain), `#rounds` the apples of every round. The
-  seats show the balance (`Balance: −900 million`), the last gain, `Out` and `Late`; `#winners` and `#standings` the end,
-  then `Play again` starts a new one. The table of gains is folded in `#gains`.
+  seats show the balance (`Balance: −900 million`), the last gain, `Out` and `Late`; `#winners` and `#standings` the
+  end. The table of gains is folded in `#gains`.
 - The apples counted hold the table, on every page (`The apples are revealed…`): the tree shivers for 0.6 second, the
   apples fall in their baskets every 0.3 second, the gold ones together, the silver ones, then the red ones one by one,
   then the verdict (`#last-round`, the gains, the seats, the history, `Out`) is read for 1.5 seconds: 3.3 seconds for 4 red
@@ -386,10 +405,10 @@ run by the CI.
 
 ### Testing a Fixed Roulette game
 
-- The table has 2 seats, `#seat-top` and `#seat-bottom` of `app-fixed-table`: each participant takes one with `Sit here`,
-  on the free seat at the bottom of the table only, as at poker, then a seated player picks the time of the bets (`30 s`
-  to `5 min`), radio buttons of `#setup`, and clicks `Start the match` once both seats are taken. The pages draw the first
-  croupier by themselves, then the players swap their roles each game. See `documentation/fixed-roulette-session.md`.
+- The table has 2 seats, `#seat-top` and `#seat-bottom` of `app-fixed-table`: each participant takes one with
+  `Sit here`, on the free seat at the bottom of the table only, as at poker. The setting: the time to bet (`30 s` to
+  `5 min`). Once both players are ready, the pages draw the first croupier by themselves, then the players swap their
+  roles each game. See `documentation/fixed-roulette-session.md`.
 - The croupier is drawn: read it from the status of a spectator (`alice places the ball and bets…`) once `#game` shows the
   game (`Game 1 of 10`); the seats show `Croupier` and `Punter`.
 - The wheel (`app-fixed-wheel`) is a round board of 4 pockets in reading order, `#pocket-1` to `#pocket-4`, which hold
@@ -412,7 +431,7 @@ run by the CI.
   took (`Bank: 130 chips`), `#last-game` the game over last (`Game 1: ball in pocket 2, both players on it. alice
   (croupier) −26 chips, bob (punter) +26 chips`), as the history of the room, kept while the next game is played, the
   seats the chips of each player (`500 chips`), `#result` the end (`alice wins, 550 chips to 450 chips`, `A draw, 0 chips
-  each`), then `Play again` starts a new match.
+  each`).
 - The conversation of the players (`alice and bob`) is a watched one: `sendOpenly(title, text)` of
   `e2e/room-participant.ts` sends in it (`Send openly`), `transmitOpenlyAroundComposer(title, text)` around the composer,
   as a script in the page would; a spectator reads it without composer (`#private-read-only`).

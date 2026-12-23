@@ -224,6 +224,8 @@ Claude writes the translations of every new or changed key, into every language:
 | participant | participant | participante | participante | participante | Teilnehmer | участник | katılımcı | peserta | uczestnik | partecipante |
 | spectator | spectateur | espectador | espectador | espetador | Zuschauer | зритель | izleyici | penonton | widz | spettatore |
 | seat | place | puesto | lugar | lugar | Platz | место | yer | kursi | miejsce | posto |
+| ready (before a match) | prêt | listo | pronto | pronto | bereit | готов | hazır | siap | gotowy | pronto |
+| settings (of a match) | réglages | ajustes | configurações | definições | Einstellungen | настройки | ayarlar | pengaturan | ustawienia | impostazioni |
 | password | mot de passe | contraseña | senha | palavra-passe | Passwort | пароль | şifre | kata sandi | hasło | password |
 | chat | tchat | chat | bate-papo | chat | Chat | чат | sohbet | obrolan | czat | chat |
 | private conversation | conversation privée | conversación privada | conversa privada | conversa privada | private Unterhaltung | приватная переписка | özel konuşma | percakapan privat | rozmowa prywatna | conversazione privata |

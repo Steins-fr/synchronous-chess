@@ -16,6 +16,7 @@ The code lives in `application/frontend/game-app/src/app/modules/russian-roulett
 - [The cylinder](#the-cylinder)
 - [Life cycle](#life-cycle)
 - [Seats](#seats)
+- [The start of a game](#the-start-of-a-game)
 - [A game](#a-game)
 - [End of the game](#end-of-the-game)
 - [A new game](#a-new-game)
@@ -41,6 +42,8 @@ The code lives in `application/frontend/game-app/src/app/modules/russian-roulett
 | `PlayedGame` | `classes/game-sessions/played-game.ts` | A game of the room: its rules, its cylinder, its check and its result, final once checked |
 | `RussianRouletteSession` | `classes/game-sessions/russian-roulette-session.ts` | The games of the room: seats, moves, timeouts, a new game once one is over |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The seats of a table, two here, shared with the Seventeen Poker: the requests of the participants, the salts, a seat freed, what the local participant may do |
+| `MatchStart` | `modules/game-table/classes/match-start.ts` | The players ready before a game, shared by the games: the last one starts it |
+| `MatchSetupComponent` | `modules/game-table/components/match-setup` | The band of the table before a game: the button `Ready` and the count of the players ready |
 | `RouletteTableComponent` | `components/roulette-table` | Shows the session, turns the clicks into seat requests and moves, and runs the clock of each move |
 | `RouletteCylinderComponent` | `components/roulette-cylinder` | The 24 chambers around the cylinder: buttons while the player places its bullets, then the chambers fired |
 | `RouletteSeatComponent` | `components/roulette-seat` | A seat: its player, its chips and its deaths, a ring and the clock of the move while the game waits for its player, the stamp of a pass, the shot of its player |
@@ -79,7 +82,7 @@ player knowing it would know when its own bullets come. It is encrypted with the
 squares of the safe prime of the mental poker (g = 4), a count m hidden as g^m: the product of two cipher texts hides the
 sum of their counts, and a cipher text re-randomized can not be told from a new one.
 
-1. **Keys** (`RR_key`): once both seats are taken, each player picks its chambers and clicks `Load`: its page draws a
+1. **Keys** (`RR_key`): once both players are ready, each one picks its chambers and clicks `Load`: its page draws a
    share x of the key and gives h = g^x, with a Schnorr proof it knows x. Without the proof, the second player could give
    a key made from the first one, and decrypt the cylinder alone. It gives too the SHA-256 of its random part of the
    draw of the first shooter. The key of the cylinder is h₁ × h₂.
@@ -147,9 +150,8 @@ The seats are a `TableSeats`, shared with the [Seventeen Poker](seventeen-poker-
 applies its messages in the order of the chain, and tells when the seats are open.
 
 Each participant takes a seat with `Sit here` (`RR_seat`): the first request for a free seat gets it, a participant has
-a single seat, and `Leave the seat` frees it. Once both seats are taken, the session prepares the cylinder of their
-players, a new one when a seat changes; the first key given makes the seats final, until the game is settled: over, and
-its keys disclosed, or withheld by a player out of time. The other participants are spectators.
+a single seat, and `Leave the seat` frees it. The seats are final once both players are ready, until the game is
+settled: over, and its keys disclosed, or withheld by a player out of time. The other participants are spectators.
 
 A player draws a random **salt** for each seat it takes, in the id of the cylinder: a request without a salt of 32
 hexadecimal digits is ignored.
@@ -158,15 +160,31 @@ A player losing on time loses its seat too. While the seats are open, a seated p
 away from the room, with `Free the seat` (`RR_unseat`): no page can tell when the other one was away, so the chain
 applies the request whatever the presence of the player. The host frees the seat of a player away too, on either seat,
 even as a spectator: its request holds when the host ordered the block of its message, as the sequencer of the chain, a
-page replaying the chain applying it alike. Another spectator frees no seat.
+page replaying the chain applying it alike. Another spectator frees no seat. The seat of a player away may still be
+freed once the game started, while no key is in the chain (see [The start of a game](#the-start-of-a-game)).
 
 The table shows the local player at its bottom. A spectator sees it from the free seat it may take, the only one
 showing `Sit here`: it clicks where it then sits. Once both seats are taken, it sees the first seat at the bottom.
 
+## The start of a game
+
+The start is a `MatchStart`, shared by the games (see
+[The start of a match](blockchain-and-anti-cheat.md#the-start-of-a-match)); the roulette has no setting. Once seated,
+each player clicks `Ready` (`RR_ready`), a second click withdrawing it, and its seat shows the badge `Ready`. The
+session starts the game as it applies the last ready of the chain, both seats taken: it closes the seats and creates the
+cylinder of their players. No message asks for it, so no page can start a game by itself. A player leaving its seat, or
+whose seat is freed, withdraws the ready of the other one. While a seated player is away, the other one can not tell
+itself ready, only withdraw.
+
+While no key is in the chain, the start may still be cancelled: the other player, or the host, frees the seat of a
+player away (`releasable` of the seats), which drops the cylinder and opens the seats again. Both players could else
+leave the table right after the start, no one claiming their time. From the first key, the clock ends the game of a
+player away.
+
 ## A game
 
-1. Each player picks the chambers of its bullets and clicks `Load`: its page gives its key. Once both keys are in, the
-   pages load the bullets, then spin the cylinder, by themselves.
+1. Both players ready, each one picks the chambers of its bullets and clicks `Load`: its page gives its key. Once both
+   keys are in, the pages load the bullets, then spin the cylinder, by themselves.
 2. The player drawn plays first. Each move (`RR_pass`, `RR_shoot`) names the index of the game and its **step**: the
    moves and the steps of the cylinder applied in the game. A move of another step or of another game is ignored, a
    move against the rules or out of the turn of its player is ignored and reported (`illegalMove`). The table sends a
@@ -190,26 +208,30 @@ coming once the game is lost on time fires nothing.
 ## A new game
 
 Once the game is settled (`settled`: over or stopped, and waiting for no key), a seated player clicks `Play again`
-(`RR_rematch`), both seats taken: the request names the index of the new game in the room, the first one counts. Until
-then, the seats stay closed and no new game starts: a key of the former game would be left without a clock to claim it,
-its result provisional for good. The new game starts over: a new `RouletteGame`, a new cylinder of a new id, the step at
-0. The former game joins `pastGames`, one line each in `Games played` in the history of the room, its check going on.
+(`RR_rematch`), both seats taken: the request names the index of the new game in the room, the first one counts, and
+clears the table. The new game starts once both players are ready again. Until the former one is settled, the seats stay
+closed and no new game starts: a key of the former game would be left without a clock to claim it, its result
+provisional for good. The new game starts over: a new `RouletteGame`, a new cylinder of a new id, the step at 0. The
+former game joins `pastGames`, one line each in `Games played` in the history of the room, its check going on.
 
 ## The clock of a move
 
-The table runs the clock of each move the game waits for (`awaited`): the second `Load` once the first key is in, a
-pass or a shot, and the steps the page of a player makes by itself, a load, a spin, a share or a disclosure. The clock
-starts again at each step of the game, or when another player is awaited. The first tick seeing a seated player away
-adds 30 seconds to the move, once. The clock reads the time of the page (`performance.now()`): `turnClock` of
-`helpers/turn-clock.helper.ts`, the clock of the poker too.
+The table runs the clock of each move the game waits for (`awaited`): the `Load` of both players from the start of the
+game, then the one of the last player, started again once the first key is in, a pass or a shot, and the steps the
+page of a player makes by itself, a load, a spin, a share or a disclosure. The clock starts again at each step of the
+game, or when another player is awaited. The first tick seeing a seated player away adds 30 seconds to the move, once.
+The clock reads the time of the page (`performance.now()`): `turnClock` of `helpers/turn-clock.helper.ts`, the clock of
+the poker too.
 
 When the clock runs out, the page of the local player plays its move: it passes, or shoots when it can not pay, and
-loads its bullets in the chambers picked, completed at random. A shot still firing on the table ends first: a hidden page
-plays no animation, and would wait to be shown. Else the page of the other player sends `RR_timeout`,
-naming the step: for a move of the player (`own`), while it is away; for a step of its page, whether it is connected or
-not, a page withholding a share once it saw the count, or its key once the game is over. The late player loses the game
-and its seat. A player of the game claims even once it lost its seat: the key of the winner may still be awaited. A timeout of another step is void, a move made meanwhile, as one of a player the game waits for too: both
-shares missing, a player claiming the time of the other one would claim against its own late share.
+loads its bullets in the chambers picked, completed at random. A shot still firing on the table ends first: a hidden
+page plays no animation, and would wait to be shown. Else the page of the other player sends `RR_timeout`, naming the
+step: for a move of the player (`own`), while it is away; for a step of its page, whether it is connected or not, a page
+withholding a share once it saw the count, or its key once the game is over. The late player loses the game and its
+seat. A player of the game claims even once it lost its seat: the key of the winner may still be awaited. A timeout of
+another step is void, a move made meanwhile, as one of a player the game waits for too: both shares missing, a player
+claiming the time of the other one would claim against its own late share. Neither player having loaded its bullets, the
+page of the connected one loads them first, then claims once the time of the other one, away, is over.
 
 ## Reloading the page
 
@@ -232,8 +254,9 @@ All the messages go through the `roulette` chain (`rouletteBlockChains`).
 
 | Type | Payload | Sent by | When |
 |---|---|---|---|
-| `RR_seat` | `{ seat, salt }`: 0, 1, or null to leave; the salt of the player, 16 random bytes in hexadecimal | a participant | before the first key of a game, or once it is settled |
-| `RR_key` | `{ game, key, proof, commitment }`: the id of the cylinder, h, its Schnorr proof, the commitment to the draw | a player | `Load`, both seats taken |
+| `RR_seat` | `{ seat, salt }`: 0, 1, or null to leave; the salt of the player, 16 random bytes in hexadecimal | a participant | before both players are ready, or once the game is settled |
+| `RR_ready` | `{ ready, revision }`: ready or not, and the count of the changes of the seats its page saw, a ready of another one being void | a player | before a game, seated |
+| `RR_key` | `{ game, key, proof, commitment }`: the id of the cylinder, h, its Schnorr proof, the commitment to the draw | a player | `Load`, both players ready |
 | `RR_load` | `{ game, chambers, proofs, bullets, nonce }`: a cipher text per chamber, its proof of a bit, the proof of 3 bullets, the random part of the draw | each player, by its page | both keys in |
 | `RR_spin` | `{ game, chambers }`: the cylinder turned and re-randomized | each player in turn, by its page | both loads in, then the spin of the first seat |
 | `RR_pass`, `RR_shoot` | `{ game, step }`: the index of the game, its steps before the move | the player to act | its turn |
@@ -241,7 +264,7 @@ All the messages go through the `roulette` chain (`rouletteBlockChains`).
 | `RR_disclose` | `{ game, secret }`: x | each player, by its page | the game over, or stopped |
 | `RR_timeout` | `{ game, step }` | a player | the time of a move of the other one over |
 | `RR_rematch` | `{ game }`: the index of the new game in the room | a player | once the game is settled, both seats taken |
-| `RR_unseat` | `{ seat, name }`: the seat freed, and its player | a player, or the host | while the seats are open, the player of the seat away |
+| `RR_unseat` | `{ seat, name }`: the seat freed, and its player | a player, or the host | while the seats are open, or no key of the game is in the chain, the player of the seat away |
 
 ## Interface
 
@@ -259,6 +282,9 @@ All the messages go through the `roulette` chain (`rouletteBlockChains`).
   cylinder is spun; on a phone, the revolver lies below it then. The table observes its size (`ResizeObserver`): the revolver finds its place again once the window
   is resized, or a move told.
 - A status line (`<output>`, of the role `status`): what the table waits for.
+- Before a game, in the row of the moves (`#setup`): `Ready` for a seated player (`#ready`), pressed once ready, and the
+  count of the players ready (`#ready-count`, `Ready: 1/2`), and the badge `Ready` on the seat of each one. The status
+  tells to click `Ready`, then who is not ready yet.
 - The moves of the player: `Load (n/3)`, `Shoot`, `Pass (price)`, disabled when the player can not pay.
 - The result, provisional until the cylinder is checked, then the check; `Play again` for its players, `Free the
   seat` on the seat of a player away, for the other player and for the host.
@@ -336,8 +362,10 @@ faded out once it stops. Only the page picking its chambers hears a bullet put i
   `RR_timeout` early ends the game of the other player, as in the poker.
 - A sequencer that is also a player can delay a share of the other one, then claim its time: the anti-cheat reports a
   sequencer withholding an entry (`censoredEntry`) after 10 seconds, before the move is over.
-- Both players gone before one of them disclosed its key: no one claims its time, the seats stay closed and no new game
-  starts in the room.
+- Both players gone once a key is in the chain, before one of them disclosed its own: no one claims its time, the seats
+  stay closed and no new game starts in the room.
+- A connected player who never clicks `Ready` blocks its table, no page freeing its seat: the host may remove it from
+  the room, then its seat may be freed. When it is the host itself, the others open another room.
 - A frozen page (a phone putting it in the background) makes none of its steps until shown again: its player may lose
   on time.
 - A reloaded page starts the clock of the move in progress again, at 45 seconds.
@@ -355,12 +383,14 @@ faded out once it stops. Only the page picking its chambers hears a bullet put i
 - The cylinder: `cylinder.spec.ts`, with a `RoomHub` and 12 chambers: a game, a chamber of 2 bullets, the reloads with
   and without storage, and each cheat (a key without proof, a load of 4 bullets or copied, a wrong random part, a spin
   broken or reversed, a wrong share, a wrong disclosure).
-- The session: `russian-roulette-session.spec.ts`: seats, a full game, the passes, the steps and the timeouts, a key
-  withheld, the cheats, a new game, a seat freed, a reloaded page.
+- The players ready: `match-start.spec.ts` of `modules/game-table`, shared by the games.
+- The session: `russian-roulette-session.spec.ts`: seats, the start and its cancelling, a full game, the passes, the
+  steps and the timeouts, a key withheld, the cheats, a new game, a seat freed, a reloaded page.
 - The table: `roulette-table.component.spec.ts`, the session options given through `ROULETTE_SESSION_OPTIONS`, the
   clock on fake timers (`setInterval` and `performance` only), the draw fixed where the first player matters (the cylinder
   too, to reveal chambers of known bullets), the revolver firing at once (`REVOLVER_HOLD` of 0) and the animations ended
   by the spec, as the browser runs them. The revolver: `roulette-revolver.component.spec.ts`, its hold on fake timers.
 - End to end: `e2e/russian-roulette.e2e.ts`, a game to its end watched by a spectator (`SLOW`, a shot lasting about 5
-  seconds), 5 passes in a row revealing a chamber, a player reloading the page (`SLOW`), a move played once its time is
-  over (`SLOW`), and the game of a player away ended (`SLOW`).
+  seconds), 5 passes in a row revealing a chamber, a player reloading the page (`SLOW`), the seat of a player away freed
+  before anyone loaded the cylinder, a move played once its time is over (`SLOW`), and the game of a player away ended
+  (`SLOW`).
