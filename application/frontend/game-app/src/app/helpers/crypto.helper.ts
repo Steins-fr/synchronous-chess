@@ -19,6 +19,11 @@ export class CryptoHelper {
         return Array.from(bytes, (byte: number) => byte.toString(16).padStart(2, '0')).join('');
     }
 
+    /** The bytes of an hexadecimal string, two digits each */
+    public static fromHex(hex: string): Uint8Array<ArrayBuffer> {
+        return Uint8Array.from({ length: hex.length / 2 }, (_, index: number) => Number.parseInt(hex.slice(2 * index, 2 * index + 2), 16));
+    }
+
     /** Bytes in base64 */
     public static toBase64(bytes: Uint8Array): string {
         return btoa(Array.from(bytes, (byte: number) => String.fromCodePoint(byte)).join(''));

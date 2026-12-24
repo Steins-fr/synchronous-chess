@@ -29,6 +29,11 @@ describe('CryptoHelper', () => {
         expect(() => CryptoHelper.randomBigInt(0n)).toThrow('No integer from 0 to 0 excluded');
     });
 
+    test('fromHex should give the bytes of an hexadecimal string', () => {
+        expect(CryptoHelper.fromHex('00ff1a')).toEqual(Uint8Array.of(0, 255, 26));
+        expect(CryptoHelper.fromHex('')).toEqual(new Uint8Array());
+    });
+
     test('randomHex should give random bytes as hexadecimal', () => {
         // Given
         vi.spyOn(crypto, 'getRandomValues').mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
