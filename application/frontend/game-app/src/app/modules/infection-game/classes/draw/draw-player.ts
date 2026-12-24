@@ -17,6 +17,14 @@ export type DrawMove = {
     [Type in keyof InfectionDrawPayloads]: { readonly type: Type; readonly payload: Omit<InfectionDrawPayloads[Type], 'game' | 'attempt'> };
 }[keyof InfectionDrawPayloads];
 
+/** What the local player seals its messages to another one with, and opens the ones of the other one */
+export interface SealingKeys {
+    /** The secret of its own envelopes */
+    readonly journal: string;
+    /** The key both players share */
+    readonly pairKey: bigint;
+}
+
 /**
  * The part of the local player in the draw: it makes its messages from its secrets, kept in the tab. Its page reloaded
  * makes the same ones again, the first in the chain counting
@@ -75,6 +83,12 @@ export class DrawPlayer {
             await this.complaint(secrets);
         }
         return this._keyShare;
+    }
+
+    /** The keys of the envelopes between the local player and another one: undefined when its secrets are lost */
+    public async sealingKeys(other: number): Promise<SealingKeys | undefined> {
+        const secrets: InfectionSecrets | undefined = await this.secrets();
+        return secrets && { journal: await secrets.journal(), pairKey: await this.pairKey(secrets, other) };
     }
 
     /** The match is over, or its draw started again: its secrets serve no more */

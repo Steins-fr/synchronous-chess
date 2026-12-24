@@ -1,5 +1,5 @@
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
-import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
+import { ElGamalCipherText, ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { Room } from '@app/services/room-manager/classes/room/room';
@@ -8,13 +8,14 @@ import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
 import { InfectionDraw } from '../draw/infection-draw';
-import { InfectionPhase } from '../rules/infection-game-state';
+import { InfectionEvent, InfectionEventKind, InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
 import { INFECTION_RULES, InfectionSetup, VictoryRule } from '../rules/infection-rules';
 import { IGGameSessionType, infectionBlockChains, InfectionPayloads } from './infection-messages';
 import { InfectionSession } from './infection-session';
-import { MatchDraw } from './played-infection-game';
+import { MatchDraw, MatchMoves } from './played-infection-game';
 
 const PLAYERS: ReadonlyArray<string> = ['alice', 'bob', 'carol', 'dave', 'erin'];
 const SETUP: InfectionSetup = { length: 300, victory: VictoryRule.RANKING, threshold: 3 };
@@ -293,6 +294,194 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
 
             await eventually(() => expect(of('bob').secretsLost()).toBe(true));
             expect(messagesOf(DEAL, 'bob')).toEqual([]);
+        });
+    });
+
+    describe('the hall', () => {
+        const [ALICE, BOB, CAROL] = [0, 1, 2];
+        const { ASK, ACCEPT, CONCLUDE, CONFIRM, HEAL, FINISH } = IGGameSessionType;
+
+        const gameOf = (name: string): InfectionGameState => of(name).game() as InfectionGameState;
+        const contacts = (session: InfectionSession): number =>
+            (session.game() as InfectionGameState).events().filter(({ kind }: InfectionEvent) => kind === InfectionEventKind.CONTACT).length;
+
+        async function meeting(tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
+            await seated(tampers);
+            await configureMatch(sessions.values(), SETUP);
+            await ready();
+            await drawn();
+        }
+
+        /** A player asks another one, every page showing it */
+        async function asked(from: number, to: number): Promise<number> {
+            void of(PLAYERS[from]).askContact(to);
+            await settled((session: InfectionSession) => (session.game() as InfectionGameState).hall.requests().some((request) => request.from === from && request.to === to));
+            return gameOf('zoe').hall.requests().find((request) => request.from === from)?.id as number;
+        }
+
+        async function met(from: number, to: number): Promise<void> {
+            const before: number = contacts(of('zoe'));
+            await of(PLAYERS[to]).acceptContact(await asked(from, to));
+            await settled((session: InfectionSession) => contacts(session) === before + 1);
+        }
+
+        /** The veiled states, alike on every page */
+        function states(): ReadonlyArray<ElGamalCipherText> {
+            const every: ReadonlyArray<string> = [...sessions.values()].map((session: InfectionSession) =>
+                JSON.stringify(PLAYERS.map((_, player: number) => ExponentialElGamal.toHex((session.played().moves as MatchMoves).moves.ledger.stateOf(player)))));
+            expect(new Set(every).size).toBe(1);
+            return PLAYERS.map((_, player: number) => (of('zoe').played().moves as MatchMoves).moves.ledger.stateOf(player));
+        }
+
+        test('should make a contact asked then accepted, both pages changing the states by themselves', async () => {
+            await meeting();
+            const before: ReadonlyArray<ElGamalCipherText> = states();
+            await met(ALICE, BOB);
+
+            const after: ReadonlyArray<ElGamalCipherText> = states();
+            expect(after.map((state, player: number) => state.c1 === before[player].c1)).toEqual([false, false, true, true, true]);
+            expect([ASK, ACCEPT, CONCLUDE, CONFIRM].map((type) => messagesOf(type).map(({ from }: AppMessage) => from))).toEqual([['alice'], ['bob'], ['alice'], ['bob']]);
+            expect([of('alice').sending(), of('bob').sending(), of('zoe').canMove(), of('carol').canMove()]).toEqual([false, false, false, true]);
+            expect(hub.reports).toEqual([]);
+            expect(of('zoe').played().moves?.player).toBeNull();
+        });
+
+        test('should go on after a reload, in the middle of a contact or after some', async () => {
+            await meeting();
+            await met(ALICE, BOB);
+            await met(CAROL, BOB);
+            reload('bob');
+            await settled((session: InfectionSession) => contacts(session) === 2);
+            of('alice').heal();
+            await met(BOB, ALICE);
+
+            // Alice's page closes before it concludes
+            const id: number = await asked(ALICE, CAROL);
+            of('alice').destroy();
+            hub.close(rooms.get('alice') as Room<InfectionPayloads>);
+            await of('carol').acceptContact(id);
+            await eventually(() => expect(messagesOf(ACCEPT, 'carol')).toHaveLength(1));
+            reload('alice');
+            await settled((session: InfectionSession) => contacts(session) === 4);
+            states();
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should accept the contact another player asked for already, asking it', async () => {
+            await meeting();
+            await asked(ALICE, BOB);
+            await of('bob').askContact(ALICE);
+            await settled((session: InfectionSession) => contacts(session) === 1);
+        });
+
+        test('should not accept a contact while it makes another one, its device about to change', async () => {
+            await meeting();
+            const [first, second]: [number, number] = [await asked(BOB, CAROL), await asked(ALICE, BOB)];
+            await of('carol').acceptContact(first);
+            hub.hold('carol');
+            await eventually(() => expect(hub.held.map(({ type }: AppMessage) => type)).toEqual([CONFIRM]));
+
+            // When the contact is about to be made
+            await of('bob').acceptContact(second);
+            expect(messagesOf(ACCEPT, 'bob')).toEqual([]);
+
+            // Then once it is
+            hub.release();
+            await settled((session: InfectionSession) => contacts(session) === 1);
+            await of('bob').acceptContact(second);
+            await settled((session: InfectionSession) => contacts(session) === 2);
+        });
+
+        test('should refuse a contact, or withdraw it', async () => {
+            await meeting();
+            of('bob').refuseContact(await asked(ALICE, BOB));
+            await settled((session: InfectionSession) => session.game()?.hall.requests().length === 0);
+            await asked(ALICE, CAROL);
+            of('alice').withdrawContact();
+            await settled((session: InfectionSession) => session.game()?.hall.requests().length === 0);
+        });
+
+        test('should heal, then end the match once every player agrees, but the ones away', async () => {
+            await meeting();
+            of('alice').heal();
+            await settled((session: InfectionSession) => session.game()?.healings()[ALICE] === 1);
+            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            of('bob').destroy();
+            sessions.delete('bob');
+            ['alice', 'carol', 'dave', 'erin'].forEach((name: string) => of(name).agreeToEnd(true));
+
+            await settled((session: InfectionSession) => session.game()?.phase() === InfectionPhase.DISCLOSING);
+            expect(messagesOf(FINISH)[0].payload).toMatchObject({ agreed: true, away: [BOB] });
+            // Nobody moves anymore
+            const { length } = hub.delivered;
+            of('alice').heal();
+            of('alice').agreeToEnd(false);
+            of('alice').refuseContact(0);
+            of('alice').withdrawContact();
+            void of('alice').askContact(CAROL);
+            await of('alice').acceptContact(0);
+            expect(hub.delivered).toHaveLength(length);
+        });
+
+        test('should leave a contact its other page does not conclude, neither state changed', async () => {
+            await meeting({ alice: (message: AppMessage) => message.type === CONCLUDE ? { ...message, type: 'IG_lost' } : message });
+            const before: ReadonlyArray<ElGamalCipherText> = states();
+            await of('bob').acceptContact(await asked(ALICE, BOB));
+            await settled((session: InfectionSession) => session.game()?.hall.inProgress().length === 1);
+
+            // The page of Alice does not make it again as the chain goes on
+            of('dave').heal();
+            await settled((session: InfectionSession) => session.game()?.healings()[3] === 1);
+            hub.time += 10_000;
+            of('carol').heal();
+            await settled((session: InfectionSession) => session.game()?.hall.inProgress().length === 0);
+            expect(states()).toEqual(before);
+            expect(contacts(of('zoe'))).toBe(0);
+        });
+
+        test.each<[string, Record<string, Tamper>]>([
+            ['a wrong opening accepting', { bob: tampering(ACCEPT, (payload: { seal: SealedEnvelope }) => ({ ...payload, seal: { ...payload.seal, tag: 'a'.repeat(64) } })) }],
+            ['wrong new states', { alice: tampering(CONCLUDE, (payload: { states: unknown[] }) => ({ ...payload, states: [...payload.states].reverse() })) }],
+        ])('should not count a contact with %s', async (_, tampers) => {
+            await meeting(tampers);
+            await of('bob').acceptContact(await asked(ALICE, BOB));
+            await settled((session: InfectionSession) => session.game()?.hall.inProgress().length === 1);
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            expect(messagesOf(CONFIRM)).toEqual([]);
+        });
+
+        test('should not accept a contact with its secrets lost', async () => {
+            await meeting();
+            const id: number = await asked(ALICE, BOB);
+            sessionStorage.clear();
+            reload('bob');
+            await settled((session: InfectionSession) => session.game()?.hall.requests().length === 1);
+            await of('bob').acceptContact(id);
+            expect([of('bob').sending(), of('bob').secretsLost(), of('bob').canMove(), messagesOf(ACCEPT).length]).toEqual([false, true, false, 0]);
+        });
+
+        test('should report a message no page of the app sends, ignoring the ones out of the match', async () => {
+            await meeting();
+            const send = (from: string, type: IGGameSessionType, payload: object, game: number = 0): void => hub.send({ from, type, payload: { game, attempt: 0, ...payload } });
+            const { seal } = { seal: { nonce: 'a'.repeat(24), tag: 'a'.repeat(64), data: '', keys: ['a'.repeat(64)] } };
+            send('zoe', ACCEPT, {});
+            send('bob', ACCEPT, {}, 1);
+            send('bob', CONFIRM, { contact: 0 });
+            send('bob', ACCEPT, { contact: 0, seal });
+            send('alice', CONCLUDE, { contact: 0, seal, states: [['4', '4'], ['4', '4']] });
+            send('bob', ACCEPT, { contact: 0 });
+            send('alice', CONCLUDE, { contact: 0, seal });
+            send('alice', CONCLUDE, { contact: 0, seal, states: [['4', '4']] });
+            send('alice', CONCLUDE, { contact: 0, states: [['4', '4'], ['4', '4']] });
+            send('dave', FINISH, { agreed: 1, away: [] });
+            send('dave', FINISH, { agreed: true, away: 'bob' });
+            send('dave', FINISH, { agreed: true, away: ['bob'] });
+            of('carol').heal();
+            await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+
+            expect(hub.reported().filter((report: string) => report.startsWith('zoe'))).toEqual(
+                ['bob', 'alice', 'alice', 'alice', 'dave', 'dave', 'dave'].map((name: string) => `zoe ${ CheatReason.INVALID_MESSAGE } ${ name }`));
+            expect(messagesOf(HEAL)).toHaveLength(1);
         });
     });
 

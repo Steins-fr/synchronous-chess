@@ -1,5 +1,7 @@
 import { computed, Signal, signal } from '@angular/core';
 import { PlayedMatch } from '@app/modules/game-table/classes/played-match';
+import { InfectionMoves } from '../contacts/infection-moves';
+import { MatchPlayer } from '../contacts/match-player';
 import { DrawStep, InfectionDraw } from '../draw/infection-draw';
 import { DrawPlayer } from '../draw/draw-player';
 import { InfectionGameState } from '../rules/infection-game-state';
@@ -9,6 +11,12 @@ import { InfectionSetup } from '../rules/infection-rules';
 export interface MatchDraw {
     readonly draw: InfectionDraw;
     readonly player: DrawPlayer | null;
+}
+
+/** The moves of a match, with the part of the local player in it: none for a spectator */
+export interface MatchMoves {
+    readonly moves: InfectionMoves;
+    readonly player: MatchPlayer | null;
 }
 
 /** The steps of the draw before the match: the keys, the deals, the verdicts, then a rotation for each player up to the 8 of a table */
@@ -29,6 +37,7 @@ export class PlayedInfectionGame extends PlayedMatch<InfectionGameState, Infecti
         this.drawVersion();
         return this._draw()?.draw.step ?? 0;
     });
+    private _moves: Readonly<MatchMoves> | null = null;
     public override readonly openingSteps: number = OPENING_STEPS;
 
     public constructor(index: number, attempt: number) {
@@ -38,6 +47,17 @@ export class PlayedInfectionGame extends PlayedMatch<InfectionGameState, Infecti
     /** The players of the match are known: they draw the first infected */
     public openDraw(draw: Readonly<MatchDraw>): void {
         this._draw.set(draw);
+    }
+
+    /** The moves of the match, none before the first infected are drawn */
+    public get moves(): Readonly<MatchMoves> | null {
+        return this._moves;
+    }
+
+    /** The first infected are drawn: the players meet */
+    public meet(moves: Readonly<MatchMoves>): void {
+        this._moves = moves;
+        this.start(moves.moves.game);
     }
 
     /** A message of the draw applied */

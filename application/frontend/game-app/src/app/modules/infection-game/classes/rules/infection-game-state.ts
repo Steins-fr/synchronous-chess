@@ -166,6 +166,24 @@ export class InfectionGameState {
         return this.isInHall(from) && this.isInHall(to) ? this.hall.ask(from, to, at) : Applied.IGNORED;
     }
 
+    /** A player withdraws its request */
+    public withdraw(player: number): Applied {
+        this.present(player);
+        return this.hall.withdraw(player);
+    }
+
+    /** The player asked refuses the contact */
+    public refuse(player: number, id: number, at: number): Applied {
+        this.present(player);
+        return this.hall.refuse(player, id, at);
+    }
+
+    /** The player asked accepts the contact: the pages of both players make it */
+    public accept(player: number, id: number, at: number): Applied {
+        this.present(player);
+        return this.hall.accept(player, id, at);
+    }
+
     /** The page of the player asked confirms the contact: it is made */
     public confirmContact(player: number, id: number, at: number): ContactInProgress | undefined {
         const contact: ContactInProgress | undefined = this.hall.confirm(player, id);
