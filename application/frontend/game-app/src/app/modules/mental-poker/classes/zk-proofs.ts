@@ -1,6 +1,6 @@
 import { CryptoHelper } from '@app/helpers/crypto.helper';
 import { ElGamalCipherText, ExponentialElGamal } from './exponential-elgamal';
-import { modPow } from './sra-cipher';
+import { modInverse, modPow } from './sra-cipher';
 
 /**
  * The proofs a player gives of its messages, non interactive (Fiat-Shamir): the challenge is the hash of the context
@@ -21,10 +21,10 @@ async function challenge(cipher: ExponentialElGamal, context: string, values: Re
     return BigInt(`0x${ await CryptoHelper.sha256(text) }`) % cipher.group.order;
 }
 
-/** base^exponent × value^-challenge: the commitment a response gives back, the inverse of a square being its power q - 1 */
+/** base^response × value^-challenge: the commitment a response gives back. The inverse taken first keeps the challenge short */
 function commitmentOf(cipher: ExponentialElGamal, base: bigint, response: bigint, value: bigint, challengeValue: bigint): bigint {
-    const { prime, order } = cipher.group;
-    return modPow(base, response, prime) * modPow(value, (order - challengeValue) % order, prime) % prime;
+    const { prime } = cipher.group;
+    return modPow(base, response, prime) * modPow(modInverse(value, prime), challengeValue, prime) % prime;
 }
 
 /**
