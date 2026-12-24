@@ -2,6 +2,7 @@ import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
+import { PrivatePayloads } from '@app/modules/private-conversations/classes/private-messages';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
 import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
@@ -34,17 +35,21 @@ const HELD: StateRevealTimes = { lead: 625, first: 1875, device: 375, stay: 1625
 const FREE_ROOM = 'The check room is free';
 const TOUCH = 'Touch the device of a player.';
 const TOUCH_OR_CHECK = 'Touch the device of a player, or check yours.';
-const { ACCEPT, CONCLUDE, CONFIRM, SHARE, FINISH } = IGGameSessionType;
+const ROOM_OPEN = 'Door open: with 2 players at least, you can close it.';
+const ROOM_CLOSED = 'Door closed: only this room knows what you do and say.';
+const ROOM_LEFT = 'Door open again: your device is being confirmed…';
+const { ACCEPT, CONCLUDE, CONFIRM, SHARE, FINISH, SEALED } = IGGameSessionType;
 
+type Payloads = InfectionPayloads & PrivatePayloads;
 type Tamper = (message: AppMessage) => AppMessage;
 
 const eventually = <T>(check: () => T | Promise<T>): Promise<T> => vi.waitFor(check, { timeout: 10_000 });
 
 describe('InfectionTableComponent', { timeout: 30_000 }, () => {
     const cipher = new ExponentialElGamal(TEST_GROUP);
-    let hub: RoomHub<InfectionPayloads>;
+    let hub: RoomHub<Payloads>;
     let fixture: ComponentFixture<InfectionTableComponent>;
-    let rooms: Map<string, Room<InfectionPayloads>>;
+    let rooms: Map<string, Room<Payloads>>;
     let others: Map<string, InfectionSession>;
     let reveal: StateRevealTimes;
     let visible: WritableSignal<boolean>;
@@ -108,7 +113,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
         });
         fixture = TestBed.createComponent(InfectionTableComponent);
         for (const name of [...PLAYERS, 'zoe']) {
-            const room: Room<InfectionPayloads> = hub.room(name, tampers[name]);
+            const room: Room<Payloads> = hub.room(name, tampers[name]);
             rooms.set(name, room);
             if (name === me) {
                 fixture.componentRef.setInput('room', room);
@@ -159,9 +164,9 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
     async function reload(): Promise<void> {
         const former: AppMessage[] = [...hub.delivered];
         fixture.destroy();
-        hub.close(rooms.get('alice') as Room<InfectionPayloads>);
+        hub.close(rooms.get('alice') as Room<Payloads>);
         fixture = TestBed.createComponent(InfectionTableComponent);
-        const room: Room<InfectionPayloads> = hub.room('alice');
+        const room: Room<Payloads> = hub.room('alice');
         fixture.componentRef.setInput('room', room);
         await fixture.whenStable();
         hub.replay(room, former);
@@ -176,7 +181,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
 
     beforeEach(() => {
         sessionStorage.clear();
-        hub = new RoomHub<InfectionPayloads>();
+        hub = new RoomHub<Payloads>();
         [rooms, others, ticks] = [new Map(), new Map(), new Map()];
         [reveal, visible, me] = [AT_ONCE, signal(true), 'alice'];
         vi.spyOn(TimedLogger, 'warn').mockImplementation(() => undefined);
@@ -236,7 +241,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
         test('should free the seat of a player away', async () => {
             await seated();
             expect(status()).toEqual('Pick the settings, then click Ready.');
-            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('bob') as Room<Payloads>);
             await until(() => seat(1) === 'bob | Away | [Free the seat]');
             await click('Free the seat');
             await until(() => status() === '4 players seated: the match starts with 5 at least.');
@@ -248,7 +253,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             hub.sequencer.set('zoe');
             await seated();
             ['frank', 'grace', 'heidi'].forEach((name: string, index: number) => {
-                const room: Room<InfectionPayloads> = hub.room(name);
+                const room: Room<Payloads> = hub.room(name);
                 rooms.set(name, room);
                 others.set(name, new InfectionSession(room, { cipher }));
                 hub.replay(room);
@@ -257,7 +262,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await until(() => session().matchStart.players().length === 8);
 
             // When
-            hub.leave(rooms.get('alice') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('alice') as Room<Payloads>);
             await until(() => seat(0) === 'alice | Away | [Free the seat]');
             await click('Free the seat');
 
@@ -277,7 +282,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             // The seats left free wait for the end of the match
             expect([seatOf(5), seat(1)]).toEqual([null, 'bob']);
 
-            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('bob') as Room<Payloads>);
             await until(() => status() === 'Waiting for bob to come back…');
         });
     });
@@ -365,15 +370,15 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await asked(BOB, ALICE);
             await click('Ask erin for a contact');
             await until(() => game().hall.requests().length === 2);
-            hub.leave(rooms.get('erin') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('erin') as Room<Payloads>);
             await until(() => status() === 'bob asks you for a contact.');
-            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('bob') as Room<Payloads>);
             await until(() => status() === TOUCH_OR_CHECK);
-            hub.back(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.back(rooms.get('bob') as Room<Payloads>);
             await until(() => status() === 'bob asks you for a contact.');
             await pageAt(20);
             expect([status(), seat(1)]).toEqual([TOUCH_OR_CHECK, 'bob | 0 contacts | [Ask bob for a contact]']);
-            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('bob') as Room<Payloads>);
             await until(() => seat(1) === 'bob | Away | 0 contacts | [Ask bob for a contact]*');
         });
 
@@ -388,16 +393,6 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             }
             await until(() => session().canMove());
             expect(button('Use a vaccine')?.disabled).toBe(true);
-        });
-
-        test('should tell the player its isolated room closed, in its notebook', async () => {
-            await meeting();
-            session().enterRoom(0);
-            of('bob').enterRoom(0);
-            await until(() => of('bob').game()?.rooms.playersIn(0).length === 2);
-            of('bob').closeRoom();
-            await until(() => notebook().join() === '0:00 · Isolated room 1 closed');
-            expect(history()).toEqual(['0:00 · Isolated room 1 closed: alice, bob']);
         });
 
         test('should leave a page without its secrets out of the match, what it read lost too', async () => {
@@ -480,6 +475,137 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
         });
     });
 
+    describe('in the isolated rooms', () => {
+        /** A room: its texts, then its buttons, an asterisk for the ones waiting */
+        const isolated = (index: number = 0): string => [
+            ...['.room-title', '.room-players', '.room-count', '.room-clock'].map((selector: string) => text(`#isolated-room-${ index } ${ selector }`)).filter(Boolean),
+            ...Array.from(element().querySelectorAll<HTMLButtonElement>(`#isolated-room-${ index } button`), (candidate) => `[${ nameOf(candidate) }]${ candidate.disabled ? '*' : '' }`),
+        ].join(' | ');
+
+        /** Another player enters the room */
+        async function entered(player: number): Promise<void> {
+            of(PLAYERS[player]).enterRoom(0);
+            await until(() => game().rooms.places()[player] === 0);
+            await fixture.whenStable();
+        }
+
+        /** Alice and Bob in the room, its door closed by Alice */
+        async function closedWithBob(): Promise<void> {
+            await entered(BOB);
+            await click('Enter isolated room 1');
+            await until(() => button('Close the door')?.disabled === false);
+            await click('Close the door');
+            await until(() => status() === ROOM_CLOSED);
+        }
+
+        test('should let the player in a room, then close its door, once there with another one', async () => {
+            await meeting();
+            expect(isolated()).toEqual('Isolated room 1 | Nobody | 0/3 | [Enter isolated room 1]');
+            expect(isolated(1)).toEqual('');
+            await click('Enter isolated room 1');
+            await until(() => status() === ROOM_OPEN && session().canMove());
+            expect(isolated()).toEqual('Isolated room 1 | alice | 1/3 | [Close the door]* | [Leave]');
+            // It touches nobody there, nor checks its device
+            expect([seat(0), seat(1), button('Check')?.disabled]).toEqual(['alice | Room 1 | 0 contacts', 'bob | 0 contacts | [Ask bob for a contact]*', true]);
+
+            await entered(BOB);
+            expect([isolated(), seat(1)]).toEqual([
+                'Isolated room 1 | alice, bob | 2/3 | [Close the door] | [Leave]', 'bob | Room 1 | 0 contacts | [Ask bob for a contact]*',
+            ]);
+            await click('Leave', element().querySelector('#isolated-room-0') as HTMLElement);
+            await until(() => status() === TOUCH_OR_CHECK);
+            expect(isolated()).toEqual('Isolated room 1 | bob | 1/3 | [Enter isolated room 1]');
+        });
+
+        test('should show its places taken, then its door closed, to the players out of it', async () => {
+            await meeting();
+            await entered(BOB);
+            await entered(CAROL);
+            await entered(DAVE);
+            expect(isolated()).toEqual('Isolated room 1 | bob, carol, dave | 3/3 | [Enter isolated room 1]*');
+            of('bob').closeRoom();
+            await until(() => isolated() === 'Isolated room 1, closed | bob, carol, dave | 2:00 | [Enter isolated room 1]*');
+            expect(text('#last-event')).toEqual('0:00 · Isolated room 1 closed: bob, carol, dave');
+            expect([seat(1), seat(4)]).toEqual(['bob | Room 1 | 0 contacts | [Ask bob for a contact]*', 'erin | 0 contacts | [Ask erin for a contact]']);
+            await pageAt(30);
+            expect(text('#isolated-room-0 .room-clock')).toEqual('1:30');
+        });
+
+        test('should let the players of a closed room meet, talk and use their vaccines, unseen by the others', async () => {
+            await meeting();
+            const asked: string[] = [];
+            fixture.componentInstance.talk.subscribe((id: string) => asked.push(id));
+            await closedWithBob();
+            expect(isolated()).toEqual('Isolated room 1, closed | alice, bob | 2:00 | [Talk] | [Leave]');
+            expect([seat(1), seat(2)]).toEqual(['bob | Room 1 | 0 contacts | [Ask bob for a contact]', 'carol | 0 contacts | [Ask carol for a contact]*']);
+            expect(button('Check')?.disabled).toBe(true);
+
+            // Its conversation, in the panel of the room
+            await click('Talk');
+            expect(asked).toEqual(['ig-0-0-r0-0']);
+            expect(fixture.componentInstance.conversations().shown().map(({ id, open }) => [id, open])).toEqual([['ig-0-0-r0-0', true]]);
+
+            // A contact, then a vaccine used
+            await click('Ask bob for a contact');
+            await until(() => status() === 'You asked bob for a contact…' && of('bob').board()?.requests().length === 1);
+            await of('bob').acceptContact(0);
+            await until(() => text('#last-event') === '0:00 · alice and bob: contact');
+            of('bob').heal();
+            await until(() => text('#last-event') === '0:00 · bob uses a vaccine');
+            expect(seat(1)).toEqual('bob | Room 1 | 1 contact | 1 with you | [Ask bob for a contact]');
+            expect(notebook()).toEqual(['0:00 · Contact with bob', '0:00 · Isolated room 1 closed']);
+            expect(history()).toEqual(['0:00 · Isolated room 1 closed: alice, bob']);
+            expect(of('carol').roomEvents().size).toBe(0);
+
+            // Back in the hall, its device known again: what it did inside stays in its notebook, its empty conversation is gone
+            await until(() => session().canMove());
+            hub.hold('bob');
+            await click('Leave', element().querySelector('#isolated-room-0') as HTMLElement);
+            await until(() => status() === ROOM_LEFT);
+            expect(seat(2)).toEqual('carol | 0 contacts | [Ask carol for a contact]*');
+            hub.release();
+            await until(() => status() === TOUCH_OR_CHECK && seat(1) === 'bob | Room 1 | 1 contact | 1 with you | [Ask bob for a contact]*');
+            expect(notebook()).toEqual(['0:00 · Contact with bob', '0:00 · Isolated room 1 closed']);
+            expect(text('#last-event')).toEqual('0:00 · Isolated room 1 closed: alice, bob');
+            expect(fixture.componentInstance.conversations().shown()).toEqual([]);
+        });
+
+        test('should open a closed room once its time is over, nobody playing meanwhile', async () => {
+            await meeting();
+            await closedWithBob();
+            expect(session().conversations().map(({ open }) => open)).toEqual([true]);
+
+            hub.time += session().rules.roomTime * SECOND;
+            await pageAt(session().rules.roomTime);
+            await until(() => isolated() === 'Isolated room 1 | Nobody | 0/3 | [Enter isolated room 1]' && status() === TOUCH_OR_CHECK);
+            expect(session().conversations().map(({ open }) => open)).toEqual([false]);
+        });
+
+        test('should let the player leave a closed room its page can not follow anymore', async () => {
+            await meeting({ bob: (message: AppMessage) => message.type === SEALED
+                ? { ...message, payload: { ...message.payload as object, seal: { ...(message.payload as { seal: object }).seal, tag: 'a'.repeat(64) } } } : message });
+            await closedWithBob();
+            of('bob').heal();
+            await until(() => status() === 'Your page can no longer read this room: leave it.');
+            expect([seat(1), button('Use a vaccine')?.disabled, isolated()]).toEqual([
+                'bob | Room 1 | 0 contacts | [Ask bob for a contact]*', true, 'Isolated room 1, closed | alice, bob | 2:00 | [Talk] | [Leave]',
+            ]);
+        });
+
+        test('should tell once what happened in its rooms, the match over', async () => {
+            await meeting();
+            await closedWithBob();
+            await click('Ask bob for a contact');
+            await until(() => of('bob').board()?.requests().length === 1);
+            await of('bob').acceptContact(0);
+            await until(() => notebook().length === 2);
+            await timeOver();
+            await until(() => rows().length === 5);
+            expect(notebook()).toEqual(['0:00 · Contact with bob', '0:00 · Isolated room 1 closed']);
+            expect(history().filter((line: string) => line.includes('alice') && line.includes('bob'))).toHaveLength(2);
+        });
+    });
+
     describe('at the end', () => {
         test('should tell the time is short, claim the end once it is over, then wait for the devices', async () => {
             await meeting();
@@ -498,7 +624,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             expect(history()).toEqual(['5:00 · The time is over']);
             expect(seat(1)).toEqual('bob | 0 contacts');
 
-            hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('bob') as Room<Payloads>);
             await until(() => status() === 'Waiting for bob to come back…');
         });
 
@@ -507,7 +633,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await click('End the match (0/5)');
             await until(() => text('#end-match') === 'End asked (1/5)');
             expect(messagesOf(FINISH, 'alice')).toHaveLength(1);
-            hub.leave(rooms.get('erin') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('erin') as Room<Payloads>);
             await until(() => messagesOf(FINISH, 'alice').length === 2);
             expect(messagesOf(FINISH, 'alice')[1].payload).toMatchObject({ agreed: true, away: [ERIN] });
 
@@ -531,7 +657,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await until(() => text('#end-match') === 'End the match (0/5)');
 
             // The links of the page open while the history applies: it sees the other players away
-            hub.leave(rooms.get('erin') as Room<InfectionPayloads>);
+            hub.leave(rooms.get('erin') as Room<Payloads>);
             await reload();
             await until(() => text('#end-match') === 'End the match (0/5)' && session().canMove());
             expect(messagesOf(FINISH, 'alice').map(({ payload }: AppMessage) => (payload as { agreed: boolean }).agreed)).toEqual([true, false]);
@@ -607,7 +733,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
 
             // When the pages of Dave and Erin are gone
             ['dave', 'erin'].forEach((name: string) => {
-                hub.leave(rooms.get(name) as Room<InfectionPayloads>);
+                hub.leave(rooms.get(name) as Room<Payloads>);
                 of(name).destroy();
                 others.delete(name);
             });
@@ -642,7 +768,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
         test('should tell a match nobody could open', async () => {
             await meeting();
             ['carol', 'dave', 'erin'].forEach((name: string) => {
-                hub.leave(rooms.get(name) as Room<InfectionPayloads>);
+                hub.leave(rooms.get(name) as Room<Payloads>);
                 of(name).destroy();
                 others.delete(name);
             });

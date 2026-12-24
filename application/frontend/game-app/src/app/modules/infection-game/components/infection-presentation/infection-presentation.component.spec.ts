@@ -7,7 +7,7 @@ describe('InfectionPresentationComponent', () => {
         const fixture: ComponentFixture<InfectionPresentationComponent> = TestBed.createComponent(InfectionPresentationComponent);
         await fixture.whenStable();
         expect(fixture.nativeElement.querySelector('h1')?.textContent).toEqual('Infection Game');
-        expect(fixture.nativeElement.querySelectorAll('li')).toHaveLength(3);
+        expect(fixture.nativeElement.querySelectorAll('li')).toHaveLength(4);
         expect(fixture.nativeElement.textContent).toContain('No page shows your state, not even yours');
     });
 });

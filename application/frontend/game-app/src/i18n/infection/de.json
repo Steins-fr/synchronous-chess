@@ -3,6 +3,7 @@
     "points": {
       "contact": "Zwei gesunde Spieler erhalten je einen Impfstoff, nur einmal pro Paar: Du brauchst die anderen.",
       "end": "Am Ende gewinnen die gesunden Spieler mit genug Impfstoffen.",
+      "room": "Hinter der Tür eines Isolierraums berührst du andere und redest, ohne dass die übrigen wissen, was passiert.",
       "unknown": "Keine Seite zeigt deinen Zustand, auch deine nicht: Der Kontrollraum verrät ihn nur dir, einmal pro Partie."
     },
     "rooms": "Tritt einem offenen Raum bei oder erstelle deinen eigenen.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Bitte einen Spieler um einen Kontakt: Er nimmt innerhalb von 20 Sekunden an oder lehnt ab. Nach einer Ablehnung wartest du 10 Sekunden, bevor du ihn wieder bittest.",
       "effect": "Wirkung des Kontakts",
+      "hall": "In der Halle sehen alle, wer wen berührt hat. Die Wirkung eines Kontakts sieht vor dem Ende der Partie niemand.",
       "healthy": {
         "effect": "Je ein Impfstoff, nur einmal für dieselben zwei Spieler",
         "players": "Beide gesund"
@@ -32,7 +34,6 @@
         "players": "Einer infiziert, der andere gesund ohne Impfstoff"
       },
       "players": "Die beiden Spieler",
-      "public": "Alle sehen, wer wen berührt hat, niemand sieht die Wirkung.",
       "swap": {
         "effect": "Der Impfstoff heilt den Infizierten, und der andere ist an seiner Stelle infiziert",
         "players": "Einer infiziert, der andere gesund mit einem Impfstoff"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "Am Ende prüft jede Seite alle Kontakte. Ein Spieler, der einen gefälscht hat, wird genannt und aus der Rangliste genommen.",
       "draw": "Die Seiten der Spieler losen die ersten Infizierten gemeinsam und verschlüsselt aus: Um etwas zu lesen, braucht es mehr als die Hälfte von ihnen, und sie tun es nur im Kontrollraum und am Ende.",
-      "limit": "Alle Seiten kennen die Anfragen, die Ablehnungen, die Kontakte und die benutzten Impfstoffe. Betrügt mehr als die Hälfte der Spieler gemeinsam mit veränderten Seiten, kann sie alles lesen.",
+      "known": "Alle Seiten kennen die Anfragen, die Ablehnungen, die Kontakte und die benutzten Impfstoffe in der Halle. Aus einem geschlossenen Raum erfährt eine veränderte Seite, wann Nachrichten gesendet werden. Sie kann erraten, was ein Spieler dort getan hat, wenn sie ihn danach berührt, und liest es, wenn niemand mehr sein Gerät bestätigen kann. Betrügt mehr als die Hälfte der Spieler gemeinsam mit veränderten Seiten, kann sie alles lesen.",
       "title": "Faires Spiel"
+    },
+    "rooms": {
+      "enter": "Bis zu 3 Spieler betreten einen offenen Raum: Bei 5 Spielern gibt es einen, bei mehr zwei. Ab 2 Spielern schließt einer von ihnen die Tür.",
+      "inside": "Hinter der geschlossenen Tür berührst du andere, benutzt deine Impfstoffe und redest: Nur die Spieler im Raum wissen davon.",
+      "leave": "Die Tür öffnet sich wieder, sobald ein Spieler geht, oder nach 2 Minuten. Alle sehen, wer kommt, wer geht und wann die Tür schließt.",
+      "title": "Die Isolierräume"
     },
     "setup": {
       "first": "Die ersten Infizierten werden heimlich ausgelost: 1 oder 2 bei 5 oder 6 Spielern, niemand weiß, wie viele; 2 bei 7 oder 8 Spielern.",
@@ -63,8 +70,8 @@
     "title": "Regeln",
     "vaccine": {
       "heal": "Du kannst jederzeit einen deiner Impfstoffe benutzen: Bist du infiziert, heilt er dich.",
-      "lost": "Der Impfstoff ist auch dann verloren, wenn du gesund warst. Ohne Impfstoff passiert nichts. Alle sehen, dass du einen benutzt, niemand sieht die Wirkung, auch du nicht.",
-      "title": "Einen Impfstoff benutzen"
+      "title": "Einen Impfstoff benutzen",
+      "wasted": "Der Impfstoff ist auch dann verloren, wenn du gesund warst. Ohne Impfstoff passiert nichts. Alle sehen, dass du einen benutzt, hinter einer geschlossenen Tür nur die Spieler im Raum; die Wirkung sieht niemand, auch du nicht."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "Zum Sieg: Erster der Rangliste",
       "threshold": "Zum Sieg: gesund mit {count, plural, one {# Impfstoff} other {# Impfstoffen}}, sonst Erster der Rangliste",
       "twoInfected": "2 erste Infizierte"
+    },
+    "isolated": {
+      "close": "Tür schließen",
+      "closed": "Isolierraum {room}, geschlossen",
+      "empty": "Niemand",
+      "enter": "Betreten",
+      "enterLabel": "Isolierraum {room} betreten",
+      "leave": "Verlassen",
+      "open": "Isolierraum {room}",
+      "talk": "Reden"
     },
     "match": "Partie {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, one {# Kontakt} other {# Kontakte}}",
       "first": "Zuerst infiziert",
       "free": "Freier Platz",
+      "isolated": "Raum {room}",
       "leave": "Verlassen",
       "making": "Kontakt…",
       "refuseLabel": "Den Kontakt von {name} ablehnen",
@@ -188,6 +206,10 @@
       "opening": "Die Partie ist vorbei: Die Geräte öffnen sich…",
       "over": "Die Partie ist vorbei.",
       "reading": "Dein Gerät wird gelesen…",
+      "roomClosed": "Tür zu: Nur der Raum weiß, was du tust und sagst.",
+      "roomLeft": "Tür wieder offen: Dein Gerät wird bestätigt…",
+      "roomLost": "Deine Seite kann diesen Raum nicht mehr lesen: Verlasse ihn.",
+      "roomOpen": "Tür offen: Ab 2 Spielern kannst du sie schließen.",
       "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Die Partie beginnt ab {min}.",
       "watching": "Die Spieler begegnen sich in der Halle."
     },

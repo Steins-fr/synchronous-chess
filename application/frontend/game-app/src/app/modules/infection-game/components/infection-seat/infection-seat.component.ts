@@ -48,6 +48,8 @@ export class InfectionSeatComponent {
     public readonly away = input<boolean>(false);
     /** Its player is in the check room */
     public readonly checking = input<boolean>(false);
+    /** The isolated room its player is in, from 0, null out of them */
+    public readonly isolated = input<number | null>(null);
     public readonly contact = input<ContactSlot>(ContactSlot.NONE);
     /** The local player may act now: the buttons of the contact wait for it */
     public readonly canMove = input<boolean>(false);

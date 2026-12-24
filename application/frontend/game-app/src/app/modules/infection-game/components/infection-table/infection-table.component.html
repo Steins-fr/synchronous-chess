@@ -22,7 +22,7 @@
 
     @let playedGame = game();
     @if (playedGame) {
-    <div id="hall" appSteadyHeight class="flex flex-col gap-3 rounded-3xl bg-app-felt p-3 text-app-on-color shadow-md sm:p-4">
+    <div id="hall" appSteadyHeight class="felt-buttons flex flex-col gap-3 rounded-3xl bg-app-felt p-3 text-app-on-color shadow-md sm:p-4">
         @if (playedGame.phase() === phases.PLAYING) {
         @let place = checkRoom();
         <div class="grid gap-3 @3xl:grid-cols-2">
@@ -31,6 +31,10 @@
             @if (inMatch()) {
             <app-infection-device [device]="device()" [canMove]="canMove()" [canHeal]="canHeal()" [agreeing]="agreeing()" [agreements]="playedGame.agreeing().length"
                 [players]="playedGame.players" (heal)="heal()" (agree)="agree($event)" />
+            }
+            @for (view of isolatedRooms(); track $index) {
+            <app-infection-room [class.@3xl:col-span-2]="$count === 1 && inMatch()" [room]="$index" [view]="view" [places]="currentSession.rules.roomPlaces" [playing]="inMatch()"
+                (enter)="enterRoom($index)" (closeDoor)="closeRoom()" (leave)="enterRoom(null)" (talk)="showTalk()" />
             }
         </div>
         @let last = lastEvent();
@@ -75,7 +79,7 @@
         @for (view of otherSeats(); track view.seat) {
         @if (!locked || view.name !== null) {
         <app-infection-seat [class.order-last]="playedGame && view.player === -1"
-            [seat]="view.seat" [name]="view.name" [ready]="ready.includes(view.name ?? '')" [away]="view.away" [checking]="view.checking"
+            [seat]="view.seat" [name]="view.name" [ready]="ready.includes(view.name ?? '')" [away]="view.away" [checking]="view.checking" [isolated]="view.isolated"
             [contact]="view.contact" [canMove]="canMove()" [contacts]="view.contacts" [withMe]="view.withMe"
             [state]="view.state" [infected]="view.infected" [first]="view.first" [winning]="view.winning"
             [canTake]="!held && seats.canTake(view.seat)" [canRelease]="!held && seats.canRelease(view.seat)"
@@ -86,7 +90,7 @@
         <!-- The seat of the local player, else the first free seat; the first seat once every seat is taken, the host may free -->
         @if (!locked || mine.name !== null) {
         <app-infection-seat class="@xl:col-span-2" [class.order-last]="playedGame && mine.player === -1"
-            [seat]="mine.seat" [name]="mine.name" [ready]="ready.includes(mine.name ?? '')" [away]="mine.away" [checking]="mine.checking"
+            [seat]="mine.seat" [name]="mine.name" [ready]="ready.includes(mine.name ?? '')" [away]="mine.away" [checking]="mine.checking" [isolated]="mine.isolated"
             [contact]="mine.contact" [contacts]="mine.contacts" [withMe]="mine.withMe"
             [state]="mine.state" [infected]="mine.infected" [first]="mine.first" [winning]="mine.winning"
             [canTake]="!held && seats.canTake(mine.seat)" [canLeave]="!held && seats.canLeave()" [canRelease]="!held && seats.canRelease(mine.seat)"

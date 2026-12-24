@@ -3,6 +3,7 @@
     "points": {
       "contact": "Dua pemain sehat masing-masing membuat satu vaksin, hanya sekali per pasangan: Anda membutuhkan yang lain.",
       "end": "Pada akhirnya, pemain sehat dengan cukup vaksin menang.",
+      "room": "Di balik pintu ruang isolasi, Anda menyentuh dan berbicara tanpa diketahui pemain lain.",
       "unknown": "Tidak ada halaman yang menampilkan keadaan Anda, halaman Anda pun tidak: ruang pemeriksaan memberitahukannya hanya kepada Anda, sekali per pertandingan."
     },
     "rooms": "Masuk ke ruang terbuka, atau buat ruang Anda.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Minta kontak kepada seorang pemain: ia menerima atau menolak dalam 20 detik. Setelah ditolak, Anda menunggu 10 detik sebelum memintanya lagi.",
       "effect": "Akibat kontak",
+      "hall": "Di aula, semua melihat siapa menyentuh siapa. Tidak ada yang melihat akibat suatu kontak sebelum pertandingan berakhir.",
       "healthy": {
         "effect": "Masing-masing satu vaksin, hanya sekali untuk dua pemain yang sama",
         "players": "Keduanya sehat"
@@ -32,7 +34,6 @@
         "players": "Satu terinfeksi, yang lain sehat tanpa vaksin"
       },
       "players": "Kedua pemain",
-      "public": "Semua melihat siapa menyentuh siapa, tidak ada yang melihat akibatnya.",
       "swap": {
         "effect": "Vaksin menyembuhkan yang terinfeksi, dan yang lain terinfeksi menggantikannya",
         "players": "Satu terinfeksi, yang lain sehat dengan vaksin"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "Pada akhirnya, setiap halaman memeriksa semua kontak. Pemain yang memalsukan kontak disebutkan, dan dikeluarkan dari peringkat.",
       "draw": "Halaman para pemain bersama-sama mengundi orang pertama yang terinfeksi, secara terenkripsi: dibutuhkan lebih dari separuhnya untuk membaca apa pun, dan itu hanya dilakukan di ruang pemeriksaan dan pada akhir.",
-      "limit": "Permintaan, penolakan, kontak, dan vaksin yang dipakai diketahui semua halaman. Jika lebih dari separuh pemain curang bersama dengan halaman yang diubah, mereka bisa membaca semuanya.",
+      "known": "Permintaan, penolakan, kontak, dan vaksin yang dipakai di aula diketahui semua halaman. Dari ruang tertutup, halaman yang diubah tahu kapan pesan dikirim. Halaman itu bisa menebak apa yang dilakukan seorang pemain di sana dengan menyentuhnya kemudian, dan membacanya jika tidak ada lagi yang bisa mengonfirmasi perangkatnya. Jika lebih dari separuh pemain curang bersama dengan halaman yang diubah, mereka bisa membaca semuanya.",
       "title": "Permainan adil"
+    },
+    "rooms": {
+      "enter": "Hingga 3 pemain masuk ke ruang yang terbuka: ada satu ruang untuk 5 pemain, dua jika lebih. Jika ada minimal 2 pemain, siapa pun di antara mereka menutup pintu.",
+      "inside": "Di balik pintu tertutup, Anda menyentuh, memakai vaksin, dan berbicara: hanya pemain di ruang itu yang tahu.",
+      "leave": "Pintu terbuka lagi begitu seorang pemain keluar, atau setelah 2 menit. Semua melihat siapa yang masuk, siapa yang keluar, dan kapan pintu ditutup.",
+      "title": "Ruang isolasi"
     },
     "setup": {
       "first": "Orang pertama yang terinfeksi diundi secara rahasia: 1 atau 2 dengan 5 atau 6 pemain, tidak ada yang tahu berapa; 2 dengan 7 atau 8 pemain.",
@@ -63,8 +70,8 @@
     "title": "Aturan",
     "vaccine": {
       "heal": "Kapan saja, Anda boleh memakai salah satu vaksin Anda: jika terinfeksi, Anda sembuh.",
-      "lost": "Vaksin tetap hilang meskipun Anda sehat. Tanpa vaksin, tidak terjadi apa-apa. Semua melihat Anda memakainya, tidak ada yang melihat akibatnya, termasuk Anda.",
-      "title": "Memakai vaksin"
+      "title": "Memakai vaksin",
+      "wasted": "Vaksin tetap hilang meskipun Anda sehat. Tanpa vaksin, tidak terjadi apa-apa. Semua orang melihat Anda memakainya, atau hanya pemain di ruang itu jika pintunya tertutup; tidak ada yang melihat akibatnya, termasuk Anda."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "Untuk menang: peringkat pertama",
       "threshold": "Untuk menang: sehat dengan {count, plural, other {# vaksin}}, jika tidak ada, peringkat pertama",
       "twoInfected": "2 terinfeksi pertama"
+    },
+    "isolated": {
+      "close": "Tutup pintu",
+      "closed": "Ruang isolasi {room}, tertutup",
+      "empty": "Kosong",
+      "enter": "Masuk",
+      "enterLabel": "Masuk ke ruang isolasi {room}",
+      "leave": "Keluar",
+      "open": "Ruang isolasi {room}",
+      "talk": "Bicara"
     },
     "match": "Pertandingan {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, other {# kontak}}",
       "first": "Terinfeksi pertama",
       "free": "Kursi kosong",
+      "isolated": "Ruang {room}",
       "leave": "Tinggalkan",
       "making": "Kontak…",
       "refuseLabel": "Tolak kontak dari {name}",
@@ -184,10 +202,14 @@
       "lost": "Halaman ini kehilangan rahasia perangkat Anda: Anda tidak bisa lagi bertindak dalam pertandingan ini.",
       "making": "Kontak dengan {name}…",
       "meet": "Sentuh perangkat seorang pemain.",
-      "meetOrCheck": "Sentuh perangkat seorang pemain, atau periksa perangkat Anda.",
+      "meetOrCheck": "Sentuh perangkat pemain, atau periksa milik Anda.",
       "opening": "Pertandingan selesai: perangkat dibuka…",
       "over": "Pertandingan selesai.",
       "reading": "Perangkat Anda sedang dibaca…",
+      "roomClosed": "Pintu tertutup: hanya pemain di ruang ini yang tahu.",
+      "roomLeft": "Pintu terbuka lagi: perangkat Anda sedang dikonfirmasi…",
+      "roomLost": "Halaman Anda tidak bisa lagi membaca ruang ini: keluarlah.",
+      "roomOpen": "Pintu terbuka: dengan minimal 2 pemain, Anda bisa menutupnya.",
       "seats": "{count, plural, other {# pemain duduk}}: pertandingan dimulai dengan sedikitnya {min} pemain.",
       "watching": "Para pemain bertemu di aula."
     },

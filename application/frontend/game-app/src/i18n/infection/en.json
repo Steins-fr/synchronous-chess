@@ -3,6 +3,7 @@
     "points": {
       "contact": "Two healthy players make a vaccine each, once per pair: you need the others.",
       "end": "In the end, the healthy players with enough vaccines win.",
+      "room": "Behind the door of an isolated room, you touch and talk without the others knowing what happens.",
       "unknown": "No page shows your state, not even yours: the check room tells it to you alone, once in a match."
     },
     "rooms": "Join an open room, or create yours.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Ask a player for a contact: it accepts or refuses within 20 seconds. After a refusal, you wait 10 seconds before asking it again.",
       "effect": "What the contact does",
+      "hall": "In the hall, everyone sees who touched whom. Nobody sees what a contact did before the end of the match.",
       "healthy": {
         "effect": "A vaccine each, only once for the same two players",
         "players": "Both healthy"
@@ -32,7 +34,6 @@
         "players": "One infected, the other healthy without vaccine"
       },
       "players": "The two players",
-      "public": "Everyone sees who touched whom, nobody sees what it did.",
       "swap": {
         "effect": "The vaccine heals the infected one, and the other one is infected in its place",
         "players": "One infected, the other healthy with a vaccine"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "At the end, every page checks every contact. A player who forged one is told, and out of the ranking.",
       "draw": "The pages of the players draw the first infected together, encrypted: more than half of them are needed to read anything, and they only do it in the check room and at the end.",
-      "limit": "Requests, refusals, contacts and vaccines used are known by every page. If more than half of the players cheat together with modified pages, they can read everything.",
+      "known": "Every page knows the requests, the refusals, the contacts and the vaccines used in the hall. From a closed room, a modified page knows when messages are sent. It may guess what a player did there by touching it afterwards, and reads it when nobody is left to confirm its device. If more than half of the players cheat together with modified pages, they can read everything.",
       "title": "Fair play"
+    },
+    "rooms": {
+      "enter": "Up to 3 players enter an open room: there is one of them with 5 players, two with more. With 2 players at least, any of them closes the door.",
+      "inside": "Behind the closed door, you touch, use your vaccines and talk: only the players of the room know it.",
+      "leave": "The door opens again as soon as a player leaves, or after 2 minutes. Everyone sees who enters, who leaves and when the door closes.",
+      "title": "The isolated rooms"
     },
     "setup": {
       "first": "The first infected are drawn in secret: 1 or 2 of them with 5 or 6 players, nobody knows how many; 2 with 7 or 8 players.",
@@ -63,8 +70,8 @@
     "title": "Rules",
     "vaccine": {
       "heal": "At any time, you may use one of your vaccines: infected, it heals you.",
-      "lost": "The vaccine is lost all the same when you were healthy. Without any vaccine, nothing happens. Everyone sees you use one, nobody sees what it does, you included.",
-      "title": "Using a vaccine"
+      "title": "Using a vaccine",
+      "wasted": "The vaccine is lost all the same when you were healthy. Without any vaccine, nothing happens. Everyone sees you use one, or only the players of the room behind a closed door; nobody sees what it does, you included."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "To win: first of the ranking",
       "threshold": "To win: healthy with {count, plural, one {# vaccine} other {# vaccines}}, else first of the ranking",
       "twoInfected": "2 first infected"
+    },
+    "isolated": {
+      "close": "Close the door",
+      "closed": "Isolated room {room}, closed",
+      "empty": "Nobody",
+      "enter": "Enter",
+      "enterLabel": "Enter isolated room {room}",
+      "leave": "Leave",
+      "open": "Isolated room {room}",
+      "talk": "Talk"
     },
     "match": "Match {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, one {# contact} other {# contacts}}",
       "first": "First infected",
       "free": "Free seat",
+      "isolated": "Room {room}",
       "leave": "Leave",
       "making": "Contact…",
       "refuseLabel": "Refuse the contact of {name}",
@@ -188,6 +206,10 @@
       "opening": "The match is over: the devices open…",
       "over": "The match is over.",
       "reading": "Your device is being read…",
+      "roomClosed": "Door closed: only this room knows what you do and say.",
+      "roomLeft": "Door open again: your device is being confirmed…",
+      "roomLost": "Your page can no longer read this room: leave it.",
+      "roomOpen": "Door open: with 2 players at least, you can close it.",
       "seats": "{count, plural, one {# player seated} other {# players seated}}: the match starts with {min} at least.",
       "watching": "The players meet in the hall."
     },

@@ -26,7 +26,7 @@ import { Veils } from '../contacts/veils';
 import { DrawFault, InfectionDraw } from '../draw/infection-draw';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
 import { ContactBoard, ContactInProgress, ContactRequest, isOver } from '../rules/contact-board';
-import { InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
+import { InfectionEvent, InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
 import { INFECTION_RULES, InfectionRules, InfectionSetup, isSetup } from '../rules/infection-rules';
 import { IsolatedRooms, Stay, Unsettled } from '../rules/isolated-rooms';
 import { World, worldsOf } from '../rules/worlds';
@@ -76,6 +76,14 @@ export class InfectionSession extends MatchSession<
         const me: number | null = this.myIndex();
         return me === null ? null : this.played().moves()?.moves.recordOf(me)?.room ?? null;
     });
+    /** What the local player saw in the closed rooms it was in, by stay: every page knows it once the match is over only */
+    public readonly roomEvents: Signal<ReadonlyMap<number, ReadonlyArray<InfectionEvent>>> = computed((): ReadonlyMap<number, ReadonlyArray<InfectionEvent>> => {
+        const moves: InfectionMoves | undefined = this.played().moves()?.moves;
+        return new Map((moves?.game.rooms.stays() ?? []).flatMap(({ id }: Stay) => {
+            const room: ClosedRoom | null | undefined = moves?.record(id).room;
+            return room ? [[id, room.events()] as const] : [];
+        }));
+    });
     /** The contacts where the local player is: its closed room, or the hall */
     public readonly board: Signal<ContactBoard | null> = computed((): ContactBoard | null => this.myRoom()?.board ?? this.game()?.hall ?? null);
     /**
@@ -87,7 +95,7 @@ export class InfectionSession extends MatchSession<
         return (this.game()?.rooms.stays() ?? []).map(({ id, room, players, endedAt }: Stay): Readonly<PrivateConversation> => {
             const members: ReadonlyArray<string> = players.map((player: number) => this.players()[player]);
             return {
-                id: `ig-${ index }-${ attempt }-r${ room }-${ id }`, members, open: endedAt === null,
+                id: `ig-${ index }-${ attempt }-r${ room }-${ id }`, members, open: endedAt === null, passing: true,
                 title: { key: ROOM_TITLE, params: { room: room + 1, names: members.join(', ') } },
             };
         });

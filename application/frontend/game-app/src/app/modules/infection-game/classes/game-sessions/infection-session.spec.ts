@@ -106,7 +106,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
         expect(session.rules).toBe(INFECTION_RULES);
         expect([session.matchStart.setup(), session.setup(), session.secretsLost()]).toEqual([DEFAULT_SETUP, null, false]);
         expect([session.awaited(), session.step(), session.phaseTime()]).toEqual([[], 0, INFECTION_RULES.drawTime]);
-        expect([session.board(), session.myRoom(), session.conversations()]).toEqual([null, null, []]);
+        expect([session.board(), session.myRoom(), session.roomEvents().size, session.conversations()]).toEqual([null, null, 0, []]);
     });
 
     test('should route every message of the game to its chain', () => {
@@ -621,13 +621,18 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
                 await met(CAROL, ALICE);
                 states();
                 expect(hub.reports).toEqual([]);
+
+                // What each page saw inside, kept once out of the room
+                const seen = (name: string): unknown => [...of(name).roomEvents()].map(([stay, events]) => [stay, events.map(({ kind }: InfectionEvent) => kind)]);
+                const inside: unknown = [[0, [InfectionEventKind.CONTACT, InfectionEventKind.HEALING]]];
+                expect(['alice', 'bob', 'carol', 'zoe'].map(seen)).toEqual([inside, inside, [], []]);
             });
 
             test('should give each stay its conversation, between its players, closed with the room', async () => {
                 await meeting();
                 await closed(ALICE, BOB);
                 sessions.forEach((session: InfectionSession) => expect(session.conversations()).toEqual([
-                    { id: 'ig-0-0-r0-0', members: ['alice', 'bob'], open: true, title: { key: 'infection.table.room.talk', params: { room: 1, names: 'alice, bob' } } },
+                    { id: 'ig-0-0-r0-0', members: ['alice', 'bob'], open: true, passing: true, title: { key: 'infection.table.room.talk', params: { room: 1, names: 'alice, bob' } } },
                 ]));
 
                 of('bob').enterRoom(null);

@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'infection.table.isolated'">
+    @let shown = view();
+    <div class="flex min-h-10 items-center gap-3">
+        <mat-icon class="shrink-0" aria-hidden="true">{{ shown.closed ? 'door_front' : 'meeting_room' }}</mat-icon>
+        <!-- Two lines, always there: the room, then its players -->
+        <span class="flex min-w-0 flex-1 flex-col text-sm">
+            <span class="room-title font-medium">{{ shown.closed ? t('closed', { room: room() + 1 }) : t('open', { room: room() + 1 }) }}</span>
+            <span class="room-players min-h-lh truncate" [title]="names()">{{ shown.names.length > 0 ? names() : t('empty') }}</span>
+        </span>
+        <span class="flex size-10 shrink-0 items-center justify-center">
+            @if (shown.closed) {
+            <span class="room-clock clock-ring text-app-text" [style.--clock-left]="shown.timeLeft">{{ clock().key | transloco: clock().params }}</span>
+            } @else {
+            <span class="room-count text-sm tabular-nums">{{ shown.names.length }}/{{ places() }}</span>
+            }
+        </span>
+    </div>
+    @if (playing()) {
+    <!-- The first place holds the main button, whoever is in the room -->
+    <div class="flex min-h-10 flex-wrap items-center gap-2">
+        @if (!shown.mine) {
+        <button mat-flat-button type="button" [attr.aria-label]="t('enterLabel', { room: room() + 1 })" [disabled]="!shown.canEnter" (click)="enter.emit()">{{ t('enter') }}</button>
+        } @else {
+        @if (shown.closed) {
+        <button mat-flat-button type="button" (click)="talk.emit()">{{ t('talk') }}</button>
+        } @else {
+        <button mat-flat-button type="button" [disabled]="!shown.canClose" (click)="closeDoor.emit()">{{ t('close') }}</button>
+        }
+        <button class="quick-amount px-3!" type="button" [disabled]="!shown.canLeave" (click)="leave.emit()">{{ t('leave') }}</button>
+        }
+    </div>
+    }
+</ng-container>
