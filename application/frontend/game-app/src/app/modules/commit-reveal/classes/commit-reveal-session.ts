@@ -164,7 +164,7 @@ export abstract class CommitRevealSession<
     }
 
     /** The part of the local player of a draw over: a reload does not need it anymore */
-    protected override onOpeningLate(): void {
+    protected override onReopened(): void {
         this.partStore.remove(this.played().drawContext);
     }
 
