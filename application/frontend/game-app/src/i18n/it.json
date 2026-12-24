@@ -12,6 +12,7 @@
       "fixedRoulette": "Roulette fissa",
       "gardenOfEden": "Eden",
       "home": "Home",
+      "infectionGame": "Infezione",
       "minorityGame": "Minoranza",
       "poker": "Poker",
       "roulette": "Roulette"
@@ -73,6 +74,11 @@
       "action": "Gioca",
       "description": "Da 3 a 8 giocatori scelgono 13 volte una mela d'oro, d'argento o rossa, in segreto: vincono tutti solo se tutti si fidano degli altri.",
       "title": "Giardino dell'Eden"
+    },
+    "infectionGame": {
+      "action": "Gioca",
+      "description": "Da 5 a 8 giocatori mettono a contatto i loro dispositivi: ogni contatto crea un vaccino o diffonde l'infezione, e nessuno sa chi la porta.",
+      "title": "Gioco dell'infezione"
     },
     "intro": "Crea una stanza o entra in una delle stanze aperte: i giocatori si collegano direttamente tra loro.",
     "minorityGame": {

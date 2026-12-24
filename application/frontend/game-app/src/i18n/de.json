@@ -12,6 +12,7 @@
       "fixedRoulette": "Festes Roulette",
       "gardenOfEden": "Eden",
       "home": "Start",
+      "infectionGame": "Infektion",
       "minorityGame": "Minderheit",
       "poker": "Poker",
       "roulette": "Roulette"
@@ -73,6 +74,11 @@
       "action": "Spielen",
       "description": "3 bis 8 Spieler wählen 13-mal geheim einen goldenen, silbernen oder roten Apfel: Alle gewinnen nur, wenn alle einander vertrauen.",
       "title": "Garten Eden"
+    },
+    "infectionGame": {
+      "action": "Spielen",
+      "description": "5 bis 8 Spieler bringen ihre Geräte in Kontakt: Jeder Kontakt erzeugt einen Impfstoff oder verbreitet die Infektion, und niemand weiß, wer sie trägt.",
+      "title": "Infektionsspiel"
     },
     "intro": "Erstelle einen Raum oder tritt einem der offenen Räume bei: Die Spieler verbinden sich direkt miteinander.",
     "minorityGame": {

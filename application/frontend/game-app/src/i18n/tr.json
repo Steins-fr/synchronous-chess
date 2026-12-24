@@ -12,6 +12,7 @@
       "fixedRoulette": "Sabit rulet",
       "gardenOfEden": "Aden",
       "home": "Ana sayfa",
+      "infectionGame": "Enfeksiyon",
       "minorityGame": "Azınlık",
       "poker": "Poker",
       "roulette": "Rulet"
@@ -73,6 +74,11 @@
       "action": "Oyna",
       "description": "3 ila 8 oyuncu 13 kez gizlice altın, gümüş ya da kırmızı bir elma seçer: herkes ancak herkes birbirine güvenirse kazanır.",
       "title": "Aden Bahçesi"
+    },
+    "infectionGame": {
+      "action": "Oyna",
+      "description": "5 ila 8 oyuncu cihazlarını birbirine değdirir: her temas bir aşı üretir ya da enfeksiyonu yayar ve kimse onu kimin taşıdığını bilmez.",
+      "title": "Enfeksiyon oyunu"
     },
     "intro": "Bir oda oluşturun ya da açık odalardan birine katılın: oyuncular birbirine doğrudan bağlanır.",
     "minorityGame": {

@@ -12,6 +12,7 @@
       "fixedRoulette": "Roleta fixa",
       "gardenOfEden": "Éden",
       "home": "Início",
+      "infectionGame": "Infeção",
       "minorityGame": "Minoria",
       "poker": "Póquer",
       "roulette": "Roleta"
@@ -73,6 +74,11 @@
       "action": "Jogar",
       "description": "De 3 a 8 jogadores escolhem 13 vezes uma maçã de ouro, de prata ou vermelha, em segredo: todos ganham apenas se todos confiarem nos outros.",
       "title": "Jardim do Éden"
+    },
+    "infectionGame": {
+      "action": "Jogar",
+      "description": "De 5 a 8 jogadores encostam os seus dispositivos: cada contacto cria uma vacina ou espalha a infeção, e ninguém sabe quem a transporta.",
+      "title": "Jogo da infeção"
     },
     "intro": "Crie uma sala ou entre numa das salas abertas: os jogadores ligam-se diretamente entre si.",
     "minorityGame": {
