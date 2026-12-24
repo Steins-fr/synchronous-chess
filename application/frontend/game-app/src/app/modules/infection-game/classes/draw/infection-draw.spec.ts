@@ -215,7 +215,7 @@ describe('InfectionDraw', () => {
             const other = new DrawPlayer(draws[1], 1, storeOf(2));
             expect(await other.move()).toBeNull();
             expect(other.lost()).toBe(true);
-            expect(await other.keyShare()).toBeUndefined();
+            expect([await other.keyShare(), await other.provenPairKey(0)]).toEqual([undefined, undefined]);
 
             players[0].forget();
             const emptied = new DrawPlayer(draws[0], 0, storeOf(0));

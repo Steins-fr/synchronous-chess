@@ -88,6 +88,7 @@
       "check": "{time} · {name} entra na sala de exame",
       "contact": "{time} · {first} e {second}: contacto",
       "healing": "{time} · {name} usa uma vacina",
+      "stay": "{time} · Sala isolada {room} fechada: {names}",
       "timeOver": "{time} · O tempo acabou"
     },
     "history": "Acontecimentos da partida",
@@ -107,6 +108,7 @@
       "healing": "{time} · Vacina usada",
       "healthy": "{time} · Exame: saudável, {count, plural, one {# vacina} other {# vacinas}}",
       "infected": "{time} · Exame: infetado, {count, plural, one {# vacina} other {# vacinas}}",
+      "stay": "{time} · Sala isolada {room} fechada",
       "title": "O seu caderno"
     },
     "past": "{count, plural, one {Vencedor} other {Vencedores}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "Está na sala de exame",
       "reading": "A ler o seu dispositivo…",
+      "talk": "Sala isolada {room}: {names}",
       "used": "Exame usado"
     },
     "seat": {

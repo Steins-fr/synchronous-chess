@@ -390,6 +390,16 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             expect(button('Use a vaccine')?.disabled).toBe(true);
         });
 
+        test('should tell the player its isolated room closed, in its notebook', async () => {
+            await meeting();
+            session().enterRoom(0);
+            of('bob').enterRoom(0);
+            await until(() => of('bob').game()?.rooms.playersIn(0).length === 2);
+            of('bob').closeRoom();
+            await until(() => notebook().join() === '0:00 · Isolated room 1 closed');
+            expect(history()).toEqual(['0:00 · Isolated room 1 closed: alice, bob']);
+        });
+
         test('should leave a page without its secrets out of the match, what it read lost too', async () => {
             await meeting();
             await click('Check');

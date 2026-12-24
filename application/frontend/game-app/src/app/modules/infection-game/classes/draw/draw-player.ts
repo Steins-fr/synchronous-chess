@@ -7,7 +7,7 @@ import { SecretStore } from '@app/modules/mental-poker/classes/secret-store';
 import { KeyDeal, maskShare, ThresholdKey } from '@app/modules/mental-poker/classes/threshold-key';
 import { proveEqualLogs } from '@app/modules/mental-poker/classes/zk-proofs';
 import {
-    DealComplaint, IGGameSessionType, InfectionDealMessage, InfectionDrawPayloads, InfectionKeyMessage, InfectionRotateMessage,
+    DealComplaint, IGGameSessionType, InfectionDealMessage, InfectionDrawPayloads, InfectionKeyMessage, InfectionRotateMessage, ProvenPairKey,
 } from '../game-sessions/infection-messages';
 import { DrawStep, InfectionDraw, pairKeyOf } from './infection-draw';
 import { InfectionSecrets, SecretRotation } from './infection-secrets';
@@ -91,6 +91,12 @@ export class DrawPlayer {
         return secrets && { journal: await secrets.journal(), pairKey: await this.pairKey(secrets, other) };
     }
 
+    /** The key the local player shares with another one, for every page to judge what this one sealed: undefined when its secrets are lost */
+    public async provenPairKey(other: number): Promise<ProvenPairKey | undefined> {
+        const secrets: InfectionSecrets | undefined = await this.secrets();
+        return secrets && this.provePairKey(secrets, other);
+    }
+
     /** The secret of its own envelopes, disclosed once the meetings are over: undefined when it is lost */
     public async journal(): Promise<string | undefined> {
         return (await this.secrets())?.journal();
@@ -162,7 +168,7 @@ export class DrawPlayer {
             const pairKey: bigint = await this.pairKey(secrets, dealer);
             const share: bigint | undefined = await this.draw.dealtShare(dealer, this.player, pairKey);
             if (share === undefined) {
-                return this.complain(secrets, dealer, pairKey);
+                return { dealer, ...await this.provePairKey(secrets, dealer) };
             }
             received.push(share);
             await pause();
@@ -171,13 +177,12 @@ export class DrawPlayer {
         return null;
     }
 
-    private async complain(secrets: InfectionSecrets, dealer: number, pairKey: bigint): Promise<DealComplaint> {
-        const secret: bigint = await secrets.exchangeSecret();
-        const [key, dealerKey] = [this.draw.keys.get(this.player) as bigint, this.draw.keys.get(dealer) as bigint];
+    private async provePairKey(secrets: InfectionSecrets, other: number): Promise<ProvenPairKey> {
+        const [secret, pairKey] = [await secrets.exchangeSecret(), await this.pairKey(secrets, other)];
+        const [key, otherKey] = [this.draw.keys.get(this.player) as bigint, this.draw.keys.get(other) as bigint];
         return {
-            dealer,
             pairKey: pairKey.toString(16),
-            proof: await proveEqualLogs(this.cipher, this.draw.context('verdict', this.player, dealer), [this.cipher.generator, dealerKey], [key, pairKey], secret),
+            proof: await proveEqualLogs(this.cipher, this.draw.context('verdict', this.player, other), [this.cipher.generator, otherKey], [key, pairKey], secret),
         };
     }
 

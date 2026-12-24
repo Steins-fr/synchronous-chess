@@ -18,7 +18,7 @@ describe('Veils', () => {
     });
 
     test('should tell the opening of a veiled state from another one', () => {
-        const opening: Opening = { states: [1, 2, 7, 0], randomness: Veils.randomness() };
+        const opening: Opening = { states: [1, 2, 7, 0], randomness: Veils.randomness(), healings: 0 };
         const veiled = veils.veil(opening);
 
         expect(veils.isOpening(veiled, opening)).toBe(true);
@@ -28,14 +28,28 @@ describe('Veils', () => {
     });
 
     test('should write an opening, always as long, then read it', () => {
-        const opening: Opening = { states: [1, 2, 9, 0], randomness: 5n };
-        expect(veils.write(opening)).toEqual(`1290${ '5'.padStart(64, '0') }`);
+        const opening: Opening = { states: [1, 2, 9, 0], randomness: 5n, healings: 3 };
+        expect(veils.write(opening)).toEqual(`12903${ '5'.padStart(64, '0') }`);
         expect(veils.read(veils.write(opening))).toEqual(opening);
     });
 
-    test('should read no opening of another form, nor a state no device of the match reaches', () => {
+    test('should read no opening of another form, nor a state or healings no device of the match reaches', () => {
         const randomness: string = '5'.padStart(64, '0');
-        [undefined, 12, '', `129${ randomness }`, `12900${ randomness }`, `129Z${ randomness }`, `129a${ randomness }`]
+        [undefined, 12, '', `1290${ randomness }`, `129000${ randomness }`, `129Z0${ randomness }`, `129a0${ randomness }`, `12905${ randomness }`]
             .forEach((text: unknown) => expect(veils.read(text)).toBeUndefined());
+    });
+
+    test.each([['another one', 5n, 12n], ['a smaller one', 12n, 5n], ['the same one', 5n, 5n]])('should tell a state veiled again with %s', (_, from, to) => {
+        const states: ReadonlyArray<number> = [1, 2, 7, 0];
+        const [former, state, other] = [veils.veil({ states, randomness: from }), veils.veil({ states, randomness: to }), veils.veil({ states: [1, 2, 6, 0], randomness: to })];
+        const shift: string = Veils.shift(from, to);
+
+        expect(shift).toHaveLength(65);
+        expect(Veils.shifted(from, shift)).toEqual(to);
+        expect(veils.isShifted(former, state, shift)).toBe(true);
+        expect(veils.isShifted(former, other, shift)).toBe(false);
+        expect(veils.isShifted(former, { ...state, c2: other.c2 }, shift)).toBe(false);
+        expect(veils.isShifted(former, state, Veils.shift(from, to + 1n))).toBe(false);
+        [undefined, '', shift.slice(1), `${ shift }0`].forEach((text: string | undefined) => expect(veils.isShifted(former, state, text)).toBe(false));
     });
 });

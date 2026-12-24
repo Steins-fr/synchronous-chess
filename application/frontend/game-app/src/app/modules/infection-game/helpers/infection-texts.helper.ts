@@ -92,6 +92,11 @@ export function eventText(event: InfectionEvent, names: ReadonlyArray<string>, o
                 : healingText(time, names[event.player], outcome);
         case InfectionEventKind.CHECK:
             return { key: key(marker('table.event.check', undefined, 'infection')), params: { time, name: names[event.player] } };
+        case InfectionEventKind.STAY:
+            return {
+                key: key(marker('table.event.stay', undefined, 'infection')),
+                params: { time, room: event.room + 1, names: event.players.map((player: number) => names[player]).join(', ') },
+            };
         case InfectionEventKind.ENDED:
             return event.agreed
                 ? { key: key(marker('table.event.agreed', undefined, 'infection')), params: { time } }
@@ -131,6 +136,8 @@ export function notebookText(event: InfectionEvent, partner: string, state: Devi
             return { key: key(marker('table.notebook.abandoned', undefined, 'infection')), params: { time, name: partner } };
         case InfectionEventKind.HEALING:
             return { key: key(marker('table.notebook.healing', undefined, 'infection')), params: { time } };
+        case InfectionEventKind.STAY:
+            return { key: key(marker('table.notebook.stay', undefined, 'infection')), params: { time, room: event.room + 1 } };
         default:
             return state === null
                 ? { key: key(marker('table.notebook.check', undefined, 'infection')), params: { time } }

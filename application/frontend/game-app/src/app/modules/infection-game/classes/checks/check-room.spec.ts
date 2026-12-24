@@ -46,7 +46,7 @@ describe('CheckRoom', () => {
         ['healed since its last contact', 3, 1, { infected: false, vaccines: 0 }],
         ['no state of the rules', 12, 0, null],
     ])('should let a player read its device, %s, with the answers of a majority', async (_, state, healings, expected) => {
-        room.enter(0, BOB, veil(state), healings);
+        room.enter(0, BOB, veil(state));
         expect([room.awaits(0, 0), room.awaits(1, 0), room.isAnswered(1)]).toEqual([false, false, false]);
         await ask(0);
         expect([room.awaits(0, 0), room.awaits(0, BOB)]).toEqual([true, false]);
@@ -55,14 +55,14 @@ describe('CheckRoom', () => {
         await answer(0, 4);
 
         expect([room.awaits(0, 2), room.isAnswered(0), room.answeredVisits(BOB), room.answeredVisits(0)]).toEqual([false, true, [0], []]);
-        expect(await room.read(0, made.players[BOB])).toEqual({ visit: 0, state: expected });
+        expect(await room.read(0, made.players[BOB], healings)).toEqual({ visit: 0, state: expected });
     });
 
     test('should ask nothing but its own state blinded, for this stay', async () => {
         const [state, other] = [veil(2), veil(3)];
-        room.enter(0, BOB, other, 0);
+        room.enter(0, BOB, other);
         const former: Blinding = await ask(0);
-        room.enter(1, BOB, state, 0);
+        room.enter(1, BOB, state);
         const blinding: Blinding = await room.blindingOf(1, made.players[BOB]) as Blinding;
 
         const forgeries: ReadonlyArray<[unknown, unknown]> = [
@@ -76,7 +76,7 @@ describe('CheckRoom', () => {
     });
 
     test('should refuse an answer not made with the share of the key of its player', async () => {
-        room.enter(0, BOB, veil(2), 0);
+        room.enter(0, BOB, veil(2));
         await ask(0);
         const { share, proof }: ProvenShare = await room.answerOf(0, 2, made.players[2]) as ProvenShare;
 
@@ -87,7 +87,7 @@ describe('CheckRoom', () => {
     });
 
     test('should neither ask, answer nor read without its secrets', async () => {
-        room.enter(0, BOB, veil(2), 0);
+        room.enter(0, BOB, veil(2));
         await ask(0);
         // The secrets of another draw in its tab
         sessionStorage.clear();
@@ -96,6 +96,6 @@ describe('CheckRoom', () => {
 
         expect(await room.blindingOf(0, lost)).toBeUndefined();
         expect(await room.answerOf(0, BOB, lost)).toBeUndefined();
-        expect(await room.read(0, lost)).toBeUndefined();
+        expect(await room.read(0, lost, 0)).toBeUndefined();
     });
 });

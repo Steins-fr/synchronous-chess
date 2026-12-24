@@ -88,6 +88,7 @@
       "check": "{time} · {name} masuk ke ruang pemeriksaan",
       "contact": "{time} · {first} dan {second}: kontak",
       "healing": "{time} · {name} memakai vaksin",
+      "stay": "{time} · Ruang isolasi {room} ditutup: {names}",
       "timeOver": "{time} · Waktu habis"
     },
     "history": "Kejadian pertandingan",
@@ -107,6 +108,7 @@
       "healing": "{time} · Vaksin dipakai",
       "healthy": "{time} · Pemeriksaan: sehat, {count, plural, other {# vaksin}}",
       "infected": "{time} · Pemeriksaan: terinfeksi, {count, plural, other {# vaksin}}",
+      "stay": "{time} · Ruang isolasi {room} ditutup",
       "title": "Buku catatan Anda"
     },
     "past": "{count, plural, other {Pemenang}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} dtk",
       "read": "Anda di ruang pemeriksaan",
       "reading": "Membaca perangkat Anda…",
+      "talk": "Ruang isolasi {room}: {names}",
       "used": "Sudah diperiksa"
     },
     "seat": {

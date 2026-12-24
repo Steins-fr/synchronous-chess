@@ -10,9 +10,8 @@ import { decodeState, healInWorlds, maxStateOf } from '../rules/worlds';
 /** The reading of a device, during a stay in the check room, as the chain holds it */
 interface CheckReading {
     readonly player: number;
-    /** The veiled state of the player, and its healings since, as it entered */
+    /** The veiled state of the player, as it entered */
     readonly veiled: ElGamalCipherText;
-    readonly healings: number;
     /** What the other pages answer: the state blinded by its player, none before it asked */
     readonly blinded: bigint | null;
     /** The answers, by player */
@@ -37,8 +36,8 @@ export class CheckRoom {
     public constructor(private readonly draw: InfectionDraw) {}
 
     /** A player entered: it reads its state as it is then */
-    public enter(visit: number, player: number, veiled: ElGamalCipherText, healings: number): void {
-        this.readings.set(visit, { player, veiled, healings, blinded: null, shares: new Map() });
+    public enter(visit: number, player: number, veiled: ElGamalCipherText): void {
+        this.readings.set(visit, { player, veiled, blinded: null, shares: new Map() });
     }
 
     public reading(visit: number): CheckReading | undefined {
@@ -101,9 +100,13 @@ export class CheckRoom {
         return keyShare === undefined ? undefined : this.draw.thresholdKey.proveShare(this.answerContext(visit, player), blinded as bigint, player, keyShare);
     }
 
-    /** The device of the local player, the player of the stay, once answered: undefined when its secrets are lost */
-    public async read(visit: number, drawPlayer: DrawPlayer): Promise<DeviceReading | undefined> {
-        const { player, veiled, healings, blinded, shares }: CheckReading = this.readings.get(visit) as CheckReading;
+    /**
+     * The device of the local player, the player of the stay, once answered: undefined when its secrets are lost
+     *
+     * @param healings the vaccines it used since its last contact, as it entered
+     */
+    public async read(visit: number, drawPlayer: DrawPlayer, healings: number): Promise<DeviceReading | undefined> {
+        const { player, veiled, blinded, shares }: CheckReading = this.readings.get(visit) as CheckReading;
         const [secret, keyShare] = [await drawPlayer.blindingSecret(visit, veiled), await drawPlayer.keyShare()];
         if (secret === undefined || keyShare === undefined) {
             return undefined;

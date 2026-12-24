@@ -2,6 +2,7 @@ import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { ContactEffect, HealingEffect } from './device';
 import { InfectionEventKind, InfectionGameState, InfectionPhase } from './infection-game-state';
 import { INFECTION_RULES, VictoryRule } from './infection-rules';
+import { KnownContact } from './replay';
 
 const START: number = 50_000;
 const SECOND: number = 1000;
@@ -37,13 +38,13 @@ describe('InfectionGameState', () => {
         expect(game.heal(0, after(1))).toBe(Applied.APPLIED);
         expect(game.heal(0, after(2))).toBe(Applied.APPLIED);
         expect(game.heal(2, after(2))).toBe(Applied.APPLIED);
-        expect(game.healings()).toEqual([2, 0, 1, 0, 0]);
+        expect(game.healings.counts()).toEqual([2, 0, 1, 0, 0]);
         touch(0, 1, 3);
 
         // The healings of the players touching apply with their contact
-        expect(game.healings()).toEqual([0, 0, 1, 0, 0]);
+        expect(game.healings.counts()).toEqual([0, 0, 1, 0, 0]);
         touch(3, 0, 4);
-        expect(game.healings()).toEqual([0, 0, 1, 0, 0]);
+        expect(game.healings.counts()).toEqual([0, 0, 1, 0, 0]);
         expect(game.events()).toEqual([
             { kind: InfectionEventKind.HEALING, at: SECOND, player: 0 },
             { kind: InfectionEventKind.HEALING, at: 2 * SECOND, player: 0 },
@@ -67,7 +68,7 @@ describe('InfectionGameState', () => {
     it('should ignore the healings beyond the vaccines a player may have', () => {
         [1, 2, 3, 4].forEach(() => expect(game.heal(0, START)).toBe(Applied.APPLIED));
         expect(game.heal(0, START)).toBe(Applied.IGNORED);
-        expect(game.healings()[0]).toEqual(4);
+        expect(game.healings.counts()[0]).toEqual(4);
     });
 
     it('should tell a contact not made in time', () => {
@@ -276,7 +277,7 @@ describe('InfectionGameState', () => {
             expect(game.open(1)).toBe(Applied.IGNORED);
             expect(game.opened()).toEqual([1]);
             expect(game.awaited()).toEqual([0, 2, 3, 4]);
-            game.finish([0], [3], [2]);
+            game.finish([0], { cheaters: [3], unverified: [2], stays: new Map(), known: new Map() });
 
             expect(game.phase()).toBe(InfectionPhase.OVER);
             expect(game.awaited()).toEqual([]);
@@ -307,6 +308,77 @@ describe('InfectionGameState', () => {
             expect(game.phase()).toBe(InfectionPhase.OVER);
             expect(game.step()).toEqual(3);
             expect(game.result()).toEqual({ world: null, outcomes: [], standings: [], cheaters: [], unverified: [] });
+        });
+    });
+
+    describe('the isolated rooms', () => {
+        /** Players 0 and 1 closed in the room */
+        function closed(): void {
+            game.move(0, 0, after(1));
+            game.move(1, 0, after(1));
+            expect(game.closeRoom(0, [0, 1], after(2))).toMatchObject({ id: 0, room: 0, players: [0, 1] });
+        }
+
+        it('should take a player in a room out of the hall, its requests void', () => {
+            game.ask(0, 1, START);
+            game.ask(2, 0, START);
+            expect(game.move(0, 0, after(1))).toBe(Applied.APPLIED);
+
+            expect(game.hall.requests()).toEqual([]);
+            expect([game.ask(0, 1, after(1)), game.ask(1, 0, after(1)), game.enterCheck(0, after(1)), game.ask(0, 9, after(1))])
+                .toEqual([Applied.IGNORED, Applied.IGNORED, Applied.IGNORED, Applied.IGNORED]);
+            expect(game.move(0, null, after(2))).toBe(Applied.APPLIED);
+            expect(game.ask(0, 1, after(2))).toBe(Applied.APPLIED);
+        });
+
+        it('should not move a player making a contact, in the check room, or after the match', () => {
+            game.ask(0, 1, START);
+            game.accept(1, 0, START);
+            game.enterCheck(2, START);
+            expect([0, 1, 2].map((player: number) => game.move(player, 0, START))).toEqual([Applied.IGNORED, Applied.IGNORED, Applied.IGNORED]);
+            expect(game.move(3, 5, START)).toBe(Applied.IGNORED);
+
+            game.elapse(after(600));
+            expect(game.move(3, 0, after(600))).toBe(Applied.IGNORED);
+        });
+
+        it('should tell a room closed, not what its players do in it', () => {
+            game.heal(0, after(0));
+            closed();
+
+            expect(game.closeRoom(0, [0, 1], after(3))).toBeUndefined();
+            expect([game.healings.counts()[0], game.healings.mayBe(0, 1), game.healings.mayBe(2, 1)]).toEqual([0, true, false]);
+            expect(game.heal(0, after(3))).toBe(Applied.IGNORED);
+            expect(game.events().at(-1)).toEqual({ kind: InfectionEventKind.STAY, at: 2 * SECOND, stay: 0, room: 0, players: [0, 1] });
+        });
+
+        it('should let a player out of a closed room meet nobody until its device is known, but heal itself', () => {
+            closed();
+            game.elapse(after(122));
+            expect(game.rooms.places()).toEqual([null, null, null, null, null]);
+            expect([game.ask(0, 2, after(122)), game.ask(2, 0, after(122)), game.enterCheck(0, after(122))]).toEqual([Applied.IGNORED, Applied.IGNORED, Applied.IGNORED]);
+            expect(game.heal(0, after(122))).toBe(Applied.APPLIED);
+
+            game.rooms.settle(0);
+            expect(game.ask(0, 2, after(123))).toBe(Applied.APPLIED);
+        });
+
+        it('should open the rooms at the end, then tell what the players did in them, after their closing', () => {
+            closed();
+            touch(2, 3, 3);
+            game.agree(0, true, [], after(4));
+            [1, 2, 3, 4].forEach((player: number) => game.agree(player, true, [], after(4)));
+            expect([game.phase(), game.rooms.stays()[0].endedAt]).toEqual([InfectionPhase.DISCLOSING, after(4)]);
+
+            const inside = { kind: InfectionEventKind.CONTACT, at: 3 * SECOND, first: 0, second: 1 } as const;
+            const known = new Map<number, KnownContact>([[1, { states: [{ infected: true, vaccines: 0 }, { infected: false, vaccines: 0 }], paired: false }]]);
+            game.finish([0], { cheaters: [], unverified: [], stays: new Map([[0, [inside]]]), known });
+
+            expect(game.events().map(({ kind }) => kind)).toEqual([
+                InfectionEventKind.STAY, InfectionEventKind.CONTACT, InfectionEventKind.CONTACT, InfectionEventKind.ENDED,
+            ]);
+            expect(game.events()[1]).toEqual(inside);
+            expect(game.result()?.outcomes).toEqual([{ effect: ContactEffect.INFECTION, carrier: 0 }, { effect: ContactEffect.INFECTION, carrier: 2 }]);
         });
     });
 });

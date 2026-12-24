@@ -1,11 +1,13 @@
+import { CryptoHelper } from '@app/helpers/crypto.helper';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { ProvenShare } from '@app/modules/mental-poker/classes/threshold-key';
 import { InfectionContacts } from '@testing/infection-contacts';
 import { TEST_GROUP } from '@testing/sra-test-group';
+import { TestHelper } from '@testing/test.helper';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { contactContext, ContactSeal } from '../contacts/contact-player';
 import { envelopeKey, seal, SealedEnvelope } from '../contacts/sealed-envelope';
+import { IGGameSessionType } from '../game-sessions/infection-messages';
 import { Audit } from './audit';
 import { MatchEnding } from './match-ending';
 
@@ -20,11 +22,17 @@ describe('MatchEnding', () => {
 
     const journalOf = async (player: number): Promise<string> => await table.made.players[player].journal() as string;
 
+    const context = (step: 'accept' | 'conclude'): string => table.made.draw.context('contact', 'hall', 0, step);
+
+    const disclose = (player: number, journal: unknown, keys: unknown, complaints: unknown): Promise<boolean> =>
+        ending.disclose(player, TestHelper.cast({ from: `player-${ player }`, type: IGGameSessionType.DISCLOSE, payload: { journal, keys, complaints } }));
+
     /** Every player discloses its journal, but some of them, gone */
     async function disclosed(...gone: ReadonlyArray<number>): Promise<void> {
         for (const [player, page] of table.pages.entries()) {
             if (!gone.includes(player)) {
-                expect(await ending.disclose(player, await journalOf(player), await page.receivedKeys())).toBe(true);
+                await page.currentOpening();
+                expect(await disclose(player, await journalOf(player), table.envelopes[player].receivedKeys(), [])).toBe(true);
             }
         }
     }
@@ -35,7 +43,7 @@ describe('MatchEnding', () => {
 
     /** The players the audit names, then the ones it can not judge */
     async function audited(): Promise<[number[], number[]]> {
-        const { forgers, unverified }: Audit = await ending.audit();
+        const { forgers, unverified }: Audit = await ending.audit(0);
         return [[...forgers.keys()], [...unverified]];
     }
 
@@ -58,7 +66,7 @@ describe('MatchEnding', () => {
         await ending.open(0, share.toString(16), proof);
 
         const counts: ReadonlyArray<number | undefined> = await Promise.all(table.made.draw.list.map((cipherText) => table.made.decrypt(cipherText)));
-        expect(ending.world()).toBe(table.ledger.worlds[counts.indexOf(1)]);
+        expect(ending.world()).toBe(counts.indexOf(1));
     });
 
     test('should refuse a share not made with the share of the key of its player', async () => {
@@ -68,23 +76,27 @@ describe('MatchEnding', () => {
         }
     });
 
-    test('should refuse a journal the player did not commit to, or keys of another form', async () => {
+    test('should refuse a journal the player did not commit to, or of another form than the one of a page, or keys of another form', async () => {
         await table.meet(ALICE, BOB);
         const journal: string = await journalOf(ALICE);
         const disclosures: ReadonlyArray<[unknown, unknown]> = [
-            [JOURNAL, []], [undefined, []], [await journalOf(BOB), []], [journal, null], [journal, ['key']], [journal, [[0, 1]]], [journal, [[0, 'key']]],
-            [journal, [[0, JOURNAL], [1, JOURNAL]]],
+            [JOURNAL, []], [undefined, []], [await journalOf(BOB), []], [journal, null], [journal, ['key']], [journal, [1]], [journal, Array.from({ length: 4001 }, () => JOURNAL)],
         ];
         for (const [value, keys] of disclosures) {
-            expect(await ending.disclose(ALICE, value, keys)).toBe(false);
+            expect(await disclose(ALICE, value, keys, [])).toBe(false);
         }
-        expect(await ending.disclose(ALICE, journal, [])).toBe(true);
+        expect(await disclose(ALICE, journal, [], null)).toBe(false);
+        // No key derives from an empty one, its digest committed to
+        const committed = vi.spyOn(table.made.draw.journals, 'get').mockReturnValue(await CryptoHelper.sha256(''));
+        expect(await disclose(ALICE, '', [], [])).toBe(false);
+        committed.mockRestore();
+        expect(await disclose(ALICE, journal, [], [])).toBe(true);
     });
 
     describe('audit', () => {
         test('should find nothing against honest players, some of them gone', async () => {
             for (const [from, to] of [[ALICE, BOB], [CAROL, ALICE], [BOB, ALICE], [DAVE, CAROL], [ALICE, BOB]]) {
-                table.healings[from] = 1;
+                table.heal(from);
                 await table.meet(from, to);
             }
             await disclosed(ALICE);
@@ -94,21 +106,21 @@ describe('MatchEnding', () => {
         test('should name both players of a contact giving states the rules do not, once', async () => {
             await table.meet(ALICE, BOB);
             const { seal: sealed, after } = await table.conclude(CAROL, DAVE);
-            table.ledger.conclude(table.next, sealed, [after[1], after[1]]);
+            table.ledger.conclude(table.next, sealed, [after[1], after[1]], table.messageOf(CAROL));
             table.confirm(CAROL, DAVE);
             await disclosed();
 
-            const { forgers }: Audit = await ending.audit();
-            expect([...forgers].map(([player, { id }]) => [player, id])).toEqual([[CAROL, 1], [DAVE, 1]]);
+            const { forgers }: Audit = await ending.audit(0);
+            expect([...forgers]).toEqual([CAROL, DAVE].map((player: number) => [player, { from: `player-${ player }`, type: 'contact', payload: 1 }]));
         });
 
         test('should name both players of a contact whose envelopes hold no opening', async () => {
             await table.conclude(ALICE, BOB);
             const { pairKey } = await table.made.players[BOB].sealingKeys(ALICE) as { pairKey: bigint };
-            table.ledger.accept(0, await seal(await journalOf(BOB), contactContext(table.made.draw, 0, ContactSeal.ACCEPT), BOB, [{ player: ALICE, pairKey }], 'opening'));
-            const { concluded, after } = { concluded: await seal(await journalOf(ALICE), contactContext(table.made.draw, 0, ContactSeal.CONCLUDE), ALICE, [{ player: BOB, pairKey }], 'none'),
+            table.ledger.accept(0, await seal(await journalOf(BOB), context('accept'), BOB, [{ player: ALICE, pairKey }], 'opening'));
+            const { concluded, after } = { concluded: await seal(await journalOf(ALICE), context('conclude'), ALICE, [{ player: BOB, pairKey }], 'none'),
                 after: [table.ledger.stateOf(ALICE), table.ledger.stateOf(BOB)] as const };
-            table.ledger.conclude(0, concluded, after);
+            table.ledger.conclude(0, concluded, after, table.messageOf(ALICE));
             table.confirm(ALICE, BOB);
             await disclosed();
             expect(await audited()).toEqual([[ALICE, BOB], []]);
@@ -117,10 +129,10 @@ describe('MatchEnding', () => {
         test('should name alone the author of an envelope its journal does not open', async () => {
             const { seal: sealed, after } = await table.conclude(ALICE, BOB);
             const { pairKey } = await table.made.players[BOB].sealingKeys(ALICE) as { pairKey: bigint };
-            const other: SealedEnvelope = await seal(JOURNAL, contactContext(table.made.draw, 0, ContactSeal.ACCEPT), BOB, [{ player: ALICE, pairKey }],
+            const other: SealedEnvelope = await seal(JOURNAL, context('accept'), BOB, [{ player: ALICE, pairKey }],
                 table.ledger.veils.write(await table.pages[BOB].currentOpening() as never));
             table.ledger.accept(0, other);
-            table.ledger.conclude(0, sealed, after);
+            table.ledger.conclude(0, sealed, after, table.messageOf(ALICE));
             table.confirm(ALICE, BOB);
             await disclosed();
 
@@ -130,41 +142,40 @@ describe('MatchEnding', () => {
         test('should name both players of a forged contact, its author sealing it with another secret to take the blame alone', async () => {
             const { after } = await table.conclude(ALICE, BOB);
             const { pairKey } = await table.made.players[BOB].sealingKeys(ALICE) as { pairKey: bigint };
-            const context: string = contactContext(table.made.draw, 0, ContactSeal.CONCLUDE);
-            const forged: SealedEnvelope = await seal(JOURNAL, context, ALICE, [{ player: BOB, pairKey }], 'none');
-            table.ledger.conclude(0, forged, [after[1], after[1]]);
+            const forged: SealedEnvelope = await seal(JOURNAL, context('conclude'), ALICE, [{ player: BOB, pairKey }], 'none');
+            table.ledger.conclude(0, forged, [after[1], after[1]], table.messageOf(ALICE));
             table.confirm(ALICE, BOB);
-            const key: string = await envelopeKey(JOURNAL, context, forged.nonce);
+            const key: string = await envelopeKey(JOURNAL, context('conclude'), forged.nonce);
 
             // Whether the accomplice gives the key it received, or tells it has none
-            for (const keys of [[[0, key]], []]) {
+            for (const keys of [[key], []]) {
                 await disclosed(BOB);
-                await ending.disclose(BOB, await journalOf(BOB), keys);
+                await disclose(BOB, await journalOf(BOB), keys, []);
                 expect(await audited()).toEqual([[ALICE, BOB], []]);
             }
         });
 
         test('should name alone the author of an envelope its journal does not open, its recipient gone', async () => {
             const { seal: sealed, after } = await table.conclude(ALICE, BOB);
-            table.ledger.conclude(0, { ...sealed, nonce: 'a'.repeat(24) }, after);
+            table.ledger.conclude(0, { ...sealed, nonce: 'a'.repeat(24) }, after, table.messageOf(ALICE));
             table.confirm(ALICE, BOB);
             await disclosed(BOB);
             expect((await audited())[0]).toEqual([ALICE]);
         });
 
-        test('should name once a player not giving the keys it received from players gone', async () => {
+        test('should name once a player not giving the keys it received from players gone, themselves left out', async () => {
             await table.meet(ALICE, BOB);
             await table.meet(CAROL, BOB);
             await disclosed(ALICE, BOB, CAROL);
-            await ending.disclose(BOB, await journalOf(BOB), []);
-            expect(await audited()).toEqual([[BOB], []]);
+            await disclose(BOB, await journalOf(BOB), [], []);
+            expect(await audited()).toEqual([[BOB], [ALICE, CAROL]]);
         });
 
         test('should name a player giving a wrong key', async () => {
             await table.meet(ALICE, BOB);
             await disclosed(ALICE, BOB);
-            await ending.disclose(BOB, await journalOf(BOB), [[0, JOURNAL]]);
-            expect(await audited()).toEqual([[BOB], []]);
+            await disclose(BOB, await journalOf(BOB), [JOURNAL], []);
+            expect(await audited()).toEqual([[BOB], [ALICE]]);
         });
 
         test('should not judge the contacts of two players both gone', async () => {
@@ -172,7 +183,7 @@ describe('MatchEnding', () => {
             await table.meet(BOB, ALICE);
             await table.meet(BOB, CAROL);
             await disclosed(ALICE, BOB);
-            expect(await audited()).toEqual([[], [BOB, ALICE]]);
+            expect(await audited()).toEqual([[], [ALICE, BOB]]);
         });
     });
 });

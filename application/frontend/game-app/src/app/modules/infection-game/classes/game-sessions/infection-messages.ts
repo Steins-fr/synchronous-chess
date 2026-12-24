@@ -47,6 +47,18 @@ export enum IGGameSessionType {
     SHARE = 'IG_share',
     /** A player leaves the check room */
     LEAVE = 'IG_leave',
+    /** A player enters an isolated room, or goes back to the hall */
+    MOVE = 'IG_move',
+    /** A player closes its isolated room */
+    CLOSE = 'IG_close',
+    /** What a player of a closed room does, sealed for the other ones */
+    SEALED = 'IG_sealed',
+    /** The page of a player out of a closed room gives its device, veiled again */
+    PUBLISH = 'IG_publish',
+    /** The page of another player of the room vouches for it */
+    VOUCH = 'IG_vouch',
+    /** Nobody vouched for it in time: the page of the player opens the stay to everyone */
+    OPEN_STAY = 'IG_openStay',
     /** A player agrees to end the match, or changes its mind */
     FINISH = 'IG_finish',
     /** The meetings are over: a player discloses its journal, which opens its envelopes */
@@ -74,11 +86,21 @@ export interface InfectionDealMessage extends GameRound {
     shares: ReadonlyArray<string | null>;
 }
 
-/** The value of a dealer is not the one it committed to: the key shared with it lets every page judge */
-export interface DealComplaint {
-    dealer: number;
+/** The key a player shares with another one, told with its proof: it lets every page judge what this one masked with it */
+export interface ProvenPairKey {
     pairKey: string;
     proof: EqualLogsProof;
+}
+
+/** The value of a dealer is not the one it committed to */
+export interface DealComplaint extends ProvenPairKey {
+    dealer: number;
+}
+
+/** An envelope of a closed room, by its rank, whose author gave the player a wrong key: its page followed the room no more */
+export interface EnvelopeComplaint extends ProvenPairKey {
+    stay: number;
+    envelope: number;
 }
 
 export interface InfectionVerdictMessage extends GameRound {
@@ -127,8 +149,41 @@ export interface InfectionShareMessage extends GameRound {
 
 export interface InfectionDiscloseMessage extends GameRound {
     journal: string;
-    /** The keys of the envelopes it received, by contact: they open the ones of a player gone */
-    keys: ReadonlyArray<readonly [number, string]>;
+    /** The keys of the envelopes it received: they open the ones of a player gone */
+    keys: ReadonlyArray<string>;
+    complaints: ReadonlyArray<EnvelopeComplaint>;
+}
+
+export interface InfectionRoomMessage extends GameRound {
+    /** None for the hall */
+    room: number | null;
+}
+
+export interface InfectionCloseMessage extends GameRound {
+    /** The players in the room, as the page of the player sees them: another one entering meanwhile, it stays open */
+    players: ReadonlyArray<number>;
+}
+
+/** A stay in a closed room is told by its rank in the match */
+export interface InfectionSealedMessage extends GameRound {
+    stay: number;
+    seal: SealedEnvelope;
+}
+
+export interface InfectionPublishMessage extends InfectionSealedMessage {
+    state: ElGamalCipherTextHex;
+}
+
+export interface InfectionVouchMessage extends GameRound {
+    stay: number;
+    /** The player whose device is right */
+    player: number;
+}
+
+export interface InfectionOpenStayMessage extends GameRound {
+    stay: number;
+    /** The keys of the envelopes of the room, then the one of the device of the player */
+    keys: ReadonlyArray<string>;
 }
 
 export interface InfectionOpenMessage extends GameRound {
@@ -172,6 +227,12 @@ export interface InfectionMovePayloads {
     [IGGameSessionType.BLIND]: InfectionBlindMessage;
     [IGGameSessionType.SHARE]: InfectionShareMessage;
     [IGGameSessionType.LEAVE]: GameRound;
+    [IGGameSessionType.MOVE]: InfectionRoomMessage;
+    [IGGameSessionType.CLOSE]: InfectionCloseMessage;
+    [IGGameSessionType.SEALED]: InfectionSealedMessage;
+    [IGGameSessionType.PUBLISH]: InfectionPublishMessage;
+    [IGGameSessionType.VOUCH]: InfectionVouchMessage;
+    [IGGameSessionType.OPEN_STAY]: InfectionOpenStayMessage;
     [IGGameSessionType.FINISH]: InfectionFinishMessage;
     [IGGameSessionType.DISCLOSE]: InfectionDiscloseMessage;
     [IGGameSessionType.OPEN]: InfectionOpenMessage;
@@ -217,6 +278,12 @@ export const infectionBlockChains: BlockChainRouting<InfectionPayloads> = {
     [IGGameSessionType.BLIND]: BlockChainName.INFECTION,
     [IGGameSessionType.SHARE]: BlockChainName.INFECTION,
     [IGGameSessionType.LEAVE]: BlockChainName.INFECTION,
+    [IGGameSessionType.MOVE]: BlockChainName.INFECTION,
+    [IGGameSessionType.CLOSE]: BlockChainName.INFECTION,
+    [IGGameSessionType.SEALED]: BlockChainName.INFECTION,
+    [IGGameSessionType.PUBLISH]: BlockChainName.INFECTION,
+    [IGGameSessionType.VOUCH]: BlockChainName.INFECTION,
+    [IGGameSessionType.OPEN_STAY]: BlockChainName.INFECTION,
     [IGGameSessionType.FINISH]: BlockChainName.INFECTION,
     [IGGameSessionType.DISCLOSE]: BlockChainName.INFECTION,
     [IGGameSessionType.OPEN]: BlockChainName.INFECTION,

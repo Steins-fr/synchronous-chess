@@ -8,6 +8,7 @@ import { configureMatch, getReady } from '@testing/match-start';
 import { RoomHub } from '@testing/room-hub';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { MatchPlayer } from '../contacts/match-player';
 import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
 import { InfectionDraw } from '../draw/infection-draw';
@@ -105,6 +106,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
         expect(session.rules).toBe(INFECTION_RULES);
         expect([session.matchStart.setup(), session.setup(), session.secretsLost()]).toEqual([DEFAULT_SETUP, null, false]);
         expect([session.awaited(), session.step(), session.phaseTime()]).toEqual([[], 0, INFECTION_RULES.drawTime]);
+        expect([session.board(), session.myRoom(), session.conversations()]).toEqual([null, null, []]);
     });
 
     test('should route every message of the game to its chain', () => {
@@ -298,7 +300,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
     });
 
     describe('the hall', () => {
-        const [ALICE, BOB, CAROL] = [0, 1, 2];
+        const [ALICE, BOB, CAROL, DAVE] = [0, 1, 2, 3];
         const { ASK, ACCEPT, CONCLUDE, CONFIRM, HEAL, FINISH } = IGGameSessionType;
 
         const gameOf = (name: string): InfectionGameState => of(name).game() as InfectionGameState;
@@ -396,7 +398,8 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             await meeting();
             of('bob').refuseContact(await asked(ALICE, BOB));
             await settled((session: InfectionSession) => session.game()?.hall.requests().length === 0);
-            await asked(ALICE, CAROL);
+            await of('zoe').acceptContact(await asked(ALICE, CAROL));
+            expect(messagesOf(ACCEPT)).toEqual([]);
             of('alice').withdrawContact();
             await settled((session: InfectionSession) => session.game()?.hall.requests().length === 0);
         });
@@ -404,7 +407,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
         test('should heal, then end the match once every player agrees, but the ones away', async () => {
             await meeting();
             of('alice').heal();
-            await settled((session: InfectionSession) => session.game()?.healings()[ALICE] === 1);
+            await settled((session: InfectionSession) => session.game()?.healings.counts()[ALICE] === 1);
             hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
             of('bob').destroy();
             sessions.delete('bob');
@@ -438,7 +441,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
 
             // The page of Alice does not make it again as the chain goes on
             of('dave').heal();
-            await settled((session: InfectionSession) => session.game()?.healings()[3] === 1);
+            await settled((session: InfectionSession) => session.game()?.healings.counts()[3] === 1);
             hub.time += 10_000;
             vi.spyOn(of('bob').clock, 'now').mockReturnValue(hub.time);
             await of('bob').acceptContact(other);
@@ -503,7 +506,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
                 await settled((session: InfectionSession) => session.game()?.visit() === null);
                 of('bob').enterCheck();
                 of('carol').heal();
-                await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+                await settled((session: InfectionSession) => session.game()?.healings.counts()[CAROL] === 1);
                 expect(gameOf('zoe').visit()).toBeNull();
                 expect(hub.reports).toEqual([]);
             });
@@ -557,7 +560,273 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
                 const [blind, share] = [messagesOf(BLIND)[0], messagesOf(SHARE)[0]];
                 [blind, share, { ...share, payload: { ...share.payload as object, visit: 7 } }, { ...blind, from: 'alice' }].forEach((message: AppMessage) => hub.send({ ...message }));
                 of('carol').heal();
-                await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+                await settled((session: InfectionSession) => session.game()?.healings.counts()[CAROL] === 1);
+                expect(hub.reports).toEqual([]);
+            });
+        });
+
+        describe('the isolated rooms', () => {
+            const { SEALED, PUBLISH, VOUCH, OPEN_STAY, CLOSE } = IGGameSessionType;
+
+            const placesOf = (session: InfectionSession): string => JSON.stringify((session.game() as InfectionGameState).rooms.places());
+            const unsettled = (session: InfectionSession): string => [...(session.game() as InfectionGameState).rooms.unsettled().keys()].join();
+
+            /** Some players enter the room, then the first one closes it */
+            async function closed(...players: ReadonlyArray<number>): Promise<void> {
+                for (const player of players) {
+                    of(PLAYERS[player]).enterRoom(0);
+                    await settled((session: InfectionSession) => session.game()?.rooms.places()[player] === 0);
+                }
+                const stays: number = gameOf('zoe').rooms.stays().length;
+                of(PLAYERS[players[0]]).closeRoom();
+                await settled((session: InfectionSession) => session.game()?.rooms.stays().length === stays + 1);
+            }
+
+            /** Alice and Bob touch each other in the room */
+            async function metInside(): Promise<void> {
+                void of('alice').askContact(BOB);
+                await eventually(() => expect(of('bob').board()?.requests()).toHaveLength(1));
+                await of('bob').askContact(ALICE);
+                await eventually(() => ['alice', 'bob'].forEach((name: string) =>
+                    expect(of(name).myRoom()?.events().map(({ kind }: InfectionEvent) => kind)).toEqual([InfectionEventKind.CONTACT])));
+            }
+
+            /** Alice goes back to the hall, and gives her device */
+            async function left(): Promise<void> {
+                of('alice').enterRoom(null);
+                await eventually(() => expect(messagesOf(PUBLISH, 'alice')).toHaveLength(1));
+            }
+
+            async function healed(player: number): Promise<void> {
+                of(PLAYERS[player]).heal();
+                await settled((session: InfectionSession) => session.game()?.healings.counts()[player] === 1);
+            }
+
+            test('should let the players of a closed room meet unseen, then the other ones once they left it', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                await metInside();
+                of('bob').heal();
+                await eventually(() => expect(of('alice').myRoom()?.healings.counts()[BOB]).toBe(1));
+
+                expect([of('zoe').myRoom(), of('carol').myRoom(), contacts(of('zoe')), contacts(of('alice'))]).toEqual([null, null, 0, 0]);
+                expect(of('alice').board()).not.toBe(gameOf('alice').hall);
+                expect(of('carol').board()).toBe(gameOf('carol').hall);
+                expect([messagesOf(ASK), messagesOf(ACCEPT), messagesOf(HEAL)]).toEqual([[], [], []]);
+                expect(messagesOf(SEALED)).toHaveLength(5);
+
+                of('alice').enterRoom(null);
+                await settled((session: InfectionSession) => placesOf(session) === '[null,0,null,null,null]' && unsettled(session) === '');
+                expect([PUBLISH, VOUCH, OPEN_STAY].map((type) => messagesOf(type).length)).toEqual([2, 2, 0]);
+                await met(CAROL, ALICE);
+                states();
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should give each stay its conversation, between its players, closed with the room', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                sessions.forEach((session: InfectionSession) => expect(session.conversations()).toEqual([
+                    { id: 'ig-0-0-r0-0', members: ['alice', 'bob'], open: true, title: { key: 'infection.table.room.talk', params: { room: 1, names: 'alice, bob' } } },
+                ]));
+
+                of('bob').enterRoom(null);
+                await settled((session: InfectionSession) => session.conversations()[0].open === false && unsettled(session) === '');
+                await closed(ALICE, CAROL);
+                expect(of('zoe').conversations().map(({ id, members, open }) => [id, members, open])).toEqual([
+                    ['ig-0-0-r0-0', ['alice', 'bob'], false], ['ig-0-0-r0-1', ['alice', 'carol'], true],
+                ]);
+            });
+
+            test('should find its room again after a reload, and go on in it', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                await metInside();
+                reload('bob');
+                await eventually(() => expect(of('bob').myRoom()?.events()).toEqual(of('alice').myRoom()?.events()));
+                of('bob').heal();
+                await eventually(() => expect(of('alice').myRoom()?.healings.counts()[BOB]).toBe(1));
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should not close a room out of one, nor move out of the match', async () => {
+                await meeting();
+                const { length } = hub.delivered;
+                of('alice').closeRoom();
+                of('zoe').closeRoom();
+                of('zoe').enterRoom(0);
+                expect(hub.delivered).toHaveLength(length);
+                expect(messagesOf(CLOSE)).toEqual([]);
+            });
+
+            test('should ask for nothing in a room it can not follow anymore', async () => {
+                await meeting({ alice: tampering(SEALED, (payload: { seal: SealedEnvelope }) => ({ ...payload, seal: { ...payload.seal, tag: 'a'.repeat(64) } })) });
+                await closed(ALICE, BOB);
+                of('alice').heal();
+                await eventually(() => expect(hub.reported()).toContain(`bob ${ CheatReason.INVALID_MESSAGE } alice`));
+                await of('bob').askContact(ALICE);
+                expect([messagesOf(SEALED, 'bob'), of('bob').sending()]).toEqual([[], false]);
+
+                // Nor opens it to everyone, lacking the key
+                of('bob').enterRoom(null);
+                await settled((session: InfectionSession) => unsettled(session) === '0,1');
+                vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 15_000);
+                of('carol').heal();
+                await settled((session: InfectionSession) => session.game()?.healings.counts()[CAROL] === 1);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY, 'bob')).toEqual([]);
+            });
+
+            test.each([['present', 15_000], ['away', 30_000]])('should open its stay to everyone once nobody vouched for its device, the other player %s', async (presence, wait) => {
+                await meeting({ bob: (message: AppMessage) => message.type === VOUCH ? { ...message, type: 'IG_lost' } : message });
+                await closed(ALICE, BOB);
+                await metInside();
+                if (presence === 'away') {
+                    hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+                    of('bob').destroy();
+                    sessions.delete('bob');
+                }
+                const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+                await left();
+                now.mockReturnValue(wait - 5);
+                await healed(CAROL);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+
+                // When its time is over, without any message
+                now.mockReturnValue(wait);
+                await settled((session: InfectionSession) => !unsettled(session).startsWith('0'));
+                expect(messagesOf(OPEN_STAY).map(({ from }: AppMessage) => from)).toEqual(['alice']);
+                await met(ALICE, CAROL);
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should wait for a player who was away, back since', async () => {
+                await meeting({ bob: (message: AppMessage) => message.type === VOUCH ? { ...message, type: 'IG_lost' } : message });
+                await closed(ALICE, BOB);
+                const bob: InfectionSession = of('bob');
+                hub.leave(rooms.get('bob') as Room<InfectionPayloads>);
+                sessions.delete('bob');
+                const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+                await left();
+                await healed(CAROL);
+                hub.back(rooms.get('bob') as Room<InfectionPayloads>);
+                sessions.set('bob', bob);
+
+                now.mockReturnValue(29_990);
+                await healed(DAVE);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+                now.mockReturnValue(30_000);
+                await eventually(() => expect(messagesOf(OPEN_STAY, 'alice')).toHaveLength(1));
+            });
+
+            test('should not open its stay while its page is cut off from every other player', async () => {
+                await meeting({ bob: (message: AppMessage) => message.type === VOUCH ? { ...message, type: 'IG_lost' } : message });
+                await closed(ALICE, BOB);
+                const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+                await left();
+                const others: ReadonlyArray<[string, InfectionSession]> = [...sessions].filter(([name]) => name !== 'alice');
+                others.forEach(([name]) => {
+                    hub.leave(rooms.get(name) as Room<InfectionPayloads>);
+                    sessions.delete(name);
+                });
+                now.mockReturnValue(30_000);
+                await healed(ALICE);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+
+                // When they are back, its wait starts again
+                others.forEach(([name, session]) => {
+                    hub.back(rooms.get(name) as Room<InfectionPayloads>);
+                    sessions.set(name, session);
+                });
+                await healed(CAROL);
+                now.mockReturnValue(44_990);
+                await healed(DAVE);
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+                now.mockReturnValue(45_000);
+                await eventually(() => expect(messagesOf(OPEN_STAY, 'alice')).toHaveLength(1));
+            });
+
+            test('should keep its stay secret, vouched for as its page was about to open it', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+                hub.hold('bob');
+                await left();
+                await eventually(() => expect(hub.held.map(({ type }: AppMessage) => type)).toEqual([PUBLISH, VOUCH]));
+                const player = (of('alice').played().moves() as MatchMoves).player as MatchPlayer;
+                const openStay = player.openStay.bind(player);
+                const opened = vi.spyOn(player, 'openStay').mockImplementation(async (stay: number) => {
+                    const move = await openStay(stay);
+                    hub.release();
+                    await eventually(() => expect(unsettled(of('alice'))).toBe('1'));
+                    return move;
+                });
+                now.mockReturnValue(15_000);
+                of('carol').heal();
+
+                await settled((session: InfectionSession) => unsettled(session) === '');
+                expect(opened).toHaveBeenCalledTimes(1);
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+            });
+
+            test('should not open its stay once its page is closed', async () => {
+                await meeting({ bob: (message: AppMessage) => message.type === VOUCH ? { ...message, type: 'IG_lost' } : message });
+                await closed(ALICE, BOB);
+                const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+                await left();
+                await healed(CAROL);
+                const player = (of('alice').played().moves() as MatchMoves).player as MatchPlayer;
+                const move = player.move.bind(player);
+                // Closed while its page makes its steps
+                const moved = vi.spyOn(player, 'move').mockImplementation(() => {
+                    of('alice').destroy();
+                    return move();
+                });
+                now.mockReturnValue(15_000);
+                await healed(DAVE);
+                await eventually(() => expect(moved).toHaveBeenCalled());
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(messagesOf(OPEN_STAY)).toEqual([]);
+            });
+
+            test('should still wait for its move on its way, the page having made another step by itself', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                void of('alice').askContact(BOB);
+                await eventually(() => expect(of('bob').board()?.requests()).toHaveLength(1));
+                hub.hold('alice');
+                await of('bob').askContact(ALICE);
+                await eventually(() => expect(hub.held).toHaveLength(1));
+                of('alice').heal();
+                await eventually(() => expect(hub.held).toHaveLength(2));
+
+                // When the step of the page is in the chain, not the vaccine
+                hub.send(hub.held.shift() as AppMessage);
+                await eventually(() => expect(of('alice').myRoom()?.events()).toHaveLength(1));
+                expect(of('alice').sending()).toBe(true);
+                hub.release();
+                await eventually(() => expect(of('alice').sending()).toBe(false));
+            });
+
+            test('should send everyone back to the hall after 2 minutes, then tell what they did once the match is over', async () => {
+                await meeting();
+                await closed(ALICE, BOB);
+                await metInside();
+                hub.time += 120_000;
+                of('carol').heal();
+                await settled((session: InfectionSession) => placesOf(session) === '[null,null,null,null,null]' && unsettled(session) === '');
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.over());
+
+                expect(gameOf('zoe').events().map(({ kind }: InfectionEvent) => kind)).toEqual([
+                    InfectionEventKind.STAY, InfectionEventKind.CONTACT, InfectionEventKind.HEALING, InfectionEventKind.ENDED,
+                ]);
+                expect(new Set([...sessions.values()].map((session: InfectionSession) => JSON.stringify(session.game()?.result()))).size).toBe(1);
                 expect(hub.reports).toEqual([]);
             });
         });
@@ -631,7 +900,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
                 of('carol').claimTimeout();
                 await settled((session: InfectionSession) => session.over());
 
-                expect(gameOf('zoe').result()).toMatchObject({ cheaters: [], unverified: [BOB, ALICE] });
+                expect(gameOf('zoe').result()).toMatchObject({ cheaters: [], unverified: [ALICE, BOB] });
                 expect(hub.reports).toEqual([]);
             });
 
@@ -684,7 +953,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             send('dave', FINISH, { agreed: true, away: 'bob' });
             send('dave', FINISH, { agreed: true, away: ['bob'] });
             of('carol').heal();
-            await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+            await settled((session: InfectionSession) => session.game()?.healings.counts()[CAROL] === 1);
 
             expect(hub.reported().filter((report: string) => report.startsWith('zoe'))).toEqual(
                 ['bob', 'alice', 'alice', 'alice', 'dave', 'dave', 'dave'].map((name: string) => `zoe ${ CheatReason.INVALID_MESSAGE } ${ name }`));

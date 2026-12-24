@@ -88,6 +88,7 @@
       "check": "{time} · {name} entra nella sala di controllo",
       "contact": "{time} · {first} e {second}: contatto",
       "healing": "{time} · {name} usa un vaccino",
+      "stay": "{time} · Stanza isolata {room} chiusa: {names}",
       "timeOver": "{time} · Il tempo è scaduto"
     },
     "history": "Eventi della partita",
@@ -107,6 +108,7 @@
       "healing": "{time} · Vaccino usato",
       "healthy": "{time} · Controllo: sano, {count, plural, one {# vaccino} other {# vaccini}}",
       "infected": "{time} · Controllo: infetto, {count, plural, one {# vaccino} other {# vaccini}}",
+      "stay": "{time} · Stanza isolata {room} chiusa",
       "title": "Il tuo taccuino"
     },
     "past": "{count, plural, one {Vincitore} other {Vincitori}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "Sei nella sala di controllo",
       "reading": "Lettura del tuo dispositivo…",
+      "talk": "Stanza isolata {room}: {names}",
       "used": "Controllo usato"
     },
     "seat": {

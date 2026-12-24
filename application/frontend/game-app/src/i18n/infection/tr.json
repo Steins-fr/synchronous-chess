@@ -88,6 +88,7 @@
       "check": "{time} · {name} kontrol odasına giriyor",
       "contact": "{time} · {first} ve {second}: temas",
       "healing": "{time} · {name} bir aşı kullanıyor",
+      "stay": "{time} · İzole oda {room} kapandı: {names}",
       "timeOver": "{time} · Süre doldu"
     },
     "history": "Maçın olayları",
@@ -107,6 +108,7 @@
       "healing": "{time} · Aşı kullanıldı",
       "healthy": "{time} · Kontrol: sağlıklı, {count, plural, one {# aşı} other {# aşı}}",
       "infected": "{time} · Kontrol: enfekte, {count, plural, one {# aşı} other {# aşı}}",
+      "stay": "{time} · İzole oda {room} kapandı",
       "title": "Not defteriniz"
     },
     "past": "{count, plural, one {Kazanan} other {Kazananlar}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} sn",
       "read": "Kontrol odasındasınız",
       "reading": "Cihazınız okunuyor…",
+      "talk": "İzole oda {room}: {names}",
       "used": "Kontrol kullanıldı"
     },
     "seat": {

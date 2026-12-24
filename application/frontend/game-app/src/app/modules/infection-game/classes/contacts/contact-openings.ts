@@ -5,7 +5,6 @@ import { Opening, Veils } from './veils';
 /** The players of a contact as both of their pages open it, the one asking first */
 export interface OpenedContact {
     readonly before: readonly [Opening, Opening];
-    readonly healings: readonly [number, number];
     /** The worlds the pair made its vaccines in, by a former contact */
     readonly paired: ReadonlyArray<boolean>;
     /** The randomness of the new states */
@@ -18,12 +17,12 @@ export interface ContactResult {
     readonly paired: ReadonlyArray<boolean>;
 }
 
-/** The new states of the players of a contact, in every world: their healings apply first */
-export function openContact({ before, healings, paired, randomness }: OpenedContact): ContactResult {
-    const [first, second]: ReadonlyArray<WorldStates> = before.map(({ states }: Opening, index: number) => healInWorlds(states, healings[index]));
+/** The new states of the players of a contact, in every world: the healings they tell apply first */
+export function openContact({ before, paired, randomness }: OpenedContact): ContactResult {
+    const [first, second]: ReadonlyArray<WorldStates> = before.map(({ states, healings }: Opening) => healInWorlds(states, healings));
     const contact: WorldContact = contactInWorlds(first, second, paired);
     return {
-        after: [{ states: contact.first, randomness: randomness[0] }, { states: contact.second, randomness: randomness[1] }],
+        after: [{ states: contact.first, randomness: randomness[0], healings: 0 }, { states: contact.second, randomness: randomness[1], healings: 0 }],
         paired: contact.paired,
     };
 }
@@ -35,8 +34,7 @@ export function areOpenings(veils: Veils, veiled: VeiledPair, openings: readonly
 
 /** What the player asking seals for the other one: its opening, then the randomness of both new states */
 export function writeConclusion(veils: Veils, opening: Opening, [first, second]: readonly [bigint, bigint]): string {
-    // The randomness alone: an opening of no state
-    return [opening, { states: [], randomness: first }, { states: [], randomness: second }].map((part: Opening) => veils.write(part)).join('|');
+    return [veils.write(opening), ...[first, second].map((randomness: bigint) => randomness.toString(16).padStart(64, '0'))].join('|');
 }
 
 /** The conclusion received from the player asking, undefined when it is not of the form expected */

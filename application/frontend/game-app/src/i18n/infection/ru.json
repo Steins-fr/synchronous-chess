@@ -88,6 +88,7 @@
       "check": "{time} · {name} входит в комнату проверки",
       "contact": "{time} · {first} и {second}: контакт",
       "healing": "{time} · {name} применяет вакцину",
+      "stay": "{time} · Изолированная комната {room} закрыта: {names}",
       "timeOver": "{time} · Время вышло"
     },
     "history": "События партии",
@@ -107,6 +108,7 @@
       "healing": "{time} · Вакцина применена",
       "healthy": "{time} · Проверка: здоров, {count, plural, one {# вакцина} few {# вакцины} many {# вакцин} other {# вакцины}}",
       "infected": "{time} · Проверка: заражён, {count, plural, one {# вакцина} few {# вакцины} many {# вакцин} other {# вакцины}}",
+      "stay": "{time} · Изолированная комната {room} закрыта",
       "title": "Ваш блокнот"
     },
     "past": "{count, plural, one {Победитель} few {Победители} many {Победители} other {Победители}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} с",
       "read": "Вы в комнате проверки",
       "reading": "Ваше устройство читается…",
+      "talk": "Изолированная комната {room}: {names}",
       "used": "Проверка сделана"
     },
     "seat": {

@@ -25,20 +25,36 @@ export interface Replay {
     readonly outcomes: ReadonlyArray<Outcome>;
 }
 
-/** The match played again in the real world, once it is known: what each contact and each healing did */
-export function replay(players: number, world: World, facts: ReadonlyArray<Fact>): Replay {
+/** What the players of a contact opened of their devices themselves: a player may have used one the rules did not give it */
+export interface KnownContact {
+    /** Their states before it, the first player first */
+    readonly states: readonly [DeviceState, DeviceState];
+    /** The pair made its vaccines already */
+    readonly paired: boolean;
+}
+
+/**
+ * The match played again in the real world, once it is known: what each contact and each healing did
+ *
+ * @param known the contacts whose players opened their devices, by their rank among the facts: the rules tell the other ones
+ */
+export function replay(players: number, world: World, facts: ReadonlyArray<Fact>, known: ReadonlyMap<number, KnownContact> = new Map()): Replay {
     const states: DeviceState[] = Array.from({ length: players }, (_, player: number) => ({ infected: world.includes(player), vaccines: 0 }));
     const paired = new Set<string>();
 
-    const outcomes: ReadonlyArray<Outcome> = facts.map((fact: Fact): Outcome => {
+    const outcomes: ReadonlyArray<Outcome> = facts.map((fact: Fact, rank: number): Outcome => {
         if (fact.kind === FactKind.HEALING) {
             const healing = healingOf(states[fact.player]);
             states[fact.player] = healing.state;
             return { effect: healing.effect, carrier: null };
         }
         const pair: string = [fact.first, fact.second].sort((a: number, b: number) => a - b).join('-');
+        const opened: KnownContact | undefined = known.get(rank);
+        if (opened !== undefined) {
+            [states[fact.first], states[fact.second]] = opened.states;
+        }
         const infected: ReadonlyArray<number> = [fact.first, fact.second].filter((player: number) => states[player].infected);
-        const contact = contactOf(states[fact.first], states[fact.second], paired.has(pair));
+        const contact = contactOf(states[fact.first], states[fact.second], opened?.paired ?? paired.has(pair));
         [states[fact.first], states[fact.second]] = [contact.first, contact.second];
         if (contact.effect === ContactEffect.VACCINES) {
             paired.add(pair);

@@ -2,12 +2,15 @@ import { CryptoHelper } from '@app/helpers/crypto.helper';
 import { ElGamalCipherText, ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { MultiPowers } from '@app/modules/mental-poker/classes/fast-powers';
 import { ProvenShare } from '@app/modules/mental-poker/classes/threshold-key';
+import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { ContactLedger } from '../contacts/contact-ledger';
 import { InfectionDraw } from '../draw/infection-draw';
-import { World } from '../rules/worlds';
-import { Audit, ContactAudit, Disclosure } from './audit';
+import { EnvelopeComplaint, IGGameSessionType, InfectionDiscloseMessage } from '../game-sessions/infection-messages';
+import { Audit, MatchAudit } from './audit';
+import { KeyRing } from './key-ring';
 
-const KEY: RegExp = /^[0-9a-f]{64}$/;
+/** The secret of the envelopes of a player, as its page derives it */
+const JOURNAL: RegExp = /^[0-9a-f]{64}$/;
 
 /**
  * The end of a match, alike on every page. The players disclose their journals first, which open every envelope, then a
@@ -15,7 +18,12 @@ const KEY: RegExp = /^[0-9a-f]{64}$/;
  * tells knowing the result. Every page checks the contacts then.
  */
 export class MatchEnding {
-    private readonly disclosures = new Map<number, Disclosure>();
+    public readonly journals = new Map<number, string>();
+    /** The messages they came in */
+    public readonly messages = new Map<number, AppMessage>();
+    public readonly ring = new KeyRing();
+    /** The envelopes some players were given a wrong key of, as they tell them */
+    public readonly complaints = new Map<number, ReadonlyArray<Partial<EnvelopeComplaint> | null>>();
     private readonly shares = new Map<number, bigint>();
     /** ∏ E_w^w: the rank of the only world whose cipher text hides 1 */
     private readonly rank: ElGamalCipherText;
@@ -30,12 +38,16 @@ export class MatchEnding {
     }
 
     /** @returns whether the journal is the one the player committed to before the match */
-    public async disclose(player: number, journal: unknown, keys: unknown): Promise<boolean> {
-        if (typeof journal !== 'string' || await CryptoHelper.sha256(journal) !== this.draw.journals.get(player) || !Array.isArray(keys) || keys.length > this.ledger.made.length
-            || !keys.every((entry: unknown) => Array.isArray(entry) && typeof entry[1] === 'string' && KEY.test(entry[1]))) {
+    public async disclose(player: number, message: AppMessage<IGGameSessionType.DISCLOSE, InfectionDiscloseMessage>): Promise<boolean> {
+        const { journal, keys, complaints }: InfectionDiscloseMessage = message.payload;
+        if (typeof journal !== 'string' || !JOURNAL.test(journal) || await CryptoHelper.sha256(journal) !== this.draw.journals.get(player) || !KeyRing.areKeys(keys)
+            || !Array.isArray(complaints)) {
             return false;
         }
-        this.disclosures.set(player, { journal, keys: new Map(keys as ReadonlyArray<readonly [number, string]>) });
+        this.journals.set(player, journal);
+        this.messages.set(player, message);
+        this.complaints.set(player, complaints);
+        await this.ring.add(keys);
         return true;
     }
 
@@ -54,17 +66,18 @@ export class MatchEnding {
         return this.draw.thresholdKey.proveShare(this.context(player), this.rank.c1, player, keyShare);
     }
 
-    /** The real world, undefined until enough players opened it */
-    public world(): World | undefined {
+    /** The rank of the real world, undefined until enough players opened it */
+    public world(): number | undefined {
         if (this.shares.size < this.draw.thresholdKey.threshold) {
             return undefined;
         }
         // The rotations are proven: the draw holds a single world
-        return this.ledger.worlds[this.draw.thresholdKey.decrypt(this.rank, this.shares, this.ledger.worlds.length - 1) as number];
+        return this.draw.thresholdKey.decrypt(this.rank, this.shares, this.ledger.worlds.length - 1) as number;
     }
 
-    public audit(): Promise<Audit> {
-        return new ContactAudit(this.draw, this.ledger, this.disclosures).run();
+    /** @param world the rank of the real world */
+    public audit(world: number): Promise<Audit> {
+        return new MatchAudit(this.draw, this.ledger, this, world).run();
     }
 
     private get cipher(): ExponentialElGamal {
