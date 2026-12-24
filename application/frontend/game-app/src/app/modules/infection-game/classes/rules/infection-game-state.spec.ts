@@ -70,12 +70,12 @@ describe('InfectionGameState', () => {
         expect(game.healings()[0]).toEqual(4);
     });
 
-    it('should tell a contact not made in time, and the player late', () => {
+    it('should tell a contact not made in time', () => {
         game.ask(0, 1, START);
         game.hall.accept(1, 0, START);
         game.elapse(after(10));
 
-        expect(game.events()).toEqual([{ kind: InfectionEventKind.ABANDONED, at: 10 * SECOND, first: 0, second: 1, late: 0 }]);
+        expect(game.events()).toEqual([{ kind: InfectionEventKind.ABANDONED, at: 10 * SECOND, first: 0, second: 1 }]);
     });
 
     describe('check room', () => {
@@ -198,8 +198,8 @@ describe('InfectionGameState', () => {
             expect([game.step(), game.phaseTime(), game.visit()]).toEqual([1, 15, null]);
             expect(game.events().slice(1)).toEqual([
                 // The players of the first one were still in time, the other ones not
-                { kind: InfectionEventKind.ABANDONED, at: 600 * SECOND, first: 3, second: 4, late: 3 },
-                { kind: InfectionEventKind.ABANDONED, at: 600 * SECOND, first: 0, second: 1, late: null },
+                { kind: InfectionEventKind.ABANDONED, at: 600 * SECOND, first: 3, second: 4 },
+                { kind: InfectionEventKind.ABANDONED, at: 600 * SECOND, first: 0, second: 1 },
                 { kind: InfectionEventKind.ENDED, at: 600 * SECOND, agreed: false },
             ]);
             // No move applies anymore

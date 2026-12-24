@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "Dua pemain sehat masing-masing membuat satu vaksin, hanya sekali per pasangan: Anda membutuhkan yang lain.",
+      "end": "Pada akhirnya, pemain sehat dengan cukup vaksin menang.",
+      "unknown": "Tidak ada halaman yang menampilkan keadaan Anda, halaman Anda pun tidak: ruang pemeriksaan memberitahukannya hanya kepada Anda, sekali per pertandingan."
+    },
+    "rooms": "Masuk ke ruang terbuka, atau buat ruang Anda.",
+    "summary": "5 sampai 8 pemain bertemu selama beberapa menit. Satu atau dua di antaranya terinfeksi secara rahasia, dan tidak mengetahuinya. Setiap kontak dua perangkat membuat vaksin, atau menyebarkan infeksi.",
+    "tagline": "Sentuh yang lain, buat vaksin, tetap sehat, tanpa pernah tahu pasti siapa yang terinfeksi.",
+    "title": "Permainan Infeksi"
+  },
+  "rules": {
+    "check": {
+      "once": "Satu pemain setiap kali masuk ke ruang pemeriksaan dan membaca keadaan serta vaksinnya di sana. Anda bisa melakukannya sekali per pertandingan.",
+      "stay": "Anda berada di sana paling lama 30 detik, 15 setelah membaca perangkat. Di ruang itu, tidak ada yang bisa menyentuh Anda.",
+      "title": "Ruang pemeriksaan"
+    },
+    "contacts": {
+      "ask": "Minta kontak kepada seorang pemain: ia menerima atau menolak dalam 20 detik. Setelah ditolak, Anda menunggu 10 detik sebelum memintanya lagi.",
+      "effect": "Akibat kontak",
+      "healthy": {
+        "effect": "Masing-masing satu vaksin, hanya sekali untuk dua pemain yang sama",
+        "players": "Keduanya sehat"
+      },
+      "infected": {
+        "effect": "Tidak ada",
+        "players": "Keduanya terinfeksi"
+      },
+      "infection": {
+        "effect": "Keduanya terinfeksi",
+        "players": "Satu terinfeksi, yang lain sehat tanpa vaksin"
+      },
+      "players": "Kedua pemain",
+      "public": "Semua melihat siapa menyentuh siapa, tidak ada yang melihat akibatnya.",
+      "swap": {
+        "effect": "Vaksin menyembuhkan yang terinfeksi, dan yang lain terinfeksi menggantikannya",
+        "players": "Satu terinfeksi, yang lain sehat dengan vaksin"
+      },
+      "title": "Kontak"
+    },
+    "end": {
+      "away": "Pemain yang pergi tidak menghentikan pertandingan, selama lebih dari separuh pemain tetap ada untuk membuka perangkat.",
+      "half": "Separuh pemain: pemain yang sama, dilengkapi peringkat teratas sampai separuh meja.",
+      "ranking": "Peringkat: hanya peringkat pertama. Pemain sehat lebih dulu, lalu yang vaksinnya terbanyak. Pemain yang seri menang bersama.",
+      "threshold": "Cukup vaksin: pemain sehat dengan sedikitnya 2, 3, atau 4 vaksin. Jika tidak ada, peringkat pertama menang.",
+      "time": "Pertandingan berakhir bersama waktunya, atau lebih awal jika semua pemain setuju. Perangkat lalu dibuka, dan riwayat menceritakan akibat setiap kontak. Pengaturan yang dipilih sebelum pertandingan menentukan siapa yang menang:",
+      "title": "Akhir"
+    },
+    "fair": {
+      "audit": "Pada akhirnya, setiap halaman memeriksa semua kontak. Pemain yang memalsukan kontak disebutkan, dan dikeluarkan dari peringkat.",
+      "draw": "Halaman para pemain bersama-sama mengundi orang pertama yang terinfeksi, secara terenkripsi: dibutuhkan lebih dari separuhnya untuk membaca apa pun, dan itu hanya dilakukan di ruang pemeriksaan dan pada akhir.",
+      "limit": "Permintaan, penolakan, kontak, dan vaksin yang dipakai diketahui semua halaman. Jika lebih dari separuh pemain curang bersama dengan halaman yang diubah, mereka bisa membaca semuanya.",
+      "title": "Permainan adil"
+    },
+    "setup": {
+      "first": "Orang pertama yang terinfeksi diundi secara rahasia: 1 atau 2 dengan 5 atau 6 pemain, tidak ada yang tahu berapa; 2 dengan 7 atau 8 pemain.",
+      "players": "5 sampai 8 pemain mengambil kursi. Pemain pertama memilih lama pertandingan dan siapa yang menang, lalu semua mengeklik Siap.",
+      "title": "Awal",
+      "unknown": "Tidak ada yang tahu keadaannya sendiri: sehat atau terinfeksi, dan jumlah vaksinnya. Tidak ada perangkat yang memberi tahu akibat sebuah kontak."
+    },
+    "summary": "Aturan Permainan Infeksi",
+    "title": "Aturan",
+    "vaccine": {
+      "heal": "Kapan saja, Anda boleh memakai salah satu vaksin Anda: jika terinfeksi, Anda sembuh.",
+      "lost": "Vaksin tetap hilang meskipun Anda sehat. Tanpa vaksin, tidak terjadi apa-apa. Semua melihat Anda memakainya, tidak ada yang melihat akibatnya, termasuk Anda.",
+      "title": "Memakai vaksin"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Main lagi"
+    },
+    "device": {
+      "cancel": "Batal",
+      "confirm": "Pakai",
+      "end": "Akhiri ({count}/{players})",
+      "ending": "Akhir diminta ({count}/{players})",
+      "forged": "Perangkat Anda tidak bisa dibaca: pemain lain curang pada sebuah kontak.",
+      "heal": "Pakai vaksin",
+      "read": "Dibaca pada {time}. Sejak itu: {contacts, plural, other {# kontak}}, {healings, plural, other {# vaksin dipakai}}.",
+      "unknown": "Anda tidak tahu keadaan Anda. Ruang pemeriksaan memberitahukannya, sekali saja.",
+      "unread": "Pemeriksaan Anda sudah dipakai, dan halaman ini tidak membaca perangkat Anda."
+    },
+    "event": {
+      "abandoned": "{time} · {first} dan {second}: kontak tidak terjadi",
+      "agreed": "{time} · Para pemain setuju mengakhiri pertandingan",
+      "check": "{time} · {name} masuk ke ruang pemeriksaan",
+      "contact": "{time} · {first} dan {second}: kontak",
+      "healing": "{time} · {name} memakai vaksin",
+      "timeOver": "{time} · Waktu habis"
+    },
+    "history": "Kejadian pertandingan",
+    "info": {
+      "half": "Untuk menang: sehat dengan {count, plural, other {# vaksin}}, atau di separuh atas peringkat",
+      "oneOrTwoInfected": "1 atau 2 terinfeksi pertama",
+      "ranking": "Untuk menang: peringkat pertama",
+      "threshold": "Untuk menang: sehat dengan {count, plural, other {# vaksin}}, jika tidak ada, peringkat pertama",
+      "twoInfected": "2 terinfeksi pertama"
+    },
+    "match": "Pertandingan {number}:",
+    "notebook": {
+      "abandoned": "{time} · Kontak dengan {name} tidak terjadi",
+      "check": "{time} · Ruang pemeriksaan",
+      "contact": "{time} · Kontak dengan {name}",
+      "empty": "Kontak, vaksin yang dipakai, dan pemeriksaan Anda akan tampil di sini.",
+      "healing": "{time} · Vaksin dipakai",
+      "healthy": "{time} · Pemeriksaan: sehat, {count, plural, other {# vaksin}}",
+      "infected": "{time} · Pemeriksaan: terinfeksi, {count, plural, other {# vaksin}}",
+      "title": "Buku catatan Anda"
+    },
+    "past": "{count, plural, other {Pemenang}}: {names}",
+    "pastClosed": "Perangkat tidak dibuka, tanpa pemenang",
+    "pastMatches": "Pertandingan yang dimainkan",
+    "result": {
+      "cheater": "Curang pada sebuah kontak",
+      "closed": "Tanpa pemenang: pemain yang tersisa terlalu sedikit untuk membuka perangkat",
+      "unverified": "Kontak tidak diperiksa",
+      "winners": "{count, plural, other {Pemenang: {names}}}"
+    },
+    "room": {
+      "enter": "Periksa",
+      "free": "Ruang pemeriksaan kosong",
+      "held": "{name} ada di ruang pemeriksaan",
+      "leave": "Keluar",
+      "left": "{count} dtk",
+      "read": "Anda di ruang pemeriksaan",
+      "reading": "Membaca perangkat Anda…",
+      "used": "Sudah diperiksa"
+    },
+    "seat": {
+      "accept": "Terima",
+      "acceptLabel": "Terima kontak dari {name}",
+      "ask": "Sentuh",
+      "askLabel": "Minta kontak dengan {name}",
+      "asked": "Diminta",
+      "away": "Pergi",
+      "checking": "Di ruang pemeriksaan",
+      "contacts": "{count, plural, other {# kontak}}",
+      "first": "Terinfeksi pertama",
+      "free": "Kursi kosong",
+      "leave": "Tinggalkan",
+      "making": "Kontak…",
+      "refuseLabel": "Tolak kontak dari {name}",
+      "refused": "Ditolak",
+      "release": "Kosongkan kursi",
+      "take": "Duduk di sini",
+      "winner": "Pemenang",
+      "withMe": "{count} dengan Anda",
+      "withdrawLabel": "Tarik permintaan kepada {name}"
+    },
+    "spectators": "{count, plural, other {# penonton}}",
+    "standings": {
+      "caption": "Peringkat pertandingan",
+      "device": "Perangkat",
+      "place": "Peringkat",
+      "player": "Pemain"
+    },
+    "start": {
+      "length": "Lama pertandingan",
+      "threshold": "Vaksin yang diperlukan",
+      "vaccines": "{count, plural, other {# vaksin}}",
+      "victories": {
+        "half": "Separuh pemain",
+        "ranking": "Peringkat",
+        "threshold": "Cukup vaksin"
+      },
+      "victory": "Siapa yang menang"
+    },
+    "state": {
+      "healthy": "Sehat, {count, plural, other {# vaksin}}",
+      "infected": "Terinfeksi, {count, plural, other {# vaksin}}"
+    },
+    "status": {
+      "asked": "Anda meminta kontak dengan {name}…",
+      "asking": "{count, plural, other {{names} meminta kontak dengan Anda.}}",
+      "away": "Menunggu {names} kembali…",
+      "drawing": "Mengundi orang pertama yang terinfeksi: menunggu {names}.",
+      "hurry": "Cepat, pertandingan segera berakhir!",
+      "inRoom": "Baca perangkat Anda: tidak ada orang lain yang melihatnya.",
+      "lost": "Halaman ini kehilangan rahasia perangkat Anda: Anda tidak bisa lagi bertindak dalam pertandingan ini.",
+      "making": "Kontak dengan {name}…",
+      "meet": "Sentuh perangkat seorang pemain.",
+      "meetOrCheck": "Sentuh perangkat seorang pemain, atau periksa perangkat Anda.",
+      "opening": "Pertandingan selesai: perangkat dibuka…",
+      "over": "Pertandingan selesai.",
+      "reading": "Perangkat Anda sedang dibaca…",
+      "seats": "{count, plural, other {# pemain duduk}}: pertandingan dimulai dengan sedikitnya {min} pemain.",
+      "watching": "Para pemain bertemu di aula."
+    },
+    "told": {
+      "first": "{count, plural, other {Terinfeksi pertama}}: {names}",
+      "healed": "{time} · {name} sembuh",
+      "infection": "{time} · {name} menginfeksi {other}",
+      "noVaccine": "{time} · {name} tidak punya vaksin untuk dipakai",
+      "nothing": "{time} · {first} dan {second}: kontak tanpa akibat",
+      "swap": "{time} · {name} menginfeksi {other}, yang vaksinnya menyembuhkan {name}",
+      "vaccines": "{time} · {first} dan {second}: masing-masing satu vaksin",
+      "wasted": "{time} · {name} kehilangan vaksin, padahal sehat"
+    }
+  }
+}

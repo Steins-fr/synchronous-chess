@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "Zwei gesunde Spieler erhalten je einen Impfstoff, nur einmal pro Paar: Du brauchst die anderen.",
+      "end": "Am Ende gewinnen die gesunden Spieler mit genug Impfstoffen.",
+      "unknown": "Keine Seite zeigt deinen Zustand, auch deine nicht: Der Kontrollraum verrät ihn nur dir, einmal pro Partie."
+    },
+    "rooms": "Tritt einem offenen Raum bei oder erstelle deinen eigenen.",
+    "summary": "5 bis 8 Spieler begegnen sich ein paar Minuten lang. Einer oder zwei von ihnen sind heimlich infiziert und wissen es nicht. Jeder Kontakt zweier Geräte erzeugt einen Impfstoff oder verbreitet die Infektion.",
+    "tagline": "Berühre die anderen, stelle Impfstoffe her, bleib gesund, ohne je sicher zu wissen, wer infiziert ist.",
+    "title": "Infektionsspiel"
+  },
+  "rules": {
+    "check": {
+      "once": "Immer nur ein Spieler betritt den Kontrollraum und liest dort seinen Zustand und seine Impfstoffe. Das geht einmal pro Partie.",
+      "stay": "Der Aufenthalt dauert höchstens 30 Sekunden, 15 nach dem Ablesen des Geräts. Im Raum kann dich niemand berühren.",
+      "title": "Der Kontrollraum"
+    },
+    "contacts": {
+      "ask": "Bitte einen Spieler um einen Kontakt: Er nimmt innerhalb von 20 Sekunden an oder lehnt ab. Nach einer Ablehnung wartest du 10 Sekunden, bevor du ihn wieder bittest.",
+      "effect": "Wirkung des Kontakts",
+      "healthy": {
+        "effect": "Je ein Impfstoff, nur einmal für dieselben zwei Spieler",
+        "players": "Beide gesund"
+      },
+      "infected": {
+        "effect": "Nichts",
+        "players": "Beide infiziert"
+      },
+      "infection": {
+        "effect": "Beide sind infiziert",
+        "players": "Einer infiziert, der andere gesund ohne Impfstoff"
+      },
+      "players": "Die beiden Spieler",
+      "public": "Alle sehen, wer wen berührt hat, niemand sieht die Wirkung.",
+      "swap": {
+        "effect": "Der Impfstoff heilt den Infizierten, und der andere ist an seiner Stelle infiziert",
+        "players": "Einer infiziert, der andere gesund mit einem Impfstoff"
+      },
+      "title": "Die Kontakte"
+    },
+    "end": {
+      "away": "Ein Spieler, der geht, beendet die Partie nicht, solange mehr als die Hälfte der Spieler bleibt, um die Geräte zu öffnen.",
+      "half": "Die Hälfte der Spieler: dieselben Spieler, ergänzt durch die Ersten der Rangliste bis zur Hälfte des Tisches.",
+      "ranking": "Rangliste: nur der Erste der Rangliste. Zuerst kommen die gesunden Spieler, dann die mit den meisten Impfstoffen. Gleichauf liegende Spieler gewinnen gemeinsam.",
+      "threshold": "Genug Impfstoffe: die gesunden Spieler mit mindestens 2, 3 oder 4 Impfstoffen. Hat sie niemand, gewinnt der Erste der Rangliste.",
+      "time": "Die Partie endet mit ihrer Zeit, oder früher, wenn alle Spieler zustimmen. Dann öffnen sich die Geräte, und der Verlauf erzählt, was jeder Kontakt bewirkt hat. Die vor der Partie gewählte Einstellung bestimmt, wer gewinnt:",
+      "title": "Das Ende"
+    },
+    "fair": {
+      "audit": "Am Ende prüft jede Seite alle Kontakte. Ein Spieler, der einen gefälscht hat, wird genannt und aus der Rangliste genommen.",
+      "draw": "Die Seiten der Spieler losen die ersten Infizierten gemeinsam und verschlüsselt aus: Um etwas zu lesen, braucht es mehr als die Hälfte von ihnen, und sie tun es nur im Kontrollraum und am Ende.",
+      "limit": "Alle Seiten kennen die Anfragen, die Ablehnungen, die Kontakte und die benutzten Impfstoffe. Betrügt mehr als die Hälfte der Spieler gemeinsam mit veränderten Seiten, kann sie alles lesen.",
+      "title": "Faires Spiel"
+    },
+    "setup": {
+      "first": "Die ersten Infizierten werden heimlich ausgelost: 1 oder 2 bei 5 oder 6 Spielern, niemand weiß, wie viele; 2 bei 7 oder 8 Spielern.",
+      "players": "5 bis 8 Spieler setzen sich. Der erste wählt die Dauer der Partie und wer sie gewinnt, dann klickt jeder auf Bereit.",
+      "title": "Der Beginn",
+      "unknown": "Niemand kennt den eigenen Zustand: gesund oder infiziert, und die eigenen Impfstoffe. Kein Gerät verrät, was ein Kontakt mit ihm gemacht hat."
+    },
+    "summary": "Regeln des Infektionsspiels",
+    "title": "Regeln",
+    "vaccine": {
+      "heal": "Du kannst jederzeit einen deiner Impfstoffe benutzen: Bist du infiziert, heilt er dich.",
+      "lost": "Der Impfstoff ist auch dann verloren, wenn du gesund warst. Ohne Impfstoff passiert nichts. Alle sehen, dass du einen benutzt, niemand sieht die Wirkung, auch du nicht.",
+      "title": "Einen Impfstoff benutzen"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Nochmal spielen"
+    },
+    "device": {
+      "cancel": "Abbrechen",
+      "confirm": "Benutzen",
+      "end": "Partie beenden ({count}/{players})",
+      "ending": "Ende erbeten ({count}/{players})",
+      "forged": "Dein Gerät ist nicht lesbar: Ein anderer Spieler hat bei einem Kontakt betrogen.",
+      "heal": "Impfstoff benutzen",
+      "read": "Gelesen bei {time}. Seitdem: {contacts, plural, one {# Kontakt} other {# Kontakte}}, {healings, plural, one {# Impfstoff benutzt} other {# Impfstoffe benutzt}}.",
+      "unknown": "Du kennst deinen Zustand nicht. Der Kontrollraum verrät ihn dir, ein einziges Mal.",
+      "unread": "Deine Kontrolle ist benutzt, und diese Seite hat dein Gerät nicht gelesen."
+    },
+    "event": {
+      "abandoned": "{time} · {first} und {second}: Kontakt nicht zustande gekommen",
+      "agreed": "{time} · Die Spieler einigen sich auf das Ende der Partie",
+      "check": "{time} · {name} betritt den Kontrollraum",
+      "contact": "{time} · {first} und {second}: Kontakt",
+      "healing": "{time} · {name} benutzt einen Impfstoff",
+      "timeOver": "{time} · Die Zeit ist um"
+    },
+    "history": "Ereignisse der Partie",
+    "info": {
+      "half": "Zum Sieg: gesund mit {count, plural, one {# Impfstoff} other {# Impfstoffen}}, oder in der ersten Hälfte der Rangliste",
+      "oneOrTwoInfected": "1 oder 2 erste Infizierte",
+      "ranking": "Zum Sieg: Erster der Rangliste",
+      "threshold": "Zum Sieg: gesund mit {count, plural, one {# Impfstoff} other {# Impfstoffen}}, sonst Erster der Rangliste",
+      "twoInfected": "2 erste Infizierte"
+    },
+    "match": "Partie {number}:",
+    "notebook": {
+      "abandoned": "{time} · Kontakt mit {name} nicht zustande gekommen",
+      "check": "{time} · Kontrollraum",
+      "contact": "{time} · Kontakt mit {name}",
+      "empty": "Hier stehen deine Kontakte, deine benutzten Impfstoffe und deine Kontrolle.",
+      "healing": "{time} · Impfstoff benutzt",
+      "healthy": "{time} · Kontrolle: gesund, {count, plural, one {# Impfstoff} other {# Impfstoffe}}",
+      "infected": "{time} · Kontrolle: infiziert, {count, plural, one {# Impfstoff} other {# Impfstoffe}}",
+      "title": "Dein Notizbuch"
+    },
+    "past": "{count, plural, one {Sieger} other {Sieger}}: {names}",
+    "pastClosed": "Geräte nicht geöffnet, kein Sieger",
+    "pastMatches": "Gespielte Partien",
+    "result": {
+      "cheater": "Bei einem Kontakt betrogen",
+      "closed": "Kein Sieger: Es sind zu wenige Spieler übrig, um die Geräte zu öffnen",
+      "unverified": "Kontakte nicht geprüft",
+      "winners": "{count, plural, one {Sieger: {names}} other {Sieger: {names}}}"
+    },
+    "room": {
+      "enter": "Kontrollieren",
+      "free": "Der Kontrollraum ist frei",
+      "held": "{name} ist im Kontrollraum",
+      "leave": "Verlassen",
+      "left": "{count} s",
+      "read": "Du bist im Kontrollraum",
+      "reading": "Dein Gerät wird gelesen…",
+      "used": "Kontrolle benutzt"
+    },
+    "seat": {
+      "accept": "Annehmen",
+      "acceptLabel": "Den Kontakt von {name} annehmen",
+      "ask": "Berühren",
+      "askLabel": "{name} um einen Kontakt bitten",
+      "asked": "Angefragt",
+      "away": "Abwesend",
+      "checking": "Im Kontrollraum",
+      "contacts": "{count, plural, one {# Kontakt} other {# Kontakte}}",
+      "first": "Zuerst infiziert",
+      "free": "Freier Platz",
+      "leave": "Verlassen",
+      "making": "Kontakt…",
+      "refuseLabel": "Den Kontakt von {name} ablehnen",
+      "refused": "Abgelehnt",
+      "release": "Platz freigeben",
+      "take": "Hier sitzen",
+      "winner": "Sieger",
+      "withMe": "{count} mit dir",
+      "withdrawLabel": "Die Anfrage an {name} zurückziehen"
+    },
+    "spectators": "{count, plural, one {# Zuschauer} other {# Zuschauer}}",
+    "standings": {
+      "caption": "Rangliste der Partie",
+      "device": "Gerät",
+      "place": "Rang",
+      "player": "Spieler"
+    },
+    "start": {
+      "length": "Dauer der Partie",
+      "threshold": "Nötige Impfstoffe",
+      "vaccines": "{count, plural, one {# Impfstoff} other {# Impfstoffe}}",
+      "victories": {
+        "half": "Die Hälfte",
+        "ranking": "Rangliste",
+        "threshold": "Genug Impfstoffe"
+      },
+      "victory": "Wer gewinnt"
+    },
+    "state": {
+      "healthy": "Gesund, {count, plural, one {# Impfstoff} other {# Impfstoffe}}",
+      "infected": "Infiziert, {count, plural, one {# Impfstoff} other {# Impfstoffe}}"
+    },
+    "status": {
+      "asked": "Du hast {name} um einen Kontakt gebeten…",
+      "asking": "{count, plural, one {{names} bittet dich um einen Kontakt.} other {{names} bitten dich um einen Kontakt.}}",
+      "away": "Warten auf die Rückkehr von {names}…",
+      "drawing": "Auslosung der ersten Infizierten: Warten auf {names}.",
+      "hurry": "Schnell, die Partie endet!",
+      "inRoom": "Lies dein Gerät ab: Niemand sonst sieht es.",
+      "lost": "Diese Seite hat die Geheimnisse deines Geräts verloren: Du kannst in dieser Partie nicht mehr handeln.",
+      "making": "Kontakt mit {name}…",
+      "meet": "Berühre das Gerät eines Spielers.",
+      "meetOrCheck": "Berühre das Gerät eines Spielers oder kontrolliere deins.",
+      "opening": "Die Partie ist vorbei: Die Geräte öffnen sich…",
+      "over": "Die Partie ist vorbei.",
+      "reading": "Dein Gerät wird gelesen…",
+      "seats": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Die Partie beginnt ab {min}.",
+      "watching": "Die Spieler begegnen sich in der Halle."
+    },
+    "told": {
+      "first": "{count, plural, one {Zuerst infiziert} other {Zuerst infiziert}}: {names}",
+      "healed": "{time} · {name} wird geheilt",
+      "infection": "{time} · {name} infiziert {other}",
+      "noVaccine": "{time} · {name} hat keinen Impfstoff zu benutzen",
+      "nothing": "{time} · {first} und {second}: Kontakt ohne Wirkung",
+      "swap": "{time} · {name} infiziert {other}, dessen Impfstoff {name} heilt",
+      "vaccines": "{time} · {first} und {second}: je ein Impfstoff",
+      "wasted": "{time} · {name} verliert einen Impfstoff, war schon gesund"
+    }
+  }
+}

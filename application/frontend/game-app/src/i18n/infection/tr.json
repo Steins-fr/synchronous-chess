@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "İki sağlıklı oyuncu birer aşı üretir, her çift için yalnızca bir kez: diğerlerine ihtiyacınız var.",
+      "end": "Sonunda, yeterli aşısı olan sağlıklı oyuncular kazanır.",
+      "unknown": "Hiçbir sayfa durumunuzu göstermez, sizinki bile: kontrol odası onu yalnızca size söyler, maç başına bir kez."
+    },
+    "rooms": "Açık bir odaya katılın ya da kendinizinkini oluşturun.",
+    "summary": "5 ila 8 oyuncu birkaç dakikalığına bir araya gelir. Bir veya ikisi gizlice enfektedir ve bunu bilmez. İki cihazın her teması bir aşı üretir ya da enfeksiyonu yayar.",
+    "tagline": "Diğerlerine dokunun, aşı üretin, sağlıklı kalın; kimin enfekte olduğunu asla kesin olarak bilmeden.",
+    "title": "Enfeksiyon Oyunu"
+  },
+  "rules": {
+    "check": {
+      "once": "Kontrol odasına her seferinde bir oyuncu girer; orada durumunu ve aşılarını okur. Bunu maç başına bir kez yapabilirsiniz.",
+      "stay": "Orada en fazla 30 saniye, cihaz okunduktan sonra 15 saniye kalınır. Odadayken kimse size dokunamaz.",
+      "title": "Kontrol odası"
+    },
+    "contacts": {
+      "ask": "Bir oyuncudan temas isteyin: 20 saniye içinde kabul eder ya da reddeder. Bir retten sonra, ondan tekrar istemek için 10 saniye beklersiniz.",
+      "effect": "Temasın etkisi",
+      "healthy": {
+        "effect": "Birer aşı, aynı iki oyuncu için yalnızca bir kez",
+        "players": "İkisi de sağlıklı"
+      },
+      "infected": {
+        "effect": "Hiçbir şey",
+        "players": "İkisi de enfekte"
+      },
+      "infection": {
+        "effect": "İkisi de enfekte olur",
+        "players": "Biri enfekte, diğeri sağlıklı ve aşısı yok"
+      },
+      "players": "İki oyuncu",
+      "public": "Kimin kime dokunduğunu herkes görür, etkisini kimse görmez.",
+      "swap": {
+        "effect": "Aşı enfekte olanı iyileştirir, diğeri onun yerine enfekte olur",
+        "players": "Biri enfekte, diğeri sağlıklı ve aşısı var"
+      },
+      "title": "Temaslar"
+    },
+    "end": {
+      "away": "Cihazları açmak için oyuncuların yarısından fazlası kaldıkça, ayrılan bir oyuncu maçı durdurmaz.",
+      "half": "Oyuncuların yarısı: aynı oyuncular, masanın yarısına kadar sıralamanın ilkleriyle tamamlanır.",
+      "ranking": "Sıralama: yalnızca sıralamanın birincisi. Önce sağlıklı oyuncular, sonra en çok aşısı olanlar gelir. Eşit oyuncular birlikte kazanır.",
+      "threshold": "Yeterli aşı: en az 2, 3 veya 4 aşısı olan sağlıklı oyuncular. Kimsede yoksa sıralamanın birincisi kazanır.",
+      "time": "Maç süresi dolunca, ya da tüm oyuncular kabul ederse daha erken biter. O zaman cihazlar açılır ve geçmiş, her temasın ne yaptığını anlatır. Maçtan önce seçilen ayar kimin kazandığını belirler:",
+      "title": "Bitiş"
+    },
+    "fair": {
+      "audit": "Sonunda her sayfa tüm temasları doğrular. Bir teması sahteleyen oyuncu belirtilir ve sıralamadan çıkarılır.",
+      "draw": "Oyuncuların sayfaları ilk enfekteleri birlikte ve şifreli olarak çeker: bir şey okumak için yarısından fazlası gerekir ve bunu yalnızca kontrol odasında ve sonda yaparlar.",
+      "limit": "İstekleri, retleri, temasları ve kullanılan aşıları her sayfa bilir. Oyuncuların yarısından fazlası değiştirilmiş sayfalarla birlikte hile yaparsa her şeyi okuyabilir.",
+      "title": "Adil oyun"
+    },
+    "setup": {
+      "first": "İlk enfekteler gizlice çekilir: 5 veya 6 oyuncuda 1 ya da 2, kaç tane olduğunu kimse bilmez; 7 veya 8 oyuncuda 2.",
+      "players": "5 ila 8 oyuncu yerini alır. İlk oturan, maçın süresini ve kimin kazanacağını seçer, ardından herkes Hazır'a tıklar.",
+      "title": "Başlangıç",
+      "unknown": "Kimse kendi durumunu bilmez: sağlıklı mı enfekte mi, kaç aşısı var. Hiçbir cihaz bir temasın ona ne yaptığını söylemez."
+    },
+    "summary": "Enfeksiyon Oyunu kuralları",
+    "title": "Kurallar",
+    "vaccine": {
+      "heal": "Aşılarınızdan birini istediğiniz an kullanabilirsiniz: enfekteyseniz sizi iyileştirir.",
+      "lost": "Sağlıklı olsanız bile aşı kaybolur. Aşınız yoksa hiçbir şey olmaz. Bir aşı kullandığınızı herkes görür, etkisini kimse görmez, siz dahil.",
+      "title": "Aşı kullanmak"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Tekrar oyna"
+    },
+    "device": {
+      "cancel": "Vazgeç",
+      "confirm": "Kullan",
+      "end": "Maçı bitir ({count}/{players})",
+      "ending": "Bitiş istendi ({count}/{players})",
+      "forged": "Cihazınız okunamıyor: başka bir oyuncu bir temasta hile yaptı.",
+      "heal": "Aşı kullan",
+      "read": "Okunduğu an: {time}. O zamandan beri: {contacts, plural, one {# temas} other {# temas}}, {healings, plural, one {# aşı kullanıldı} other {# aşı kullanıldı}}.",
+      "unknown": "Durumunuzu bilmiyorsunuz. Kontrol odası size yalnızca bir kez söyler.",
+      "unread": "Kontrol hakkınız kullanıldı ve bu sayfa cihazınızı okumadı."
+    },
+    "event": {
+      "abandoned": "{time} · {first} ve {second}: temas gerçekleşmedi",
+      "agreed": "{time} · Oyuncular maçı bitirmekte anlaştı",
+      "check": "{time} · {name} kontrol odasına giriyor",
+      "contact": "{time} · {first} ve {second}: temas",
+      "healing": "{time} · {name} bir aşı kullanıyor",
+      "timeOver": "{time} · Süre doldu"
+    },
+    "history": "Maçın olayları",
+    "info": {
+      "half": "Kazanmak için: {count, plural, one {# aşıyla} other {# aşıyla}} sağlıklı olmak ya da sıralamanın ilk yarısında olmak",
+      "oneOrTwoInfected": "1 veya 2 ilk enfekte",
+      "ranking": "Kazanmak için: sıralamada birinci olmak",
+      "threshold": "Kazanmak için: {count, plural, one {# aşıyla} other {# aşıyla}} sağlıklı olmak, yoksa sıralamada birinci olmak",
+      "twoInfected": "2 ilk enfekte"
+    },
+    "match": "Maç {number}:",
+    "notebook": {
+      "abandoned": "{time} · {name} ile temas gerçekleşmedi",
+      "check": "{time} · Kontrol odası",
+      "contact": "{time} · {name} ile temas",
+      "empty": "Temaslarınız, kullandığınız aşılar ve kontrolünüz burada görünecek.",
+      "healing": "{time} · Aşı kullanıldı",
+      "healthy": "{time} · Kontrol: sağlıklı, {count, plural, one {# aşı} other {# aşı}}",
+      "infected": "{time} · Kontrol: enfekte, {count, plural, one {# aşı} other {# aşı}}",
+      "title": "Not defteriniz"
+    },
+    "past": "{count, plural, one {Kazanan} other {Kazananlar}}: {names}",
+    "pastClosed": "Cihazlar açılmadı, kazanan yok",
+    "pastMatches": "Oynanan maçlar",
+    "result": {
+      "cheater": "Bir temasta hile yaptı",
+      "closed": "Kazanan yok: cihazları açmak için çok az oyuncu kaldı",
+      "unverified": "Temaslar doğrulanmadı",
+      "winners": "{count, plural, one {Kazanan: {names}} other {Kazananlar: {names}}}"
+    },
+    "room": {
+      "enter": "Kontrol et",
+      "free": "Kontrol odası boş",
+      "held": "{name} kontrol odasında",
+      "leave": "Çık",
+      "left": "{count} sn",
+      "read": "Kontrol odasındasınız",
+      "reading": "Cihazınız okunuyor…",
+      "used": "Kontrol kullanıldı"
+    },
+    "seat": {
+      "accept": "Kabul et",
+      "acceptLabel": "Teması kabul et: {name}",
+      "ask": "Dokun",
+      "askLabel": "Temas iste: {name}",
+      "asked": "İstendi",
+      "away": "Uzakta",
+      "checking": "Kontrol odasında",
+      "contacts": "{count, plural, one {# temas} other {# temas}}",
+      "first": "İlk enfekte",
+      "free": "Boş yer",
+      "leave": "Kalk",
+      "making": "Temas…",
+      "refuseLabel": "Teması reddet: {name}",
+      "refused": "Reddedildi",
+      "release": "Yeri boşalt",
+      "take": "Buraya otur",
+      "winner": "Kazanan",
+      "withMe": "{count} sizinle",
+      "withdrawLabel": "İsteği geri çek: {name}"
+    },
+    "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",
+    "standings": {
+      "caption": "Maçın sıralaması",
+      "device": "Cihaz",
+      "place": "Sıra",
+      "player": "Oyuncu"
+    },
+    "start": {
+      "length": "Maçın süresi",
+      "threshold": "Gereken aşı",
+      "vaccines": "{count, plural, one {# aşı} other {# aşı}}",
+      "victories": {
+        "half": "Yarısı",
+        "ranking": "Sıralama",
+        "threshold": "Yeterli aşı"
+      },
+      "victory": "Kim kazanır"
+    },
+    "state": {
+      "healthy": "Sağlıklı, {count, plural, one {# aşı} other {# aşı}}",
+      "infected": "Enfekte, {count, plural, one {# aşı} other {# aşı}}"
+    },
+    "status": {
+      "asked": "Temas istediniz: {name}…",
+      "asking": "{count, plural, one {{names} sizden temas istiyor.} other {{names} sizden temas istiyor.}}",
+      "away": "Geri dönmesi bekleniyor: {names}…",
+      "drawing": "İlk enfekteler çekiliyor, beklenenler: {names}.",
+      "hurry": "Acele edin, maç bitiyor!",
+      "inRoom": "Cihazınızı okuyun: başka kimse görmüyor.",
+      "lost": "Bu sayfa cihazınızın sırlarını kaybetti: bu maçta artık hamle yapamazsınız.",
+      "making": "{name} ile temas…",
+      "meet": "Bir oyuncunun cihazına dokunun.",
+      "meetOrCheck": "Bir oyuncunun cihazına dokunun ya da kendinizinkini kontrol edin.",
+      "opening": "Maç bitti: cihazlar açılıyor…",
+      "over": "Maç bitti.",
+      "reading": "Cihazınız okunuyor…",
+      "seats": "{count, plural, one {# oyuncu oturuyor} other {# oyuncu oturuyor}}: maç en az {min} oyuncuyla başlar.",
+      "watching": "Oyuncular salonda buluşuyor."
+    },
+    "told": {
+      "first": "{count, plural, one {İlk enfekte} other {İlk enfekteler}}: {names}",
+      "healed": "{time} · {name} iyileşiyor",
+      "infection": "{time} · {name} enfekte etti: {other}",
+      "noVaccine": "{time} · {name}: kullanacak aşı yok",
+      "nothing": "{time} · {first} ve {second}: etkisiz temas",
+      "swap": "{time} · {name} enfekte etti: {other}; bu oyuncunun aşısıyla iyileşti",
+      "vaccines": "{time} · {first} ve {second}: birer aşı",
+      "wasted": "{time} · {name} zaten sağlıklıyken bir aşı kaybediyor"
+    }
+  }
+}

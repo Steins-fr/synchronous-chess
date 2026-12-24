@@ -9,6 +9,7 @@ export enum RoomGame {
     CONTRABAND = 'contraband',
     GARDEN_OF_EDEN = 'garden-of-eden',
     FIXED_ROULETTE = 'fixed-roulette',
+    INFECTION_GAME = 'infection-game',
 }
 
 /** Whether a game received from the network is one of the rooms */

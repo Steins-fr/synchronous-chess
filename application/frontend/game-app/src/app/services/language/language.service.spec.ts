@@ -194,7 +194,8 @@ describe('LanguageService', () => {
         expect(load).toHaveBeenNthCalledWith(8, `${ TranslationScope.CONTRABAND }/${ Language.FR }`);
         expect(load).toHaveBeenNthCalledWith(9, `${ TranslationScope.EDEN }/${ Language.FR }`);
         expect(load).toHaveBeenNthCalledWith(10, `${ TranslationScope.FIXED }/${ Language.FR }`);
-        expect(load).toHaveBeenNthCalledWith(11, `${ TranslationScope.CARDS }/${ Language.FR }`);
+        expect(load).toHaveBeenNthCalledWith(11, `${ TranslationScope.INFECTION }/${ Language.FR }`);
+        expect(load).toHaveBeenNthCalledWith(12, `${ TranslationScope.CARDS }/${ Language.FR }`);
         expect(service.language()).toBe(Language.FR);
     });
 

@@ -1,4 +1,4 @@
-import { computed, InjectionToken, Signal } from '@angular/core';
+import { computed, Signal, signal } from '@angular/core';
 import { timeSlices } from '@app/helpers/time-slices.helper';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { GameRound } from '@app/modules/game-table/classes/match-messages';
@@ -7,7 +7,9 @@ import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { SecretStore } from '@app/modules/mental-poker/classes/secret-store';
 import { StepRunner } from '@app/modules/mental-poker/classes/step-runner';
+import { ChainClock } from '@app/services/room-manager/classes/room/chain-clock';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { merge, Subscription } from 'rxjs';
 import { DeviceReading } from '../checks/check-room';
 import { ContactLedger } from '../contacts/contact-ledger';
 import { InfectionMoves, MoveFault } from '../contacts/infection-moves';
@@ -16,7 +18,7 @@ import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { Veils } from '../contacts/veils';
 import { DrawFault, InfectionDraw } from '../draw/infection-draw';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
-import { ContactBoard, ContactRequest } from '../rules/contact-board';
+import { ContactInProgress, ContactRequest, isOver } from '../rules/contact-board';
 import { InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
 import { INFECTION_RULES, InfectionRules, InfectionSetup, isSetup } from '../rules/infection-rules';
 import { World, worldsOf } from '../rules/worlds';
@@ -32,8 +34,6 @@ export interface InfectionSessionOptions {
     readonly cipher?: ExponentialElGamal;
 }
 
-export const INFECTION_SESSION_OPTIONS = new InjectionToken<InfectionSessionOptions>('INFECTION_SESSION_OPTIONS');
-
 /**
  * The Infection Game in a room. The participants take the seats themselves; the first one seated picks the settings, and
  * the match starts once every seated player is ready, 5 at least. The players draw the first infected together, no page
@@ -44,6 +44,8 @@ export class InfectionSession extends MatchSession<
 > {
     /** The setup of the match, once it started */
     public readonly setup: Signal<Readonly<InfectionSetup> | null> = computed((): Readonly<InfectionSetup> | null => this.played().setup());
+    /** The local player plays a match: leaving the page asks to confirm */
+    public readonly inMatch: Signal<boolean> = computed((): boolean => this.myIndex() !== null && this.started() && !this.over());
     /** The page lost the secrets of the local player: it can not take part in the match anymore */
     public readonly secretsLost: Signal<boolean> = computed((): boolean => this.played().draw()?.player?.lost() === true);
 
@@ -52,6 +54,16 @@ export class InfectionSession extends MatchSession<
     /** The local player may act: ask for a contact, answer one, heal itself */
     public readonly canMove: Signal<boolean> = computed((): boolean =>
         this.myIndex() !== null && this.game()?.phase() === InfectionPhase.PLAYING && !this.sending() && !this.secretsLost());
+
+    /** The time of the chain, by the clock of this page: the match runs on it */
+    public readonly clock = new ChainClock();
+    // Read as the messages come: a long check of a proof holds the ones after it in the queue
+    private readonly clockSubscription: Subscription = merge(...Object.values(IGGameSessionType).map((type: IGGameSessionType) => this.room.messenger(type)))
+        .subscribe((message: InfectionMessage) => this.clock.observe(this.room, message));
+
+    private readonly _historyApplied = signal<boolean>(false);
+    /** The messages received at first are applied: the match shown is not a moment of its history */
+    public readonly isHistoryApplied: Signal<boolean> = this._historyApplied.asReadonly();
 
     private readonly cipher: ExponentialElGamal;
     private readonly store = new SecretStore<string>('infection', this.room.roomName, this.room.localPlayer.name);
@@ -83,6 +95,7 @@ export class InfectionSession extends MatchSession<
 
     public override destroy(): void {
         super.destroy();
+        this.clockSubscription.unsubscribe();
         this.steps.stop();
     }
 
@@ -120,9 +133,8 @@ export class InfectionSession extends MatchSession<
      * changes once that one is made, and it would give the state before it
      */
     public async acceptContact(id: number): Promise<void> {
-        const hall: ContactBoard | undefined = this.game()?.hall;
-        const request: ContactRequest | undefined = hall?.requests().find((other: ContactRequest) => other.id === id);
-        if (!this.canMove() || request === undefined || hall?.contactOf(this.myIndex() as number) !== undefined) {
+        const request: ContactRequest | undefined = this.game()?.hall.requests().find((other: ContactRequest) => other.id === id);
+        if (!this.canMove() || request === undefined || this.isInContact()) {
             return;
         }
         this._sending.set(true);
@@ -235,6 +247,7 @@ export class InfectionSession extends MatchSession<
 
     /** The computations of the local player do not hold the messages of the chain */
     protected override act(): Promise<void> {
+        this._historyApplied.set(true);
         void this.steps.run();
         return Promise.resolve();
     }
@@ -334,9 +347,16 @@ export class InfectionSession extends MatchSession<
         }
     }
 
-    /** The contact a player asks the local one for */
+    /** The contact a player asks the local one for, its time not over */
     private requestOf(player: number): ContactRequest | undefined {
-        return this.game()?.hall.requests().find(({ from, to }: ContactRequest) => from === player && to === this.myIndex());
+        return this.game()?.hall.requests().find(({ from, to, askedAt }: ContactRequest) =>
+            from === player && to === this.myIndex() && !isOver(askedAt, this.rules.askTime, this.clock.now()));
+    }
+
+    /** The local player makes a contact: one whose time is over is void, the chain dropping it with its next message */
+    private isInContact(): boolean {
+        const contact: ContactInProgress | undefined = this.game()?.hall.contactOf(this.myIndex() as number);
+        return contact !== undefined && !isOver(contact.acceptedAt, this.rules.contactTime, this.clock.now());
     }
 
     /** Sends a move of the local player: it acts again once the move is in the chain */

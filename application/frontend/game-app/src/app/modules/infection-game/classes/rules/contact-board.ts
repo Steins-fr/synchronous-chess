@@ -18,12 +18,6 @@ export interface ContactInProgress extends ContactRequest {
     readonly concluded: boolean;
 }
 
-/** A contact accepted which was not made: neither device changed */
-export interface AbandonedContact extends ContactInProgress {
-    /** The player whose page did not answer, none when one of them left meanwhile */
-    readonly late: number | null;
-}
-
 interface Refusal {
     readonly from: number;
     readonly to: number;
@@ -64,17 +58,20 @@ export class ContactBoard {
         return this._state().inProgress.find(({ from, to }: ContactInProgress) => from === player || to === player);
     }
 
+    /** Whether a player refused the contact of another one a moment ago: it does not ask again yet */
+    public isRefused(from: number, to: number, at: number): boolean {
+        return this._state().refusals.some((refusal: Refusal) => refusal.from === from && refusal.to === to && !isOver(refusal.at, this.rules.refusalTime, at));
+    }
+
     /**
      * A player asks for a contact, its former request withdrawn. Refused by the same player, it waits before asking again.
      * A request sent again changes nothing: an answer on its way still names it
      */
     public ask(from: number, to: number, at: number): Applied {
         const state: Readonly<BoardState> = this._state();
-        const refused: boolean = state.refusals.some((refusal: Refusal) =>
-            refusal.from === from && refusal.to === to && !isOver(refusal.at, this.rules.refusalTime, at));
         const asking: boolean = state.requests.some((request: ContactRequest) => request.from === from && request.to === to);
 
-        if (from === to || refused || asking || this.contactOf(from) !== undefined) {
+        if (from === to || this.isRefused(from, to, at) || asking || this.contactOf(from) !== undefined) {
             return Applied.IGNORED;
         }
         this._state.set({
@@ -162,7 +159,7 @@ export class ContactBoard {
      *
      * @returns the contact it was making
      */
-    public leave(player: number): ReadonlyArray<AbandonedContact> {
+    public leave(player: number): ReadonlyArray<ContactInProgress> {
         const abandoned: ReadonlyArray<ContactInProgress> = this._state().inProgress
             .filter(({ from, to }: ContactInProgress) => from === player || to === player);
 
@@ -171,7 +168,7 @@ export class ContactBoard {
             ...state,
             requests: state.requests.filter(({ from, to }: ContactRequest) => from !== player && to !== player),
         }));
-        return abandoned.map((contact: ContactInProgress) => ({ ...contact, late: null }));
+        return abandoned;
     }
 
     /**
@@ -179,7 +176,7 @@ export class ContactBoard {
      *
      * @returns the contacts abandoned
      */
-    public elapse(at: number): ReadonlyArray<AbandonedContact> {
+    public elapse(at: number): ReadonlyArray<ContactInProgress> {
         const abandoned: ReadonlyArray<ContactInProgress> = this._state().inProgress
             .filter(({ acceptedAt }: ContactInProgress) => isOver(acceptedAt, this.rules.contactTime, at));
 
@@ -190,7 +187,7 @@ export class ContactBoard {
                 requests: state.requests.filter(({ askedAt }: ContactRequest) => !isOver(askedAt, this.rules.askTime, at)),
             }));
         }
-        return abandoned.map((contact: ContactInProgress) => ({ ...contact, late: contact.concluded ? contact.to : contact.from }));
+        return abandoned;
     }
 
     private requestTo(player: number, id: number): ContactRequest | undefined {

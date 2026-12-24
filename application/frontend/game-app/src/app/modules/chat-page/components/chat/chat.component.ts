@@ -27,6 +27,7 @@ import { noLink } from '@app/modules/form/rules/no-link.rule';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import { Player } from '@app/services/room-manager/classes/player/player';
 import { WebRtcPlayer } from '@app/services/room-manager/classes/player/web-rtc-player';
+import { ChainClock } from '@app/services/room-manager/classes/room/chain-clock';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
@@ -240,10 +241,10 @@ export class ChatComponent {
     protected readonly isHeldBack = computed<boolean>(() => this.unsentMessages().length >= CHAT_UNSENT_LIMIT);
     /** The decisions of the moderator in force on the chain */
     private readonly moderation = signal<ChatModeration>(NO_MODERATION);
-    // How far the clock of this page runs from the chain, see observeChainTime: until a block received live tells it, the
-    // same, give or take the jump the chain tolerates of the clock of its sequencer
-    private readonly chainOffset = signal<number>(SequencerClock.TOLERANCE_MS);
-    private chainClock: { readonly sequencer: string | undefined; readonly offset: number } | undefined;
+    private readonly chainClock = new ChainClock();
+    // Until a block received live tells how far the clock of this page runs from the chain: the same, give or take the jump
+    // the chain tolerates of the clock of its sequencer
+    private readonly chainOffset = computed<number>(() => this.chainClock.offset() ?? SequencerClock.TOLERANCE_MS);
     // The end of each mute in force, by the clock of this page: Number.POSITIVE_INFINITY until the end of the room
     private readonly muteEnds = computed<ReadonlyMap<string, number>>(() => {
         const offset: number = this.chainOffset();
@@ -354,8 +355,7 @@ export class ChatComponent {
                 // the former one did not send back are dropped: sent again, they would go to the new one
                 this.flood = NO_FLOOD;
                 this.moderation.set(NO_MODERATION);
-                this.chainClock = undefined;
-                this.chainOffset.set(SequencerClock.TOLERANCE_MS);
+                this.chainClock.reset();
                 this.pendingTargets.set(new Set());
                 this.invalidAuthors.clear();
                 const unsent = new Set<Readonly<ChatEntry>>(this.unsentMessages());
@@ -367,7 +367,7 @@ export class ChatComponent {
             }),
             takeUntilDestroyed(),
         ).subscribe(({ room, message }: { room: Room<ChatPayloads>; message: ChatRoomMessage | ChatModerationMessage }) => {
-            this.observeChainTime(room, message);
+            this.chainClock.observe(room, message);
             if (message.type === ChatMessengerType.MODERATION) {
                 this.onModeration(room, message);
             } else {
@@ -607,24 +607,6 @@ export class ChatComponent {
         if (decision.action === ChatModerationAction.REMOVE) {
             room.exclude(decision.target);
         }
-    }
-
-    /**
-     * Estimates how far the clock of this page runs from the chain: the shortest delay from the time of a block to its
-     * reception, which the network only makes longer. A mute ends by this clock no sooner than on the chain, a message
-     * sent then ordered after it. The history, received long after its blocks, tells nothing; another sequencer, another
-     * clock: the estimate starts again
-     */
-    private observeChainTime(room: Room<ChatPayloads>, message: AppMessage): void {
-        if (room.isHistory(message)) {
-            return;
-        }
-        const sequencer: string | undefined = room.sequencedBy(message);
-        const delay: number = Date.now() - (room.sequencedAt(message) ?? Date.now());
-        const clock: { readonly sequencer: string | undefined; readonly offset: number } | undefined = this.chainClock;
-        const offset: number = clock !== undefined && clock.sequencer === sequencer ? Math.min(clock.offset, delay) : delay;
-        this.chainClock = { sequencer, offset };
-        this.chainOffset.set(offset);
     }
 
     /** Reports the first invalid message of an author only, the same on every page, rather than a report per message */

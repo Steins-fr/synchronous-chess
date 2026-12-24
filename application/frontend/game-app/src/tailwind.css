@@ -130,6 +130,12 @@
     @apply relative flex flex-wrap items-center gap-x-3 gap-y-1 min-h-[calc(2.5rem+1rem+2px)] max-sm:min-h-[5.75rem] max-sm:content-start px-3 py-2 rounded-xl border border-app-border bg-app-surface-raised;
 }
 
+/* A seat of the hall of the Infection Game, a row: its player, then the place kept for the buttons of the contact between it and
+   the local player, whatever they are */
+@utility hall-seat {
+    @apply relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 min-h-18 px-3 py-2 rounded-xl border border-app-border bg-app-surface-raised;
+}
+
 /* What a table of two players waits for, always there: two lines kept on a phone */
 @utility table-status {
     @apply table-line block min-h-lh max-sm:min-h-[2lh];

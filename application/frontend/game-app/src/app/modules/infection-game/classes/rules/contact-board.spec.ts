@@ -106,7 +106,7 @@ describe('ContactBoard', () => {
         expect(board.requests().map(({ from }) => from)).toEqual([2]);
     });
 
-    it('should drop the contacts not made in time, telling the player late', () => {
+    it('should drop the contacts not made in time', () => {
         board.ask(0, 1, 0);
         board.accept(1, 0, 0);
         board.ask(2, 3, 0);
@@ -114,7 +114,7 @@ describe('ContactBoard', () => {
         board.conclude(2, 1);
 
         expect(board.elapse(10 * SECOND - 1)).toEqual([]);
-        expect(board.elapse(10 * SECOND).map(({ id, late }) => [id, late])).toEqual([[0, 0], [1, 3]]);
+        expect(board.elapse(10 * SECOND).map(({ id }) => id)).toEqual([0, 1]);
         expect(board.inProgress()).toEqual([]);
         expect(board.confirm(3, 1)).toBeUndefined();
     });
@@ -125,7 +125,7 @@ describe('ContactBoard', () => {
         board.ask(2, 1, 0);
         board.ask(3, 4, 0);
 
-        expect(board.leave(1)).toMatchObject([{ id: 0, late: null }]);
+        expect(board.leave(1)).toMatchObject([{ id: 0 }]);
         expect(board.requests().map(({ from }) => from)).toEqual([3]);
         expect(board.leave(3)).toEqual([]);
         expect(board.requests()).toEqual([]);

@@ -1,0 +1,33 @@
+<ng-container *transloco="let t; prefix: 'infection.table.room'">
+    <mat-icon class="hidden! shrink-0 @md:inline-block!" aria-hidden="true">{{ state() === states.FREE ? 'meeting_room' : 'door_front' }}</mat-icon>
+    <!-- On a phone, three lines whatever they tell, beside the clock and the button -->
+    <span class="room-text line-clamp-3 min-w-0 flex-1 wrap-anywhere text-sm @md:text-base">
+        @switch (state()) {
+        @case (states.FREE) {
+        {{ t('free') }}
+        }
+        @case (states.HELD) {
+        {{ t('held', { name: name() }) }}
+        }
+        @case (states.READING) {
+        {{ t('reading') }}
+        }
+        @case (states.READ) {
+        {{ t('read') }}
+        }
+        }
+    </span>
+    <span class="flex size-10 shrink-0 items-center justify-center">
+        @if (state() !== states.FREE) {
+        <span id="room-clock" class="clock-ring text-app-text" [style.--clock-left]="timeLeft()">{{ t('left', { count: left() }) }}</span>
+        }
+    </span>
+    @if (playing()) {
+    @if (state() === states.READING || state() === states.READ) {
+    <!-- Left before the answers, the room keeps the check: the player waits for them -->
+    <button mat-flat-button type="button" [disabled]="!canLeave()" (click)="leave.emit()">{{ t('leave') }}</button>
+    } @else {
+    <button mat-flat-button type="button" [disabled]="!canEnter()" (click)="enter.emit()">{{ used() ? t('used') : t('enter') }}</button>
+    }
+    }
+</ng-container>

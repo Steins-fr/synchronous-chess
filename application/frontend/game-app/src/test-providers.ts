@@ -121,6 +121,17 @@ import trFixedTranslation from './i18n/fixed/tr.json';
 import idFixedTranslation from './i18n/fixed/id.json';
 import plFixedTranslation from './i18n/fixed/pl.json';
 import itFixedTranslation from './i18n/fixed/it.json';
+import enInfectionTranslation from './i18n/infection/en.json';
+import frInfectionTranslation from './i18n/infection/fr.json';
+import esInfectionTranslation from './i18n/infection/es.json';
+import ptBRInfectionTranslation from './i18n/infection/pt-BR.json';
+import ptPTInfectionTranslation from './i18n/infection/pt-PT.json';
+import deInfectionTranslation from './i18n/infection/de.json';
+import ruInfectionTranslation from './i18n/infection/ru.json';
+import trInfectionTranslation from './i18n/infection/tr.json';
+import idInfectionTranslation from './i18n/infection/id.json';
+import plInfectionTranslation from './i18n/infection/pl.json';
+import itInfectionTranslation from './i18n/infection/it.json';
 import enCardsTranslation from './i18n/cards/en.json';
 import frCardsTranslation from './i18n/cards/fr.json';
 import esCardsTranslation from './i18n/cards/es.json';
@@ -245,6 +256,17 @@ const translations: Readonly<Record<TranslationPath, Translation>> = {
     'fixed/id': idFixedTranslation,
     'fixed/pl': plFixedTranslation,
     'fixed/it': itFixedTranslation,
+    'infection/en': enInfectionTranslation,
+    'infection/fr': frInfectionTranslation,
+    'infection/es': esInfectionTranslation,
+    'infection/pt-BR': ptBRInfectionTranslation,
+    'infection/pt-PT': ptPTInfectionTranslation,
+    'infection/de': deInfectionTranslation,
+    'infection/ru': ruInfectionTranslation,
+    'infection/tr': trInfectionTranslation,
+    'infection/id': idInfectionTranslation,
+    'infection/pl': plInfectionTranslation,
+    'infection/it': itInfectionTranslation,
     'cards/en': enCardsTranslation,
     'cards/fr': frCardsTranslation,
     'cards/es': esCardsTranslation,

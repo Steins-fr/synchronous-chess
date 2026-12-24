@@ -119,7 +119,7 @@ This is an Angular TypeScript project with the following characteristics:
 - The texts of a game are a Transloco scope, in files of their own (`src/i18n/<scope>/<code>.json`),
   loaded by the pages showing the game only: `chess` (the game, its presentation and its rules),
   `poker` (the Seventeen Poker), `roulette` (the 24-shot Russian roulette), `bid` (the Bid Poker), `minority` (the Minority
-  Game), `contraband` (the Contraband), `eden` (the Garden of Eden), `fixed` (the Fixed Roulette), `cards` (the names of the cards and of the kinds of hands, shared by the card games) and `chat`. The rest is global, `home` included: it presents every game
+  Game), `contraband` (the Contraband), `eden` (the Garden of Eden), `fixed` (the Fixed Roulette), `infection` (the Infection Game), `cards` (the names of the cards and of the kinds of hands, shared by the card games) and `chat`. The rest is global, `home` included: it presents every game
 - The route of a page provides the scopes of the games it holds (`provideTranslocoScope('chess',
   'chat')`: the chess page holds the chat), written as literals: the keys manager finds the scopes that
   way. Its `translationScopesGuard` loads them before the page shows, as the app loads its global
@@ -349,6 +349,17 @@ Claude writes the translations of every new or changed key, into every language:
 | pocket (of the wheel) | case | casilla | casa | casa | Fach | ячейка | bölme | kantong | przegródka | casella |
 | ball | bille | bola | bola | bola | Kugel | шарик | top | bola | kulka | pallina |
 | wheel | roue | rueda | roda | roda | Rad | колесо | çark | roda | koło | ruota |
+| Infection Game | jeu de l'infection | juego de la infección | jogo da infecção | jogo da infeção | Infektionsspiel | «Заражение» | Enfeksiyon Oyunu | Permainan Infeksi | gra w infekcję | gioco dell'infezione |
+| infected / healthy | infecté / sain | infectado / sano | infectado / saudável | infetado / saudável | infiziert / gesund | заражён / здоров | enfekte / sağlıklı | terinfeksi / sehat | zakażony / zdrowy | infetto / sano |
+| first infected | premier infecté | primer infectado | primeiro infectado | primeiro infetado | zuerst infiziert | первый заражённый | ilk enfekte | terinfeksi pertama | pierwszy zakażony | primo infetto |
+| vaccine | vaccin | vacuna | vacina | vacina | Impfstoff | вакцина | aşı | vaksin | szczepionka | vaccino |
+| contact (of two devices) | contact | contacto | contato | contacto | Kontakt | контакт | temas | kontak | kontakt | contatto |
+| touch (a player) | toucher | tocar | tocar | tocar | berühren | коснуться | dokunmak | menyentuh | dotknąć | toccare |
+| device (of a player) | appareil | dispositivo | aparelho | dispositivo | Gerät | устройство | cihaz | perangkat | urządzenie | dispositivo |
+| hall | hall | vestíbulo | saguão | átrio | Halle | холл | salon | aula | hol | atrio |
+| check room | salle de contrôle | sala de control | sala de exame | sala de exame | Kontrollraum | комната проверки | kontrol odası | ruang pemeriksaan | pokój kontroli | sala di controllo |
+| notebook (of the local player) | carnet | cuaderno | caderno | caderno | Notizbuch | блокнот | not defteri | buku catatan | notes | taccuino |
+| ranking / standings | classement | clasificación | classificação | classificação | Rangliste | рейтинг | sıralama | peringkat | klasyfikacja | classifica |
 
 ## APIs
 
