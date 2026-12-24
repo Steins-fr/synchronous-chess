@@ -47,6 +47,18 @@ describe('ChainClock', () => {
         expect(clock.offset()).toBe(1000);
     });
 
+    test('should start again once the clock of the page is set, ahead or late', () => {
+        receive(NOW - 100);
+        const performanceNow: number = performance.now();
+        vi.spyOn(performance, 'now').mockReturnValue(performanceNow);
+
+        vi.setSystemTime(NOW + 60_000);
+        receive(NOW - 200);
+        expect(clock.offset()).toBe(60_200);
+        receive(NOW - 100);
+        expect(clock.offset()).toBe(60_100);
+    });
+
     test('should take a block without time as received at once', () => {
         receive(undefined);
         expect(clock.offset()).toBe(0);

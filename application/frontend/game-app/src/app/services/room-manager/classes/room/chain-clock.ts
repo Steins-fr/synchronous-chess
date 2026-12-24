@@ -1,5 +1,6 @@
 import { Signal, signal } from '@angular/core';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { SequencerClock } from './block-room/block-chain/sequencer-clock';
 import { Room } from './room';
 
 /**
@@ -12,6 +13,8 @@ export class ChainClock {
     /** The milliseconds the clock of this page is ahead of the chain, null until a block received live tells it */
     public readonly offset: Signal<number | null> = this._offset.asReadonly();
     private sequencer: string | undefined;
+    /** The gap from the clock of the blocks, which never jumps, to the one of the system, at the latest block */
+    private systemGap: number = 0;
 
     /** Another room, another chain */
     public reset(): void {
@@ -20,7 +23,7 @@ export class ChainClock {
 
     /**
      * A message comes from the chain. The history, received long after its blocks, tells nothing; another sequencer, another
-     * clock: the estimate starts again
+     * clock, or the clock of the system set: the estimate starts again
      */
     public observe(room: Pick<Room<object>, 'isHistory' | 'sequencedBy' | 'sequencedAt'>, message: AppMessage): void {
         if (room.isHistory(message)) {
@@ -29,8 +32,10 @@ export class ChainClock {
         const sequencer: string | undefined = room.sequencedBy(message);
         const delay: number = Date.now() - (room.sequencedAt(message) ?? Date.now());
         const former: number | null = this._offset();
-        this._offset.set(former !== null && this.sequencer === sequencer ? Math.min(former, delay) : delay);
-        this.sequencer = sequencer;
+        const systemGap: number = Date.now() - SequencerClock.now();
+        const isSame: boolean = this.sequencer === sequencer && Math.abs(systemGap - this.systemGap) <= SequencerClock.TOLERANCE_MS;
+        this._offset.set(former !== null && isSame ? Math.min(former, delay) : delay);
+        [this.sequencer, this.systemGap] = [sequencer, systemGap];
     }
 
     /** The time of the chain now, by the clock of this page: its own time while no block told more */
