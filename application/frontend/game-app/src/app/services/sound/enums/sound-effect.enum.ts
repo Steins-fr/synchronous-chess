@@ -28,6 +28,12 @@ export enum SoundEffect {
     AUCTION_HAMMER = 'auction-hammer',
     // An apple of the garden of Eden falling in its basket
     APPLE_FALL = 'apple-fall',
+    // A player asking the local one for a contact, at the infection game
+    DEVICE_ASKED = 'device-asked',
+    // Two devices of the infection game touching, on the pages knowing it, or one opened at the end
+    DEVICE_BEEP = 'device-beep',
+    // The door of an isolated room closing
+    DOOR_CLOSED = 'door-closed',
     // A participant taking a seat, at every game
     SEAT_TAKEN = 'seat-taken',
     // Chips moving on a table: a bet, a pass, a pot, the chips of the table taken

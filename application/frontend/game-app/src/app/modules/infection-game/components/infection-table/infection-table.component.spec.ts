@@ -8,6 +8,8 @@ import { PageVisibilityService } from '@app/services/page-visibility/page-visibi
 import { ReducedMotionService } from '@app/services/reduced-motion/reduced-motion.service';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
+import { SoundService } from '@app/services/sound/sound.service';
 import { configureMatch, getReady } from '@testing/match-start';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
 import { RoomHub } from '@testing/room-hub';
@@ -126,7 +128,9 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
     }
 
     async function seated(tampers: Readonly<Record<string, Tamper>> = {}): Promise<void> {
-        await table(tampers);
+        if (rooms.size === 0) {
+            await table(tampers);
+        }
         PLAYERS.forEach((name: string, index: number) => (name === me ? session() : of(name)).takeSeat(index));
         await until(() => [session(), ...others.values()].every((page: InfectionSession) => page.matchStart.players().length === PLAYERS.length));
     }
@@ -290,6 +294,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
     describe('in the hall', () => {
         test('should show the hall to a player, its device unknown', async () => {
             await meeting();
+            await pageAt(0);
             expect(status()).toEqual(TOUCH_OR_CHECK);
             expect([text('#first-infected'), text('#victory'), text('#match-clock'), text('.room-text'), text('#last-event')])
                 .toEqual(['1 or 2 first infected', 'To win: first of the ranking', '5:00', FREE_ROOM, '']);
@@ -415,6 +420,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
     describe('in the check room', () => {
         test('should read the device of the player, alone in the room, then what happened since', async () => {
             await meeting();
+            await pageAt(0);
             PLAYERS.slice(1).forEach((name: string) => hub.hold(name));
             await click('Check');
             await until(() => status() === 'Your device is being read…' && hub.held.some(({ type }) => type === SHARE));
@@ -447,6 +453,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
 
         test('should tell another player in the room, until its time is over', async () => {
             await meeting();
+            await pageAt(0);
             of('bob').enterCheck();
             await until(() => game().visit()?.readAt !== undefined && game().visit()?.readAt !== null);
             expect([text('.room-text'), text('#room-clock'), seat(1)]).toEqual(['bob is in the check room', '15 s', 'bob | In the check room | 0 contacts | [Ask bob for a contact]*']);
@@ -491,6 +498,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
 
         /** Alice and Bob in the room, its door closed by Alice */
         async function closedWithBob(): Promise<void> {
+            await pageAt(0);
             await entered(BOB);
             await click('Enter isolated room 1');
             await until(() => button('Close the door')?.disabled === false);
@@ -519,6 +527,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
 
         test('should show its places taken, then its door closed, to the players out of it', async () => {
             await meeting();
+            await pageAt(0);
             await entered(BOB);
             await entered(CAROL);
             await entered(DAVE);
@@ -539,6 +548,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             expect(isolated()).toEqual('Isolated room 1, closed | alice, bob | 2:00 | [Talk] | [Leave]');
             expect([seat(1), seat(2)]).toEqual(['bob | Room 1 | 0 contacts | [Ask bob for a contact]', 'carol | 0 contacts | [Ask carol for a contact]*']);
             expect(button('Check')?.disabled).toBe(true);
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
 
             // Its conversation, in the panel of the room
             await click('Talk');
@@ -550,6 +560,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await until(() => status() === 'You asked bob for a contact…' && of('bob').board()?.requests().length === 1);
             await of('bob').acceptContact(0);
             await until(() => text('#last-event') === '0:00 · alice and bob: contact');
+            expect(play.mock.calls).toEqual([[SoundEffect.DEVICE_BEEP]]);
             of('bob').heal();
             await until(() => text('#last-event') === '0:00 · bob uses a vaccine');
             expect(seat(1)).toEqual('bob | Room 1 | 1 contact | 1 with you | [Ask bob for a contact]');
@@ -592,6 +603,42 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             ]);
         });
 
+        test('should play what the page hears, a contact of a closed room from inside it only', async () => {
+            await table();
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            const heard = (): unknown[] => play.mock.calls.splice(0).map(([effect]) => effect);
+            await seated();
+            // The seats taken at once are heard together
+            expect(new Set(heard())).toEqual(new Set([SoundEffect.SEAT_TAKEN]));
+            await configureMatch([session(), ...others.values()], SETUP);
+            await everyoneReady();
+            await until(() => [session(), ...others.values()].every((page: InfectionSession) => page.game() !== null));
+
+            const request: number = await asked(BOB, ALICE);
+            expect(heard()).toEqual([SoundEffect.DEVICE_ASKED]);
+            await session().acceptContact(request);
+            await until(() => notebook()[0].includes('Contact with bob'));
+            expect(heard()).toEqual([SoundEffect.DEVICE_BEEP]);
+
+            // Bob and Carol behind the door: their contact is heard by no other page
+            await entered(BOB);
+            await entered(CAROL);
+            of('bob').closeRoom();
+            await until(() => of('bob').myRoom() !== null && of('carol').myRoom() !== null && isolated().includes('closed'));
+            expect(heard()).toEqual([SoundEffect.DOOR_CLOSED]);
+            await of('bob').askContact(CAROL);
+            await until(() => of('carol').board()?.requests().length === 1);
+            await of('carol').acceptContact(0);
+            await until(() => of('carol').myRoom()?.events().length === 1);
+            expect(heard()).toEqual([]);
+
+            // The contacts of the room told once the match is over: the devices open one by one, then the end
+            await timeOver();
+            await until(() => rows().length === 5);
+            const isWon: boolean = game().result()?.standings.some(({ player, winner }: Standing) => player === ALICE && winner) === true;
+            expect([...new Set(heard())]).toEqual([SoundEffect.DEVICE_BEEP, isWon ? SoundEffect.GAME_WON : SoundEffect.GAME_LOST]);
+        });
+
         test('should tell once what happened in its rooms, the match over', async () => {
             await meeting();
             await closedWithBob();
@@ -602,7 +649,8 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await timeOver();
             await until(() => rows().length === 5);
             expect(notebook()).toEqual(['0:00 · Contact with bob', '0:00 · Isolated room 1 closed']);
-            expect(history().filter((line: string) => line.includes('alice') && line.includes('bob'))).toHaveLength(2);
+            // But the line of the first infected, both of them now and then
+            expect(history().slice(0, -1).filter((line: string) => line.includes('alice') && line.includes('bob')), history().join('\n')).toHaveLength(2);
         });
     });
 
@@ -772,6 +820,7 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
                 of(name).destroy();
                 others.delete(name);
             });
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
             await timeOver();
             for (let step = 0; step < 2; step++) {
                 hub.time += 30 * SECOND;
@@ -781,6 +830,8 @@ describe('InfectionTableComponent', { timeout: 30_000 }, () => {
             await until(() => session().over());
             expect([text('#winners'), rows(), text('#first')]).toEqual(['No winner: too few players left to open the devices', [], '']);
             expect(element().querySelector('#winners .badge-draw')).not.toBeNull();
+            // No device opens
+            expect(play.mock.calls).toEqual([[SoundEffect.GAME_DRAW]]);
             await click('Play again');
             await until(() => fixture.componentInstance.pastResults().length === 1);
             expect(fixture.componentInstance.pastResults().map(pastLine)).toEqual(['Match 1: Devices not opened, no winner']);

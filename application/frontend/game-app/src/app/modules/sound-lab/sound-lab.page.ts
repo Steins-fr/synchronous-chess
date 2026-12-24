@@ -99,6 +99,14 @@ const GROUPS: ReadonlyArray<Readonly<LabGroup>> = [
         ],
     },
     {
+        title: 'Infection game',
+        sounds: [
+            sound(SoundEffect.DEVICE_ASKED, 'Contact asked', 'A player asking for a contact, on the page of the player asked'),
+            sound(SoundEffect.DEVICE_BEEP, 'Devices touching', 'A contact made, on the pages knowing it, or a device opened at the end'),
+            sound(SoundEffect.DOOR_CLOSED, 'Door closed', 'The door of an isolated room closing, on every page'),
+        ],
+    },
+    {
         title: 'Every game',
         sounds: [
             sound(SoundEffect.SEAT_TAKEN, 'Seat taken', 'A participant taking a seat, on every page'),
