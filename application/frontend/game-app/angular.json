@@ -130,6 +130,7 @@
                         "buildTarget": "::testing",
                         "coverageReporters": [
                             "html",
+                            ["text", { "skipFull": true, "maxCols": 160 }],
                             ["lcov", { "projectRoot": "../.." }]
                         ],
                         "coverageThresholds": {
