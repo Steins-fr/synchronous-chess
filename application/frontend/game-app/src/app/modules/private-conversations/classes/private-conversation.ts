@@ -17,4 +17,6 @@ export interface PrivateConversation {
      * clear text. Fixed with the id, private when left out
      */
     readonly watched?: boolean;
+    /** Once closed without any message, it shows no more: a game making many of them would fill the panel with empty ones */
+    readonly passing?: boolean;
 }

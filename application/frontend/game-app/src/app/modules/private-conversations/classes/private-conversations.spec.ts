@@ -1208,6 +1208,27 @@ describe('PrivateConversations', { timeout: 30_000 }, () => {
     });
 
     describe('declare', () => {
+        test('should show a passing conversation while it is open, then with messages only', async () => {
+            // Given
+            const passing: PrivateConversation = { ...TEAM, passing: true };
+            const side: PrivateConversation = { ...SIDE, open: false };
+            const shown = (): string[] => of('alice').shown().map(({ id }) => id);
+            pagesOf(['alice', 'bob'], [passing, side]);
+            await ready('alice');
+            expect(shown()).toEqual([TEAM.id, SIDE.id]);
+
+            // When
+            of('alice').declare([{ ...passing, open: false }, side]);
+            expect(shown()).toEqual([SIDE.id]);
+            of('alice').declare([passing, side]);
+            await of('alice').send(TEAM.id, 'hello');
+            await eventually(() => expect(linesOf('alice')).toEqual(['alice: hello']));
+            of('alice').declare([{ ...passing, open: false }, side]);
+
+            // Then
+            expect(shown()).toEqual([TEAM.id, SIDE.id]);
+        });
+
         test.each<[string, PrivateConversation]>([
             ['an invalid id', { ...TEAM, id: 'Team' }],
             ['no member', { ...TEAM, members: [] }],
