@@ -82,7 +82,7 @@ export class ExponentialElGamal {
     }
 
     /** The count of g^m, undefined above the greatest count */
-    private count(plain: bigint, maxCount: number): number | undefined {
+    public count(plain: bigint, maxCount: number): number | undefined {
         let power: bigint = 1n;
         for (let count = 0; count <= maxCount; count++) {
             if (plain === power) {
