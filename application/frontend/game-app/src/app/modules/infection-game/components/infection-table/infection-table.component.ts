@@ -184,7 +184,7 @@ export class InfectionTableComponent implements OnDestroy {
     protected readonly canHeal: Signal<boolean> = computed((): boolean => {
         const me: number | null = this.me();
         return me !== null && this.canMove() && this.myContact() === null && !this.isReading()
-            && (this.game() as InfectionGameState).healings()[me] < this.session().players().length - 1;
+            && (this.game() as InfectionGameState).healings.canHeal(me);
     });
     /** The local player used its single check */
     protected readonly checked: Signal<boolean> = computed((): boolean => {
@@ -573,6 +573,8 @@ function playersOf(event: InfectionEvent): ReadonlyArray<number> {
         case InfectionEventKind.CONTACT:
         case InfectionEventKind.ABANDONED:
             return [event.first, event.second];
+        case InfectionEventKind.STAY:
+            return event.players;
         case InfectionEventKind.ENDED:
             return [];
         default:

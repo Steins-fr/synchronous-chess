@@ -8,10 +8,20 @@ export interface Opening {
     readonly states: WorldStates;
     /** The randomness of the cipher text, on 256 bits */
     readonly randomness: bigint;
+    /** The vaccines its player used since its last contact, as it tells it: the veiled state does not hold them */
+    readonly healings: number;
 }
 
-/** An opening as it is sealed: a hexadecimal digit for each world, then the randomness, always as long */
+/**
+ * An opening as it is sealed: a hexadecimal digit for each world, one for the healings, then the randomness, always as
+ * long
+ */
 const RANDOMNESS_DIGITS: number = 64;
+const SHIFT: RegExp = /^[+-][0-9a-f]{64}$/;
+
+function hexOf(randomness: bigint): string {
+    return randomness.toString(16).padStart(RANDOMNESS_DIGITS, '0');
+}
 
 /**
  * The states of the devices, veiled: the state of a player is a cipher text every page holds, made from the draw of the
@@ -26,6 +36,7 @@ export class Veils {
     private readonly generator: FixedBasePowers;
     private readonly key: FixedBasePowers;
     private readonly maxState: number;
+    private readonly maxHealings: number;
 
     /**
      * @param draw a cipher text for each world, a single one hiding 1
@@ -38,6 +49,7 @@ export class Veils {
         this.generator = new FixedBasePowers(cipher.generator, cipher.group);
         this.key = new FixedBasePowers(key, cipher.group);
         this.maxState = maxStateOf(players);
+        this.maxHealings = players - 1;
     }
 
     /** A new randomness: a state veiled twice with the same one would tell what changed */
@@ -45,7 +57,18 @@ export class Veils {
         return BigInt(`0x${ CryptoHelper.randomHex(RANDOMNESS_DIGITS / 2) }`);
     }
 
-    public veil({ states, randomness }: Opening): ElGamalCipherText {
+    /** From a randomness to another one: what veils a state again, telling nothing of it */
+    public static shift(from: bigint, to: bigint): string {
+        return to < from ? `-${ hexOf(from - to) }` : `+${ hexOf(to - from) }`;
+    }
+
+    /** The randomness of a state veiled again */
+    public static shifted(randomness: bigint, shift: string): bigint {
+        const difference: bigint = BigInt(`0x${ shift.slice(1) }`);
+        return shift.startsWith('-') ? randomness - difference : randomness + difference;
+    }
+
+    public veil({ states, randomness }: Pick<Opening, 'states' | 'randomness'>): ElGamalCipherText {
         const { prime } = this.cipher.group;
         const exponents: ReadonlyArray<bigint> = states.map(BigInt);
         return {
@@ -59,17 +82,31 @@ export class Veils {
         return c1 === veiled.c1 && c2 === veiled.c2;
     }
 
-    public write({ states, randomness }: Opening): string {
-        return states.map((state: number) => state.toString(16)).join('') + randomness.toString(16).padStart(RANDOMNESS_DIGITS, '0');
+    /** Whether a veiled state is another one veiled again: both hide the same state */
+    public isShifted(former: ElGamalCipherText, state: ElGamalCipherText, shift: string | undefined): boolean {
+        if (shift === undefined || !SHIFT.test(shift)) {
+            return false;
+        }
+        const { prime } = this.cipher.group;
+        const [from, to]: ReadonlyArray<ElGamalCipherText> = shift.startsWith('-') ? [state, former] : [former, state];
+        const randomness: bigint = Veils.shifted(0n, `+${ shift.slice(1) }`);
+        return from.c1 * this.generator.power(randomness) % prime === to.c1 && from.c2 * this.key.power(randomness) % prime === to.c2;
+    }
+
+    public write({ states, randomness, healings }: Opening): string {
+        return [...states, healings].map((digit: number) => digit.toString(16)).join('') + hexOf(randomness);
     }
 
     /** An opening received from a player, undefined when it is not of the form expected, or holds a state no device reaches */
     public read(text: unknown): Opening | undefined {
         const worlds: number = this.draw.length;
-        if (typeof text !== 'string' || text.length !== worlds + RANDOMNESS_DIGITS || !/^[0-9a-f]+$/.test(text)) {
+        if (typeof text !== 'string' || text.length !== worlds + 1 + RANDOMNESS_DIGITS || !/^[0-9a-f]+$/.test(text)) {
             return undefined;
         }
         const states: WorldStates = Array.from(text.slice(0, worlds), (digit: string) => Number.parseInt(digit, 16));
-        return states.some((state: number) => state > this.maxState) ? undefined : { states, randomness: BigInt(`0x${ text.slice(worlds) }`) };
+        const healings: number = Number.parseInt(text[worlds], 16);
+        return states.some((state: number) => state > this.maxState) || healings > this.maxHealings
+            ? undefined
+            : { states, healings, randomness: BigInt(`0x${ text.slice(worlds + 1) }`) };
     }
 }

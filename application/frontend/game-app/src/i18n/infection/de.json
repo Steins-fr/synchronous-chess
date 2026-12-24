@@ -88,6 +88,7 @@
       "check": "{time} · {name} betritt den Kontrollraum",
       "contact": "{time} · {first} und {second}: Kontakt",
       "healing": "{time} · {name} benutzt einen Impfstoff",
+      "stay": "{time} · Isolierraum {room} geschlossen: {names}",
       "timeOver": "{time} · Die Zeit ist um"
     },
     "history": "Ereignisse der Partie",
@@ -107,6 +108,7 @@
       "healing": "{time} · Impfstoff benutzt",
       "healthy": "{time} · Kontrolle: gesund, {count, plural, one {# Impfstoff} other {# Impfstoffe}}",
       "infected": "{time} · Kontrolle: infiziert, {count, plural, one {# Impfstoff} other {# Impfstoffe}}",
+      "stay": "{time} · Isolierraum {room} geschlossen",
       "title": "Dein Notizbuch"
     },
     "past": "{count, plural, one {Sieger} other {Sieger}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "Du bist im Kontrollraum",
       "reading": "Dein Gerät wird gelesen…",
+      "talk": "Isolierraum {room}: {names}",
       "used": "Kontrolle benutzt"
     },
     "seat": {

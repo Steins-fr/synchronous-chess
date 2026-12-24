@@ -88,6 +88,7 @@
       "check": "{time} · {name} entre dans la salle de contrôle",
       "contact": "{time} · {first} et {second} : contact",
       "healing": "{time} · {name} utilise un vaccin",
+      "stay": "{time} · Salle isolée {room} fermée : {names}",
       "timeOver": "{time} · Le temps est écoulé"
     },
     "history": "Événements de la partie",
@@ -107,6 +108,7 @@
       "healing": "{time} · Vaccin utilisé",
       "healthy": "{time} · Contrôle : sain, {count, plural, one {# vaccin} other {# vaccins}}",
       "infected": "{time} · Contrôle : infecté, {count, plural, one {# vaccin} other {# vaccins}}",
+      "stay": "{time} · Salle isolée {room} fermée",
       "title": "Votre carnet"
     },
     "past": "{count, plural, one {Gagnant} other {Gagnants}} : {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "Vous êtes dans la salle de contrôle",
       "reading": "Lecture de votre appareil…",
+      "talk": "Salle isolée {room} : {names}",
       "used": "Contrôle fait"
     },
     "seat": {

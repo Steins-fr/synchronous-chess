@@ -7,20 +7,28 @@ import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { SecretStore } from '@app/modules/mental-poker/classes/secret-store';
 import { StepRunner } from '@app/modules/mental-poker/classes/step-runner';
+import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
+import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
+import { scopedKey } from '@app/services/language/scoped-key';
 import { ChainClock } from '@app/services/room-manager/classes/room/chain-clock';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { merge, Subscription } from 'rxjs';
+import { ClosedRoom } from '../rooms/closed-room';
 import { DeviceReading } from '../checks/check-room';
 import { ContactLedger } from '../contacts/contact-ledger';
+import { ContactMove, ContactMoves } from '../contacts/contact-moves';
 import { InfectionMoves, MoveFault } from '../contacts/infection-moves';
 import { MatchMove, MatchPlayer } from '../contacts/match-player';
+import { PlayerEnvelopes } from '../contacts/player-envelopes';
 import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { Veils } from '../contacts/veils';
 import { DrawFault, InfectionDraw } from '../draw/infection-draw';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
-import { ContactInProgress, ContactRequest, isOver } from '../rules/contact-board';
+import { ContactBoard, ContactInProgress, ContactRequest, isOver } from '../rules/contact-board';
 import { InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
 import { INFECTION_RULES, InfectionRules, InfectionSetup, isSetup } from '../rules/infection-rules';
+import { IsolatedRooms, Stay, Unsettled } from '../rules/isolated-rooms';
 import { World, worldsOf } from '../rules/worlds';
 import {
     IGGameSessionType, INFECTION_TYPES, InfectionDrawMessage, InfectionDrawPayloads, InfectionMessage, InfectionMoveMessage,
@@ -28,10 +36,22 @@ import {
 } from './infection-messages';
 import { MatchDraw, MatchMoves, PlayedInfectionGame } from './played-infection-game';
 
+const ROOM_TITLE: string = scopedKey(TranslationScope.INFECTION, marker('table.room.talk', undefined, 'infection'));
+
 export interface InfectionSessionOptions {
     /** The rules of the match: the ones of the manga by default */
     readonly rules?: InfectionRules;
     readonly cipher?: ExponentialElGamal;
+}
+
+/** The wait of the local player for another one to vouch for its device */
+interface Vouching {
+    /** The stay it left */
+    readonly step: string;
+    /** The time of this page it waits from, in milliseconds */
+    readonly since: number;
+    /** Another player of the room was away meanwhile */
+    readonly isAway: boolean;
 }
 
 /**
@@ -51,6 +71,27 @@ export class InfectionSession extends MatchSession<
 
     /** What the local player read in the check room: none before */
     public readonly reading: Signal<DeviceReading | null> = computed((): DeviceReading | null => this.played().moves()?.player?.reading() ?? null);
+    /** The closed room of the local player, as its page follows it: none in the hall, nor in a room open */
+    public readonly myRoom: Signal<ClosedRoom | null> = computed((): ClosedRoom | null => {
+        const me: number | null = this.myIndex();
+        return me === null ? null : this.played().moves()?.moves.recordOf(me)?.room ?? null;
+    });
+    /** The contacts where the local player is: its closed room, or the hall */
+    public readonly board: Signal<ContactBoard | null> = computed((): ContactBoard | null => this.myRoom()?.board ?? this.game()?.hall ?? null);
+    /**
+     * The private conversations of the match, the same on every page: one for each closed room, between its players, open
+     * until the room is. A room closed again makes another one, for its players then
+     */
+    public readonly conversations: Signal<ReadonlyArray<Readonly<PrivateConversation>>> = computed((): ReadonlyArray<Readonly<PrivateConversation>> => {
+        const { index, attempt }: PlayedInfectionGame = this.played();
+        return (this.game()?.rooms.stays() ?? []).map(({ id, room, players, endedAt }: Stay): Readonly<PrivateConversation> => {
+            const members: ReadonlyArray<string> = players.map((player: number) => this.players()[player]);
+            return {
+                id: `ig-${ index }-${ attempt }-r${ room }-${ id }`, members, open: endedAt === null,
+                title: { key: ROOM_TITLE, params: { room: room + 1, names: members.join(', ') } },
+            };
+        });
+    });
     /** The local player may act: ask for a contact, answer one, heal itself */
     public readonly canMove: Signal<boolean> = computed((): boolean =>
         this.myIndex() !== null && this.game()?.phase() === InfectionPhase.PLAYING && !this.sending() && !this.secretsLost());
@@ -74,6 +115,12 @@ export class InfectionSession extends MatchSession<
     private readonly pause: () => Promise<void> = timeSlices();
     /** The steps the local player already made in this page, once each */
     private readonly made = new Set<string>();
+    /** The envelopes its page sent by itself in a closed room, by their nonces */
+    private readonly automaticSeals = new Set<string>();
+    /** The device of the local player waiting for another one to vouch for it, out of a closed room */
+    private vouching?: Vouching;
+    /** The end of the time another player has to do so */
+    private vouchTimer?: ReturnType<typeof setTimeout>;
     private readonly steps = new StepRunner(() => this.makeSteps(), () => `The match ${ this.played().id() } failed`);
 
     public constructor(room: Room<InfectionPayloads>, options: InfectionSessionOptions = {}) {
@@ -86,7 +133,7 @@ export class InfectionSession extends MatchSession<
             automatic: [
                 IGGameSessionType.KEY, IGGameSessionType.DEAL, IGGameSessionType.VERDICT, IGGameSessionType.ROTATE,
                 IGGameSessionType.CONCLUDE, IGGameSessionType.CONFIRM, IGGameSessionType.BLIND, IGGameSessionType.SHARE,
-                IGGameSessionType.DISCLOSE, IGGameSessionType.OPEN,
+                IGGameSessionType.PUBLISH, IGGameSessionType.VOUCH, IGGameSessionType.OPEN_STAY, IGGameSessionType.DISCLOSE, IGGameSessionType.OPEN,
             ],
             played: (index: number, attempt: number): PlayedInfectionGame => new PlayedInfectionGame(index, attempt),
         });
@@ -97,6 +144,7 @@ export class InfectionSession extends MatchSession<
         super.destroy();
         this.clockSubscription.unsubscribe();
         this.steps.stop();
+        clearTimeout(this.vouchTimer);
     }
 
     /** The first player seated picks the settings of the match */
@@ -108,24 +156,16 @@ export class InfectionSession extends MatchSession<
     /** The local player asks another one for a contact: one asked by this one meanwhile is accepted */
     public async askContact(player: number): Promise<void> {
         const crossed: ContactRequest | undefined = this.requestOf(player);
-        if (crossed !== undefined) {
-            await this.acceptContact(crossed.id);
-        } else if (this.canMove()) {
-            this.move({ type: IGGameSessionType.ASK, payload: { to: player } });
-        }
+        await (crossed === undefined ? this.meet({ type: IGGameSessionType.ASK, payload: { to: player } }) : this.acceptContact(crossed.id));
     }
 
     public withdrawContact(): void {
-        if (this.canMove()) {
-            this.move({ type: IGGameSessionType.ASK, payload: { to: null } });
-        }
+        void this.meet({ type: IGGameSessionType.ASK, payload: { to: null } });
     }
 
     /** @param id the contact another player asks for */
     public refuseContact(id: number): void {
-        if (this.canMove()) {
-            this.move({ type: IGGameSessionType.REFUSE, payload: { contact: id } });
-        }
+        void this.meet({ type: IGGameSessionType.REFUSE, payload: { contact: id } });
     }
 
     /**
@@ -133,24 +173,40 @@ export class InfectionSession extends MatchSession<
      * changes once that one is made, and it would give the state before it
      */
     public async acceptContact(id: number): Promise<void> {
-        const request: ContactRequest | undefined = this.game()?.hall.requests().find((other: ContactRequest) => other.id === id);
-        if (!this.canMove() || request === undefined || this.isInContact()) {
+        const player: MatchPlayer | null = this.matchPlayer();
+        const meeting: ContactMoves | null = player?.meeting() ?? null;
+        const request: ContactRequest | undefined = this.board()?.requests().find((other: ContactRequest) => other.id === id);
+        if (!this.canMove() || player === null || meeting === null || request === undefined || this.isInContact()) {
             return;
         }
         this._sending.set(true);
         const round: GameRound = this.round();
-        const seal: SealedEnvelope | undefined = await this.played().moves()?.player?.contacts.accept(id, request.from);
-        if (seal === undefined) {
-            this._sending.set(false);
-        } else {
-            this.transmit({ type: IGGameSessionType.ACCEPT, payload: { contact: id, seal } }, round);
-        }
+        const seal: SealedEnvelope | undefined = await player.contacts.accept(id, request.from, meeting);
+        await this.sendSealed(player, seal && { type: IGGameSessionType.ACCEPT, payload: { contact: id, seal } }, round, meeting.ledger.stay);
     }
 
     /** The local player uses a vaccine: nobody knows whether it had one */
     public heal(): void {
+        void this.meet({ type: IGGameSessionType.HEAL, payload: {} });
+    }
+
+    /**
+     * The local player enters an isolated room, or goes back to the hall: a closed room it leaves opens again
+     *
+     * @param room null for the hall
+     */
+    public enterRoom(room: number | null): void {
         if (this.canMove()) {
-            this.move({ type: IGGameSessionType.HEAL, payload: {} });
+            this.move({ type: IGGameSessionType.MOVE, payload: { room } });
+        }
+    }
+
+    /** The local player closes its isolated room: what its players do and say in it is told to them only */
+    public closeRoom(): void {
+        const rooms: IsolatedRooms | undefined = this.game()?.rooms;
+        const room: number | null = rooms?.places()[this.myIndex() as number] ?? null;
+        if (this.canMove() && rooms !== undefined && room !== null) {
+            this.move({ type: IGGameSessionType.CLOSE, payload: { players: rooms.playersIn(room) } });
         }
     }
 
@@ -204,6 +260,12 @@ export class InfectionSession extends MatchSession<
             case IGGameSessionType.BLIND:
             case IGGameSessionType.SHARE:
             case IGGameSessionType.LEAVE:
+            case IGGameSessionType.MOVE:
+            case IGGameSessionType.CLOSE:
+            case IGGameSessionType.SEALED:
+            case IGGameSessionType.PUBLISH:
+            case IGGameSessionType.VOUCH:
+            case IGGameSessionType.OPEN_STAY:
             case IGGameSessionType.FINISH:
             case IGGameSessionType.DISCLOSE:
             case IGGameSessionType.OPEN:
@@ -219,6 +281,7 @@ export class InfectionSession extends MatchSession<
     }
 
     protected override elapse(): void {
+        this.myRoom()?.elapse(this.now);
         this.game()?.elapse(this.now);
     }
 
@@ -243,6 +306,11 @@ export class InfectionSession extends MatchSession<
             pause: this.pause,
         });
         played.openDraw({ draw, player: me === null ? null : new DrawPlayer(draw, me, this.store) });
+    }
+
+    /** The steps of a contact its page makes by itself in a closed room, sealed as the moves of its player */
+    protected override isAutomatic(message: InfectionMessage): boolean {
+        return super.isAutomatic(message) || (message.type === IGGameSessionType.SEALED && this.automaticSeals.has(message.payload.seal?.nonce));
     }
 
     /** The computations of the local player do not hold the messages of the chain */
@@ -299,11 +367,15 @@ export class InfectionSession extends MatchSession<
     private meeting({ draw, player }: MatchDraw): MatchMoves {
         const players: number = this.players().length;
         const worlds: ReadonlyArray<World> = worldsOf(this.rules, players);
-        const ledger = new ContactLedger(new Veils(this.cipher, draw.list, draw.thresholdKey.key, players), worlds, players);
+        const ledger: ContactLedger = ContactLedger.hall(new Veils(this.cipher, draw.list, draw.thresholdKey.key, players), worlds, players);
         const game = new InfectionGameState(this.rules, players, this.setup() as InfectionSetup, this.now);
-        const moves = new InfectionMoves(game, ledger, draw);
         const me: number | null = this.myIndex();
-        return { moves, player: player === null || me === null ? null : new MatchPlayer(moves, player, me) };
+        if (player === null || me === null) {
+            return { moves: new InfectionMoves(game, ledger, draw, null), player: null };
+        }
+        const envelopes = new PlayerEnvelopes(player, me);
+        const moves = new InfectionMoves(game, ledger, draw, envelopes);
+        return { moves, player: new MatchPlayer(moves, player, envelopes) };
     }
 
     /** A move of a player of the match in progress: one crossing another one is ignored */
@@ -329,6 +401,45 @@ export class InfectionSession extends MatchSession<
         }
         const player: MatchPlayer | null = moves.player;
         for (let move = await player?.move(); move; move = await player?.move()) {
+            if (move.type === IGGameSessionType.SEALED) {
+                this.automaticSeals.add(move.payload.seal.nonce);
+            }
+            this.transmit(move, round);
+        }
+        await this.openStayInTime(player, round);
+    }
+
+    /**
+     * Another player of the closed room the local one left vouches for its device: their pages gone, its page opens the stay
+     * to everyone once their time is over, longer once one was away. The time of this page counts, since it waits: a page
+     * reloaded applies the history first, and may see the vouch of another one then. So does a page cut off from every other
+     * player, back since
+     */
+    private async openStayInTime(player: MatchPlayer | null, round: GameRound): Promise<void> {
+        const rooms: IsolatedRooms | undefined = this.game()?.rooms;
+        const me: number = this.myIndex() as number;
+        const { stay }: Partial<Unsettled> = rooms?.unsettled().get(me) ?? {};
+        const step: string = `stay:${ this.played().id() }:${ stay }`;
+        clearTimeout(this.vouchTimer);
+        if (rooms === undefined || stay === undefined || !rooms.awaitsVouch(me, stay) || this.made.has(step) || this.steps.stopped) {
+            return;
+        }
+        if (this.players().every((name: string) => name === this.room.localPlayer.name || this.awayPlayers().includes(name))) {
+            this.vouching = undefined;
+            return;
+        }
+        const { since, isAway: wasAway }: Vouching = this.vouching?.step === step ? this.vouching : { step, since: performance.now(), isAway: false };
+        const isAway: boolean = wasAway || rooms.stays()[stay].players.some((other: number) => this.awayPlayers().includes(this.players()[other]));
+        this.vouching = { step, since, isAway };
+        const left: number = since + (this.rules.vouchTime + (isAway ? this.rules.awayTime : 0)) * 1000 - performance.now();
+        if (left > 0) {
+            this.vouchTimer = setTimeout(() => void this.steps.run(), left);
+            return;
+        }
+        this.made.add(step);
+        const move: MatchMove | undefined = await player?.openStay(stay);
+        // Vouched for meanwhile, the room stays secret
+        if (move !== undefined && rooms.awaitsVouch(me, stay)) {
             this.transmit(move, round);
         }
     }
@@ -349,14 +460,41 @@ export class InfectionSession extends MatchSession<
 
     /** The contact a player asks the local one for, its time not over */
     private requestOf(player: number): ContactRequest | undefined {
-        return this.game()?.hall.requests().find(({ from, to, askedAt }: ContactRequest) =>
+        return this.board()?.requests().find(({ from, to, askedAt }: ContactRequest) =>
             from === player && to === this.myIndex() && !isOver(askedAt, this.rules.askTime, this.clock.now()));
     }
 
     /** The local player makes a contact: one whose time is over is void, the chain dropping it with its next message */
     private isInContact(): boolean {
-        const contact: ContactInProgress | undefined = this.game()?.hall.contactOf(this.myIndex() as number);
+        const contact: ContactInProgress | undefined = this.board()?.contactOf(this.myIndex() as number);
         return contact !== undefined && !isOver(contact.acceptedAt, this.rules.contactTime, this.clock.now());
+    }
+
+    /** The part of the local player in the match in progress, none for a spectator */
+    private matchPlayer(): MatchPlayer | null {
+        return this.played().moves()?.player ?? null;
+    }
+
+    /** A move of the local player where it meets the other ones: none in a closed room its page can not follow */
+    private async meet(move: ContactMove): Promise<void> {
+        const player: MatchPlayer | null = this.matchPlayer();
+        if (this.canMove() && player !== null && player.meeting() !== null) {
+            this._sending.set(true);
+            await this.sendSealed(player, move, this.round());
+        }
+    }
+
+    /**
+     * @param move undefined when the page lost the secrets of its player
+     * @param stay the closed room the move was made in, null for the hall
+     */
+    private async sendSealed(player: MatchPlayer, move: ContactMove | undefined, round: GameRound, stay?: number | null): Promise<void> {
+        const sealed: MatchMove | undefined = move && await player.sealed(move, stay);
+        if (sealed === undefined) {
+            this._sending.set(false);
+        } else {
+            this.transmit(sealed, round);
+        }
     }
 
     /** Sends a move of the local player: it acts again once the move is in the chain */

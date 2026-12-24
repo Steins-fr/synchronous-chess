@@ -2,8 +2,11 @@ import { computed, Signal, signal } from '@angular/core';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { thresholdOf } from '@app/modules/mental-poker/classes/threshold-key';
 import { ContactBoard, ContactInProgress, isOver } from './contact-board';
+import { HealingCounts } from './healing-counts';
 import { InfectionRules, InfectionSetup } from './infection-rules';
-import { Fact, FactKind, Outcome, Replay, replay } from './replay';
+import { IsolatedRooms, Stay } from './isolated-rooms';
+import { MeetingPlace } from './meeting-place';
+import { Fact, FactKind, KnownContact, Outcome, Replay, replay } from './replay';
 import { Standing, standingsOf } from './standings';
 import { World } from './worlds';
 
@@ -39,6 +42,8 @@ export enum InfectionEventKind {
     HEALING = 'healing',
     /** A player entered the check room */
     CHECK = 'check',
+    /** A player closed an isolated room: what its players did in it is told once the match is over */
+    STAY = 'stay',
     /** The meetings are over: their time is, or the players agreed */
     ENDED = 'ended',
 }
@@ -49,7 +54,18 @@ export type InfectionEvent =
     | { readonly kind: InfectionEventKind.ABANDONED; readonly at: number; readonly first: number; readonly second: number }
     | { readonly kind: InfectionEventKind.HEALING; readonly at: number; readonly player: number }
     | { readonly kind: InfectionEventKind.CHECK; readonly at: number; readonly player: number }
+    | { readonly kind: InfectionEventKind.STAY; readonly at: number; readonly stay: number; readonly room: number; readonly players: ReadonlyArray<number> }
     | { readonly kind: InfectionEventKind.ENDED; readonly at: number; readonly agreed: boolean };
+
+/** What the pages find in the end, every envelope opened */
+export interface InfectionFindings {
+    readonly cheaters: ReadonlyArray<number>;
+    readonly unverified: ReadonlyArray<number>;
+    /** What the players did in the closed rooms, by stay */
+    readonly stays: ReadonlyMap<number, ReadonlyArray<InfectionEvent>>;
+    /** What the players opened of their devices at each contact, by its rank among the contacts and the healings */
+    readonly known: ReadonlyMap<number, KnownContact>;
+}
 
 export interface InfectionResult {
     /** The players infected first, none when too few players opened the draw: nobody wins */
@@ -70,8 +86,6 @@ interface GameState {
     readonly visit: CheckVisit | null;
     /** The players who used their check, a single one in a match */
     readonly checked: ReadonlyArray<number>;
-    /** The healings of each player since its last contact: they apply to its device at the next one, or as it reads it */
-    readonly healings: ReadonlyArray<number>;
     /** The players agreeing to end the match, each one with the players it sees away */
     readonly agreements: ReadonlyMap<number, ReadonlyArray<number>>;
     readonly disclosed: ReadonlyArray<number>;
@@ -88,16 +102,18 @@ interface GameState {
  * Every move applies in the order of the chain, once the time of its block applied (`elapse()`). One out of its phase, or
  * crossing another one on its way, is ignored.
  */
-export class InfectionGameState {
+export class InfectionGameState implements MeetingPlace {
     /** The contacts of the hall */
     public readonly hall: ContactBoard = new ContactBoard(this.rules);
+    public readonly rooms: IsolatedRooms = new IsolatedRooms(this.rules, this.players);
+    /** The healings every page saw */
+    public readonly healings: HealingCounts = new HealingCounts(Array.from({ length: this.players }, () => 0));
 
     private readonly _state = signal<Readonly<GameState>>({
         phase: InfectionPhase.PLAYING,
         visitors: [],
         visit: null,
         checked: [],
-        healings: this.everyone().map(() => 0),
         agreements: new Map(),
         disclosed: [],
         opened: [],
@@ -109,7 +125,6 @@ export class InfectionGameState {
     /** The stay in progress in the check room, none when it is free */
     public readonly visit: Signal<CheckVisit | null> = computed(() => this._state().visit);
     public readonly checked: Signal<ReadonlyArray<number>> = computed(() => this._state().checked);
-    public readonly healings: Signal<ReadonlyArray<number>> = computed(() => this._state().healings);
     public readonly agreeing: Signal<ReadonlyArray<number>> = computed(() => [...this._state().agreements.keys()]);
     public readonly opened: Signal<ReadonlyArray<number>> = computed(() => this._state().opened);
     public readonly events: Signal<ReadonlyArray<InfectionEvent>> = computed(() => this._state().events);
@@ -154,6 +169,7 @@ export class InfectionGameState {
             return;
         }
 
+        this.rooms.elapse(at);
         const visit: CheckVisit | null = this._state().visit;
         if (visit !== null && (isOver(visit.enteredAt, this.rules.checkTime, at)
             || (visit.readAt !== null && isOver(visit.readAt, this.rules.readingTime, at)))) {
@@ -165,7 +181,7 @@ export class InfectionGameState {
     /** A player asks another one for a contact, both in the hall */
     public ask(from: number, to: number, at: number): Applied {
         this.present(from);
-        return this.isInHall(from) && this.isInHall(to) ? this.hall.ask(from, to, at) : Applied.IGNORED;
+        return this.isMeeting(from) && this.isMeeting(to) ? this.hall.ask(from, to, at) : Applied.IGNORED;
     }
 
     /** A player withdraws its request */
@@ -186,35 +202,81 @@ export class InfectionGameState {
         return this.hall.accept(player, id, at);
     }
 
+    /** The page of the player asking gives the new states */
+    public conclude(player: number, id: number): Applied {
+        return this.hall.conclude(player, id);
+    }
+
+    public contactOf(player: number): ContactInProgress | undefined {
+        return this.hall.contactOf(player);
+    }
+
     /** The page of the player asked confirms the contact: it is made */
     public confirmContact(player: number, id: number, at: number): ContactInProgress | undefined {
         const contact: ContactInProgress | undefined = this.hall.confirm(player, id);
 
         if (contact !== undefined) {
             this.tell({ kind: InfectionEventKind.CONTACT, at: at - this.startedAt, first: contact.from, second: contact.to });
-            this.patch({
-                healings: this._state().healings.map((healings: number, other: number) => other === contact.from || other === contact.to ? 0 : healings),
-            });
+            this.healings.apply(contact.from);
+            this.healings.apply(contact.to);
         }
         return contact;
     }
 
     /**
      * A player uses a vaccine, not while it makes a contact, nor in the check room before it read its device: no page tells
-     * what it does, not even its own. It never has more vaccines than the other players: healings beyond them do nothing
+     * what it does, not even its own. In a closed room, its page tells it to the players of the room only
      */
     public heal(player: number, at: number): Applied {
-        const { phase, visit, healings: former }: Readonly<GameState> = this._state();
+        const { phase, visit }: Readonly<GameState> = this._state();
 
         this.present(player);
         const isReading: boolean = visit?.player === player && visit.readAt === null;
-        if (phase !== InfectionPhase.PLAYING || isReading || this.hall.contactOf(player) !== undefined || former[player] >= this.players - 1) {
+        if (phase !== InfectionPhase.PLAYING || isReading || this.hall.contactOf(player) !== undefined
+            || this.rooms.stayOf(player) !== undefined || !this.healings.canHeal(player)) {
             return Applied.IGNORED;
         }
 
         this.tell({ kind: InfectionEventKind.HEALING, at: at - this.startedAt, player });
-        this.patch({ healings: former.map((healings: number, other: number) => healings + Number(other === player)) });
+        this.healings.heal(player);
         return Applied.APPLIED;
+    }
+
+    /**
+     * A player enters an isolated room, open with a free place, or goes back to the hall. Not while it makes a contact, nor
+     * from the check room
+     *
+     * @param room null for the hall
+     */
+    public move(player: number, room: number | null, at: number): Applied {
+        const { phase, visit }: Readonly<GameState> = this._state();
+
+        this.present(player);
+        if (phase !== InfectionPhase.PLAYING || visit?.player === player || this.hall.contactOf(player) !== undefined) {
+            return Applied.IGNORED;
+        }
+        const applied: Applied = this.rooms.move(player, room, at);
+        if (applied === Applied.APPLIED) {
+            this.hall.leave(player);
+        }
+        return applied;
+    }
+
+    /**
+     * A player closes its isolated room
+     *
+     * @param seen the players its page sees in it
+     * @returns the stay, none when the room stays open
+     */
+    public closeRoom(player: number, seen: unknown, at: number): Stay | undefined {
+        this.present(player);
+        const stay: Stay | undefined = this.rooms.close(player, seen, at);
+
+        if (stay !== undefined) {
+            this.tell({ kind: InfectionEventKind.STAY, at: at - this.startedAt, stay: stay.id, room: stay.room, players: stay.players });
+            stay.players.forEach((other: number) => this.healings.hide(other));
+        }
+        return stay;
     }
 
     /**
@@ -226,7 +288,7 @@ export class InfectionGameState {
         const { visit, visitors, checked }: Readonly<GameState> = this._state();
 
         this.present(player);
-        if (!this.isInHall(player) || visit !== null || checked.includes(player) || this.hall.contactOf(player) !== undefined) {
+        if (!this.isMeeting(player) || visit !== null || checked.includes(player) || this.hall.contactOf(player) !== undefined) {
             return Applied.IGNORED;
         }
 
@@ -307,6 +369,16 @@ export class InfectionGameState {
         return Applied.APPLIED;
     }
 
+    /** A player acts, in a closed room too: no page sees it away anymore */
+    public present(player: number): void {
+        const { agreements }: Readonly<GameState> = this._state();
+
+        if ([...agreements.values()].some((away: ReadonlyArray<number>) => away.includes(player))) {
+            this.patch({ agreements: new Map([...agreements].map(([other, away]: [number, ReadonlyArray<number>]) =>
+                [other, away.filter((name: number) => name !== player)])) });
+        }
+    }
+
     /** The match waits for the journal of the player */
     public isDisclosing(player: number): boolean {
         return this._state().phase === InfectionPhase.DISCLOSING && this.awaited().includes(player);
@@ -343,8 +415,13 @@ export class InfectionGameState {
     }
 
     /** The draw is open: the match is played again in the real world, on every page */
-    public finish(world: World, cheaters: ReadonlyArray<number>, unverified: ReadonlyArray<number>): void {
-        const { states, outcomes }: Replay = replay(this.players, world, this.facts());
+    public finish(world: World, { cheaters, unverified, stays, known }: InfectionFindings): void {
+        // What the players of a closed room did follows its closing: nobody else touched them meanwhile
+        this.patch({
+            events: this._state().events.flatMap((event: InfectionEvent): ReadonlyArray<InfectionEvent> =>
+                event.kind === InfectionEventKind.STAY ? [event, ...stays.get(event.stay) as ReadonlyArray<InfectionEvent>] : [event]),
+        });
+        const { states, outcomes }: Replay = replay(this.players, world, this.facts(), known);
         const standings: ReadonlyArray<Standing> = standingsOf(this.setup,
             states.map((state, player: number) => cheaters.includes(player) || unverified.includes(player) ? null : state));
         this.patch({ phase: InfectionPhase.OVER, result: { world, outcomes, standings, cheaters, unverified } });
@@ -377,19 +454,11 @@ export class InfectionGameState {
         return Array.from({ length: this.players }, (_, player: number) => player);
     }
 
-    private isInHall(player: number): boolean {
+    /** The player is in the hall, its device known */
+    private isMeeting(player: number): boolean {
         const { phase, visit }: Readonly<GameState> = this._state();
-        return phase === InfectionPhase.PLAYING && this.everyone().includes(player) && visit?.player !== player;
-    }
-
-    /** A player acts: no page sees it away anymore */
-    private present(player: number): void {
-        const { agreements }: Readonly<GameState> = this._state();
-
-        if ([...agreements.values()].some((away: ReadonlyArray<number>) => away.includes(player))) {
-            this.patch({ agreements: new Map([...agreements].map(([other, away]: [number, ReadonlyArray<number>]) =>
-                [other, away.filter((name: number) => name !== player)])) });
-        }
+        return phase === InfectionPhase.PLAYING && this.everyone().includes(player) && visit?.player !== player
+            && this.rooms.places()[player] === null && !this.rooms.unsettled().has(player);
     }
 
     /** @param used the player checks its device no more */
@@ -400,6 +469,7 @@ export class InfectionGameState {
 
     private end(at: number, agreed: boolean): void {
         this.everyone().forEach((player: number) => this.abandon(this.hall.leave(player), at));
+        this.rooms.clear(at);
         this.tell({ kind: InfectionEventKind.ENDED, at: at - this.startedAt, agreed });
         this.patch({ phase: InfectionPhase.DISCLOSING, visit: null });
     }

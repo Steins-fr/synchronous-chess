@@ -12,6 +12,7 @@ const CONTACT: InfectionEvent = { kind: InfectionEventKind.CONTACT, at: AT, firs
 const HEALING: InfectionEvent = { kind: InfectionEventKind.HEALING, at: AT, player: 2 };
 const CHECK: InfectionEvent = { kind: InfectionEventKind.CHECK, at: AT, player: 1 };
 const ABANDONED: InfectionEvent = { kind: InfectionEventKind.ABANDONED, at: AT, first: 0, second: 1 };
+const STAY: InfectionEvent = { kind: InfectionEventKind.STAY, at: AT, stay: 0, room: 1, players: [0, 2] };
 
 describe('Infection texts', () => {
     test('should tell a time of the match since its start', () => {
@@ -40,6 +41,7 @@ describe('Infection texts', () => {
         [ABANDONED, '2:05 · alice and bob: contact not made'],
         [HEALING, '2:05 · carol uses a vaccine'],
         [CHECK, '2:05 · bob enters the check room'],
+        [STAY, '2:05 · Isolated room 2 closed: alice, carol'],
         [{ kind: InfectionEventKind.ENDED, at: AT, agreed: true }, '2:05 · The players agree to end the match'],
         [{ kind: InfectionEventKind.ENDED, at: AT, agreed: false }, '2:05 · The time is over'],
     ])('should tell an event as every page knows it: %o', (event, expected) => {
@@ -78,10 +80,10 @@ describe('Infection texts', () => {
     test('should tell the notebook of a player what it did and read', () => {
         expect([
             notebookText(CONTACT, 'bob', null), notebookText(ABANDONED, 'bob', null), notebookText(HEALING, '', null), notebookText(CHECK, '', null),
-            notebookText(CHECK, '', { infected: true, vaccines: 0 }), notebookText(CHECK, '', { infected: false, vaccines: 1 }),
+            notebookText(CHECK, '', { infected: true, vaccines: 0 }), notebookText(CHECK, '', { infected: false, vaccines: 1 }), notebookText(STAY, '', null),
         ].map(translated)).toEqual([
             '2:05 · Contact with bob', '2:05 · Contact with bob not made', '2:05 · Vaccine used', '2:05 · Check room',
-            '2:05 · Checked: infected, 0 vaccines', '2:05 · Checked: healthy, 1 vaccine',
+            '2:05 · Checked: infected, 0 vaccines', '2:05 · Checked: healthy, 1 vaccine', '2:05 · Isolated room 2 closed',
         ]);
     });
 });

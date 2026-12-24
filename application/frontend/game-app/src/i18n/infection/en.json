@@ -88,6 +88,7 @@
       "check": "{time} · {name} enters the check room",
       "contact": "{time} · {first} and {second}: contact",
       "healing": "{time} · {name} uses a vaccine",
+      "stay": "{time} · Isolated room {room} closed: {names}",
       "timeOver": "{time} · The time is over"
     },
     "history": "Events of the match",
@@ -107,6 +108,7 @@
       "healing": "{time} · Vaccine used",
       "healthy": "{time} · Checked: healthy, {count, plural, one {# vaccine} other {# vaccines}}",
       "infected": "{time} · Checked: infected, {count, plural, one {# vaccine} other {# vaccines}}",
+      "stay": "{time} · Isolated room {room} closed",
       "title": "Your notebook"
     },
     "past": "{count, plural, one {Winner} other {Winners}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "You are in the check room",
       "reading": "Reading your device…",
+      "talk": "Isolated room {room}: {names}",
       "used": "Check used"
     },
     "seat": {

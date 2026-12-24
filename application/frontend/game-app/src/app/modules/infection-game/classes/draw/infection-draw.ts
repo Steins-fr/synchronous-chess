@@ -8,6 +8,7 @@ import { CheatReason } from '@app/services/room-manager/classes/room/block-room/
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
 import {
     DealComplaint, IGGameSessionType, InfectionDealMessage, InfectionDrawMessage, InfectionKeyMessage, InfectionRotateMessage, InfectionVerdictMessage,
+    ProvenPairKey,
 } from '../game-sessions/infection-messages';
 
 export enum DrawStep {
@@ -149,6 +150,15 @@ export class InfectionDraw {
         return isDealtShare(cipher, commitments, player, share) ? share : undefined;
     }
 
+    /** The key a player shares with another one, as it tells it: undefined when it does not prove it */
+    public async provenPairKey(player: number, other: number, told: Partial<ProvenPairKey> | undefined): Promise<bigint | undefined> {
+        const { cipher } = this.options;
+        const pairKey: bigint | undefined = cipher.parseValue(told?.pairKey);
+        const isProven: boolean = pairKey !== undefined && await verifyEqualLogs(cipher, this.context('verdict', player, other),
+            [cipher.generator, this.keys.get(other) as bigint], [this.keys.get(player) as bigint, pairKey], told?.proof);
+        return isProven ? pairKey : undefined;
+    }
+
     /**
      * Applies a message of a player of the match, in the order of the chain. One out of its step, or sent again, is ignored
      *
@@ -229,14 +239,12 @@ export class InfectionDraw {
     }
 
     private async isFounded(player: number, complaint: Partial<DealComplaint> | undefined): Promise<boolean> {
-        const { cipher } = this.options;
         const dealer: number = complaint?.dealer ?? player;
-        const pairKey: bigint | undefined = cipher.parseValue(complaint?.pairKey);
-
-        return dealer !== player && this.deals.has(dealer) && pairKey !== undefined
-            && await verifyEqualLogs(cipher, this.context('verdict', player, dealer), [cipher.generator, this.keys.get(dealer) as bigint],
-                [this.keys.get(player) as bigint, pairKey], complaint?.proof)
-            && await this.dealtShare(dealer, player, pairKey) === undefined;
+        if (dealer === player || !this.deals.has(dealer)) {
+            return false;
+        }
+        const pairKey: bigint | undefined = await this.provenPairKey(player, dealer, complaint);
+        return pairKey !== undefined && await this.dealtShare(dealer, player, pairKey) === undefined;
     }
 
     private async onRotate(player: number, { list: received, proof }: InfectionRotateMessage): Promise<boolean> {

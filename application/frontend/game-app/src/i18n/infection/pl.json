@@ -88,6 +88,7 @@
       "check": "{time} · {name} wchodzi do pokoju kontroli",
       "contact": "{time} · {first} i {second}: kontakt",
       "healing": "{time} · {name} używa szczepionki",
+      "stay": "{time} · Izolowany pokój {room} zamknięty: {names}",
       "timeOver": "{time} · Czas minął"
     },
     "history": "Zdarzenia partii",
@@ -107,6 +108,7 @@
       "healing": "{time} · Użyta szczepionka",
       "healthy": "{time} · Kontrola: zdrowy, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
       "infected": "{time} · Kontrola: zakażony, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
+      "stay": "{time} · Izolowany pokój {room} zamknięty",
       "title": "Twój notes"
     },
     "past": "{count, plural, one {Zwycięzca} few {Zwycięzcy} many {Zwycięzcy} other {Zwycięzcy}}: {names}",
@@ -126,6 +128,7 @@
       "left": "{count} s",
       "read": "Jesteś w pokoju kontroli",
       "reading": "Odczyt twojego urządzenia…",
+      "talk": "Izolowany pokój {room}: {names}",
       "used": "Kontrola zużyta"
     },
     "seat": {

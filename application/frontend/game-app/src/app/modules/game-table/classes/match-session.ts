@@ -150,6 +150,8 @@ export abstract class MatchSession<
     /** The time of the chain the phase in progress opened at */
     private openedAt: number = 0;
     private readonly subscription: Subscription;
+    /** The types of the messages which are no move of the player */
+    private readonly moveless: ReadonlySet<string | undefined>;
     /** The messages apply one after the other, in the order of the chain: a reveal checks its commitment first */
     private queue: Promise<void> = Promise.resolve();
     private pending: number = 0;
@@ -162,7 +164,7 @@ export abstract class MatchSession<
     protected constructor(protected readonly room: Room<Payloads>, protected readonly config: MatchSessionConfig<Types, Payloads, Rules, Setup, Played>) {
         // What the players tell of the seats and of the start, or their pages by themselves, leaves their moves on their way
         const { seat, setup, ready }: Types = config.types;
-        const moveless: ReadonlySet<string | undefined> = new Set([seat, setup, ready, ...(config.automatic ?? [])]);
+        this.moveless = new Set([seat, setup, ready, ...(config.automatic ?? [])]);
         this.subscription = merge(...config.messages.map((type: keyof Payloads & string) => room.messenger(type)))
             .subscribe((message: AppMessagesOf<Payloads>) => {
                 this.pending++;
@@ -174,7 +176,7 @@ export abstract class MatchSession<
                     }
                     const step: string = this.stepKey();
                     // The move of the local player is in the chain: it may act again
-                    if (message.from === room.localPlayer.name && !moveless.has(message.type)) {
+                    if (message.from === room.localPlayer.name && !this.isAutomatic(message)) {
                         this._sending.set(false);
                     }
                     this.now = room.sequencedAt(message) ?? 0;
@@ -226,6 +228,11 @@ export abstract class MatchSession<
 
     /** Applies a message of the chain: the game calls the handlers of the session for the messages the games share */
     protected abstract apply(message: AppMessagesOf<Payloads>): Promise<void>;
+
+    /** A message of the local player its page sent by itself, or beside its moves: a move sent before it is still on its way */
+    protected isAutomatic(message: AppMessagesOf<Payloads>): boolean {
+        return this.moveless.has(message.type);
+    }
 
     /** A message comes, before it applies: a game played in real time closes what is over at the time of the chain, `now` */
     protected elapse(): void {

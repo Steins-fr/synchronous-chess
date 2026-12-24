@@ -42,6 +42,18 @@ export interface InfectionRules {
     readonly checkTime: number;
     /** A stay in the check room, once its player read its device */
     readonly readingTime: number;
+    /** The places of an isolated room */
+    readonly roomPlaces: number;
+    /** The players a second isolated room opens from: a single one below */
+    readonly secondRoomPlayers: number;
+    /** The players a room closes with */
+    readonly minRoomPlayers: number;
+    /** The closed rooms a player is in during a match at most: more than anyone can use, its page keeping the keys of all of them */
+    readonly maxStays: number;
+    /** A room stays closed for this time at most, then everyone is back in the hall */
+    readonly roomTime: number;
+    /** A player who left a closed room waits this time for another one to vouch for its device, then its page opens the stay to everyone */
+    readonly vouchTime: number;
     /** Each step of the end: the journals disclosed, then the draw opened */
     readonly endingTime: number;
     /** What a step waits longer for a player away, once */
@@ -64,9 +76,20 @@ export const INFECTION_RULES: InfectionRules = {
     contactTime: 10,
     checkTime: 30,
     readingTime: 15,
+    roomPlaces: 3,
+    secondRoomPlayers: 6,
+    minRoomPlayers: 2,
+    maxStays: 40,
+    roomTime: 120,
+    vouchTime: 15,
     endingTime: 15,
     awayTime: 15,
 };
+
+/** The isolated rooms of a match */
+export function roomCountOf({ secondRoomPlayers }: InfectionRules, players: number): number {
+    return players < secondRoomPlayers ? 1 : 2;
+}
 
 /** Whether a setup received from the network is one the rules offer */
 export function isSetup(rules: InfectionRules, setup: Readonly<Record<keyof InfectionSetup, unknown>>): setup is InfectionSetup {
