@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "Two healthy players make a vaccine each, once per pair: you need the others.",
+      "end": "In the end, the healthy players with enough vaccines win.",
+      "unknown": "No page shows your state, not even yours: the check room tells it to you alone, once in a match."
+    },
+    "rooms": "Join an open room, or create yours.",
+    "summary": "From 5 to 8 players meet for a few minutes. One or two of them are infected in secret, and do not know it. Each contact of two devices makes a vaccine, or spreads the infection.",
+    "tagline": "Touch the others, make vaccines, stay healthy, without ever knowing for sure who is infected.",
+    "title": "Infection Game"
+  },
+  "rules": {
+    "check": {
+      "once": "One player at a time enters the check room and reads its state and its vaccines there. You may do it once in a match.",
+      "stay": "The stay lasts 30 seconds at most, 15 once you read your device. In the room, nobody can touch you.",
+      "title": "The check room"
+    },
+    "contacts": {
+      "ask": "Ask a player for a contact: it accepts or refuses within 20 seconds. After a refusal, you wait 10 seconds before asking it again.",
+      "effect": "What the contact does",
+      "healthy": {
+        "effect": "A vaccine each, only once for the same two players",
+        "players": "Both healthy"
+      },
+      "infected": {
+        "effect": "Nothing",
+        "players": "Both infected"
+      },
+      "infection": {
+        "effect": "Both are infected",
+        "players": "One infected, the other healthy without vaccine"
+      },
+      "players": "The two players",
+      "public": "Everyone sees who touched whom, nobody sees what it did.",
+      "swap": {
+        "effect": "The vaccine heals the infected one, and the other one is infected in its place",
+        "players": "One infected, the other healthy with a vaccine"
+      },
+      "title": "The contacts"
+    },
+    "end": {
+      "away": "A player leaving does not stop the match, as long as more than half of the players stay to open the devices.",
+      "half": "Half of the players: the same players, completed by the first of the ranking up to half of the table.",
+      "ranking": "Ranking: the first of the ranking alone. The healthy players come first, then the ones with the most vaccines. Players alike win together.",
+      "threshold": "Enough vaccines: the healthy players with 2, 3 or 4 vaccines at least. When nobody has them, the first of the ranking wins.",
+      "time": "The match ends with its time, or earlier once every player agrees. The devices then open, and the history tells what each contact did. The setting picked before the match tells who wins:",
+      "title": "The end"
+    },
+    "fair": {
+      "audit": "At the end, every page checks every contact. A player who forged one is told, and out of the ranking.",
+      "draw": "The pages of the players draw the first infected together, encrypted: more than half of them are needed to read anything, and they only do it in the check room and at the end.",
+      "limit": "Requests, refusals, contacts and vaccines used are known by every page. If more than half of the players cheat together with modified pages, they can read everything.",
+      "title": "Fair play"
+    },
+    "setup": {
+      "first": "The first infected are drawn in secret: 1 or 2 of them with 5 or 6 players, nobody knows how many; 2 with 7 or 8 players.",
+      "players": "From 5 to 8 players take a seat. The first one seated picks the time of the match and who wins it, then everyone clicks Ready.",
+      "title": "The start",
+      "unknown": "Nobody knows its own state: healthy or infected, and its vaccines. No device tells what a contact did to it."
+    },
+    "summary": "Rules of the Infection Game",
+    "title": "Rules",
+    "vaccine": {
+      "heal": "At any time, you may use one of your vaccines: infected, it heals you.",
+      "lost": "The vaccine is lost all the same when you were healthy. Without any vaccine, nothing happens. Everyone sees you use one, nobody sees what it does, you included.",
+      "title": "Using a vaccine"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Play again"
+    },
+    "device": {
+      "cancel": "Cancel",
+      "confirm": "Use it",
+      "end": "End the match ({count}/{players})",
+      "ending": "End asked ({count}/{players})",
+      "forged": "Your device cannot be read: another player cheated on a contact.",
+      "heal": "Use a vaccine",
+      "read": "Read at {time}. Since then: {contacts, plural, one {# contact} other {# contacts}}, {healings, plural, one {# vaccine used} other {# vaccines used}}.",
+      "unknown": "You do not know your state. The check room tells it to you, once.",
+      "unread": "Your check is used, and this page did not read your device."
+    },
+    "event": {
+      "abandoned": "{time} · {first} and {second}: contact not made",
+      "agreed": "{time} · The players agree to end the match",
+      "check": "{time} · {name} enters the check room",
+      "contact": "{time} · {first} and {second}: contact",
+      "healing": "{time} · {name} uses a vaccine",
+      "timeOver": "{time} · The time is over"
+    },
+    "history": "Events of the match",
+    "info": {
+      "half": "To win: healthy with {count, plural, one {# vaccine} other {# vaccines}}, or in the first half of the ranking",
+      "oneOrTwoInfected": "1 or 2 first infected",
+      "ranking": "To win: first of the ranking",
+      "threshold": "To win: healthy with {count, plural, one {# vaccine} other {# vaccines}}, else first of the ranking",
+      "twoInfected": "2 first infected"
+    },
+    "match": "Match {number}:",
+    "notebook": {
+      "abandoned": "{time} · Contact with {name} not made",
+      "check": "{time} · Check room",
+      "contact": "{time} · Contact with {name}",
+      "empty": "Your contacts, your vaccines used and your check will be here.",
+      "healing": "{time} · Vaccine used",
+      "healthy": "{time} · Checked: healthy, {count, plural, one {# vaccine} other {# vaccines}}",
+      "infected": "{time} · Checked: infected, {count, plural, one {# vaccine} other {# vaccines}}",
+      "title": "Your notebook"
+    },
+    "past": "{count, plural, one {Winner} other {Winners}}: {names}",
+    "pastClosed": "Devices not opened, no winner",
+    "pastMatches": "Matches played",
+    "result": {
+      "cheater": "Cheated on a contact",
+      "closed": "No winner: too few players left to open the devices",
+      "unverified": "Contacts not verified",
+      "winners": "{count, plural, one {Winner: {names}} other {Winners: {names}}}"
+    },
+    "room": {
+      "enter": "Check",
+      "free": "The check room is free",
+      "held": "{name} is in the check room",
+      "leave": "Leave",
+      "left": "{count} s",
+      "read": "You are in the check room",
+      "reading": "Reading your device…",
+      "used": "Check used"
+    },
+    "seat": {
+      "accept": "Accept",
+      "acceptLabel": "Accept the contact of {name}",
+      "ask": "Touch",
+      "askLabel": "Ask {name} for a contact",
+      "asked": "Asked",
+      "away": "Away",
+      "checking": "In the check room",
+      "contacts": "{count, plural, one {# contact} other {# contacts}}",
+      "first": "First infected",
+      "free": "Free seat",
+      "leave": "Leave",
+      "making": "Contact…",
+      "refuseLabel": "Refuse the contact of {name}",
+      "refused": "Refused",
+      "release": "Free the seat",
+      "take": "Sit here",
+      "winner": "Winner",
+      "withMe": "{count} with you",
+      "withdrawLabel": "Withdraw the request to {name}"
+    },
+    "spectators": "{count, plural, one {# spectator} other {# spectators}}",
+    "standings": {
+      "caption": "Standings of the match",
+      "device": "Device",
+      "place": "Place",
+      "player": "Player"
+    },
+    "start": {
+      "length": "Time of the match",
+      "threshold": "Vaccines to have",
+      "vaccines": "{count, plural, one {# vaccine} other {# vaccines}}",
+      "victories": {
+        "half": "Half the players",
+        "ranking": "Ranking",
+        "threshold": "Enough vaccines"
+      },
+      "victory": "Who wins"
+    },
+    "state": {
+      "healthy": "Healthy, {count, plural, one {# vaccine} other {# vaccines}}",
+      "infected": "Infected, {count, plural, one {# vaccine} other {# vaccines}}"
+    },
+    "status": {
+      "asked": "You asked {name} for a contact…",
+      "asking": "{count, plural, one {{names} asks you for a contact.} other {{names} ask you for a contact.}}",
+      "away": "Waiting for {names} to come back…",
+      "drawing": "The first infected are drawn: waiting for {names}.",
+      "hurry": "Hurry: the match ends!",
+      "inRoom": "Read your device: nobody else sees it.",
+      "lost": "This page lost the secrets of your device: you cannot act in this match anymore.",
+      "making": "Contact with {name}…",
+      "meet": "Touch the device of a player.",
+      "meetOrCheck": "Touch the device of a player, or check yours.",
+      "opening": "The match is over: the devices open…",
+      "over": "The match is over.",
+      "reading": "Your device is being read…",
+      "seats": "{count, plural, one {# player seated} other {# players seated}}: the match starts with {min} at least.",
+      "watching": "The players meet in the hall."
+    },
+    "told": {
+      "first": "{count, plural, one {First infected} other {First infected}}: {names}",
+      "healed": "{time} · {name} heals",
+      "infection": "{time} · {name} infects {other}",
+      "noVaccine": "{time} · {name} has no vaccine to use",
+      "nothing": "{time} · {first} and {second}: contact without effect",
+      "swap": "{time} · {name} infects {other}, whose vaccine heals {name}",
+      "vaccines": "{time} · {first} and {second}: a vaccine each",
+      "wasted": "{time} · {name} loses a vaccine, already healthy"
+    }
+  }
+}

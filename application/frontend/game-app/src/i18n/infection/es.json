@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "Dos jugadores sanos crean una vacuna cada uno, una sola vez por pareja: necesitas a los demás.",
+      "end": "Al final, ganan los jugadores sanos con suficientes vacunas.",
+      "unknown": "Ninguna página muestra tu estado, ni siquiera la tuya: la sala de control te lo dice solo a ti, una vez por partida."
+    },
+    "rooms": "Únete a una sala abierta, o crea la tuya.",
+    "summary": "De 5 a 8 jugadores se encuentran durante unos minutos. Uno o dos de ellos están infectados en secreto, y no lo saben. Cada contacto entre dos dispositivos crea una vacuna, o propaga la infección.",
+    "tagline": "Toca a los demás, crea vacunas y sigue sano, sin saber nunca con certeza quién está infectado.",
+    "title": "Juego de la infección"
+  },
+  "rules": {
+    "check": {
+      "once": "Entra un solo jugador a la vez en la sala de control, donde lee su estado y sus vacunas. Puedes hacerlo una vez por partida.",
+      "stay": "La estancia dura 30 segundos como máximo, 15 una vez leído el dispositivo. En la sala, nadie puede tocarte.",
+      "title": "La sala de control"
+    },
+    "contacts": {
+      "ask": "Pide un contacto a un jugador: acepta o rechaza en 20 segundos. Tras un rechazo, esperas 10 segundos antes de volver a pedírselo.",
+      "effect": "Efecto del contacto",
+      "healthy": {
+        "effect": "Una vacuna cada uno, una sola vez para los mismos dos jugadores",
+        "players": "Los dos sanos"
+      },
+      "infected": {
+        "effect": "Nada",
+        "players": "Los dos infectados"
+      },
+      "infection": {
+        "effect": "Los dos quedan infectados",
+        "players": "Uno infectado, el otro sano sin vacuna"
+      },
+      "players": "Los dos jugadores",
+      "public": "Todos ven quién tocó a quién, nadie ve el efecto.",
+      "swap": {
+        "effect": "La vacuna cura al infectado, y el otro queda infectado en su lugar",
+        "players": "Uno infectado, el otro sano con una vacuna"
+      },
+      "title": "Los contactos"
+    },
+    "end": {
+      "away": "Un jugador que se va no detiene la partida, mientras quede más de la mitad de los jugadores para abrir los dispositivos.",
+      "half": "La mitad de los jugadores: los mismos jugadores, completados con los primeros de la clasificación hasta la mitad de la mesa.",
+      "ranking": "Clasificación: solo el primero de la clasificación. Primero van los jugadores sanos, luego los que tienen más vacunas. Los jugadores empatados ganan juntos.",
+      "threshold": "Suficientes vacunas: los jugadores sanos con al menos 2, 3 o 4 vacunas. Si nadie las tiene, gana el primero de la clasificación.",
+      "time": "La partida termina con su tiempo, o antes si todos los jugadores están de acuerdo. Entonces se abren los dispositivos, y el historial dice lo que hizo cada contacto. El ajuste elegido antes de la partida dice quién gana:",
+      "title": "El final"
+    },
+    "fair": {
+      "audit": "Al final, cada página comprueba todos los contactos. Un jugador que falsificó uno queda señalado, y fuera de la clasificación.",
+      "draw": "Las páginas de los jugadores sortean juntas a los primeros infectados, de forma cifrada: hace falta más de la mitad de ellas para leer algo, y solo lo hacen en la sala de control y al final.",
+      "limit": "Todas las páginas conocen las peticiones, los rechazos, los contactos y las vacunas usadas. Si más de la mitad de los jugadores hacen trampa juntos con páginas modificadas, pueden leerlo todo.",
+      "title": "Juego limpio"
+    },
+    "setup": {
+      "first": "Los primeros infectados se sortean en secreto: 1 o 2 con 5 o 6 jugadores, nadie sabe cuántos; 2 con 7 u 8 jugadores.",
+      "players": "De 5 a 8 jugadores toman asiento. El primero elige la duración de la partida y quién la gana, y luego cada uno pulsa Listo.",
+      "title": "El comienzo",
+      "unknown": "Nadie conoce su propio estado: sano o infectado, y sus vacunas. Ningún dispositivo dice lo que le hizo un contacto."
+    },
+    "summary": "Reglas del juego de la infección",
+    "title": "Reglas",
+    "vaccine": {
+      "heal": "En cualquier momento puedes usar una de tus vacunas: si estás infectado, te cura.",
+      "lost": "La vacuna se pierde aunque estuvieras sano. Sin vacunas, no pasa nada. Todos ven que usas una, nadie ve su efecto, tampoco tú.",
+      "title": "Usar una vacuna"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Jugar otra vez"
+    },
+    "device": {
+      "cancel": "Cancelar",
+      "confirm": "Usarla",
+      "end": "Terminar ({count}/{players})",
+      "ending": "Fin pedido ({count}/{players})",
+      "forged": "Tu dispositivo no se puede leer: otro jugador hizo trampa en un contacto.",
+      "heal": "Usar una vacuna",
+      "read": "Leído en el minuto {time}. Desde entonces: {contacts, plural, one {# contacto} other {# contactos}}, {healings, plural, one {# vacuna usada} other {# vacunas usadas}}.",
+      "unknown": "No conoces tu estado. La sala de control te lo dice, una sola vez.",
+      "unread": "Tu control está usado, y esta página no leyó tu dispositivo."
+    },
+    "event": {
+      "abandoned": "{time} · {first} y {second}: contacto no realizado",
+      "agreed": "{time} · Los jugadores acuerdan terminar la partida",
+      "check": "{time} · {name} entra en la sala de control",
+      "contact": "{time} · {first} y {second}: contacto",
+      "healing": "{time} · {name} usa una vacuna",
+      "timeOver": "{time} · Se acabó el tiempo"
+    },
+    "history": "Sucesos de la partida",
+    "info": {
+      "half": "Para ganar: sano con {count, plural, one {# vacuna} other {# vacunas}}, o en la primera mitad de la clasificación",
+      "oneOrTwoInfected": "1 o 2 primeros infectados",
+      "ranking": "Para ganar: primero de la clasificación",
+      "threshold": "Para ganar: sano con {count, plural, one {# vacuna} other {# vacunas}}, si no, primero de la clasificación",
+      "twoInfected": "2 primeros infectados"
+    },
+    "match": "Partida {number}:",
+    "notebook": {
+      "abandoned": "{time} · Contacto con {name} no realizado",
+      "check": "{time} · Sala de control",
+      "contact": "{time} · Contacto con {name}",
+      "empty": "Aquí aparecerán tus contactos, tus vacunas usadas y tu control.",
+      "healing": "{time} · Vacuna usada",
+      "healthy": "{time} · Control: sano, {count, plural, one {# vacuna} other {# vacunas}}",
+      "infected": "{time} · Control: infectado, {count, plural, one {# vacuna} other {# vacunas}}",
+      "title": "Tu cuaderno"
+    },
+    "past": "{count, plural, one {Ganador} other {Ganadores}}: {names}",
+    "pastClosed": "Dispositivos sin abrir, ningún ganador",
+    "pastMatches": "Partidas jugadas",
+    "result": {
+      "cheater": "Hizo trampa en un contacto",
+      "closed": "Ningún ganador: no quedan suficientes jugadores para abrir los dispositivos",
+      "unverified": "Contactos sin comprobar",
+      "winners": "{count, plural, one {Ganador: {names}} other {Ganadores: {names}}}"
+    },
+    "room": {
+      "enter": "Controlar",
+      "free": "La sala de control está libre",
+      "held": "{name} está en la sala de control",
+      "leave": "Salir",
+      "left": "{count} s",
+      "read": "Estás en la sala de control",
+      "reading": "Leyendo tu dispositivo…",
+      "used": "Control usado"
+    },
+    "seat": {
+      "accept": "Aceptar",
+      "acceptLabel": "Aceptar el contacto de {name}",
+      "ask": "Tocar",
+      "askLabel": "Pedir un contacto a {name}",
+      "asked": "Pedido",
+      "away": "Ausente",
+      "checking": "En la sala de control",
+      "contacts": "{count, plural, one {# contacto} other {# contactos}}",
+      "first": "Primer infectado",
+      "free": "Puesto libre",
+      "leave": "Dejar",
+      "making": "Contacto…",
+      "refuseLabel": "Rechazar el contacto de {name}",
+      "refused": "Rechazado",
+      "release": "Liberar el puesto",
+      "take": "Sentarse aquí",
+      "winner": "Ganador",
+      "withMe": "{count} contigo",
+      "withdrawLabel": "Retirar la petición a {name}"
+    },
+    "spectators": "{count, plural, one {# espectador} other {# espectadores}}",
+    "standings": {
+      "caption": "Clasificación de la partida",
+      "device": "Dispositivo",
+      "place": "Puesto",
+      "player": "Jugador"
+    },
+    "start": {
+      "length": "Duración de la partida",
+      "threshold": "Vacunas necesarias",
+      "vaccines": "{count, plural, one {# vacuna} other {# vacunas}}",
+      "victories": {
+        "half": "La mitad",
+        "ranking": "Clasificación",
+        "threshold": "Suficientes vacunas"
+      },
+      "victory": "Quién gana"
+    },
+    "state": {
+      "healthy": "Sano, {count, plural, one {# vacuna} other {# vacunas}}",
+      "infected": "Infectado, {count, plural, one {# vacuna} other {# vacunas}}"
+    },
+    "status": {
+      "asked": "Has pedido un contacto a {name}…",
+      "asking": "{count, plural, one {{names} te pide un contacto.} other {{names} te piden un contacto.}}",
+      "away": "Esperando a que vuelva {names}…",
+      "drawing": "Sorteo de los primeros infectados: esperando a {names}.",
+      "hurry": "¡Rápido, la partida se acaba!",
+      "inRoom": "Lee tu dispositivo: nadie más lo ve.",
+      "lost": "Esta página perdió los secretos de tu dispositivo: ya no puedes actuar en esta partida.",
+      "making": "Contacto con {name}…",
+      "meet": "Toca el dispositivo de un jugador.",
+      "meetOrCheck": "Toca el dispositivo de un jugador, o controla el tuyo.",
+      "opening": "La partida ha terminado: se abren los dispositivos…",
+      "over": "La partida ha terminado.",
+      "reading": "Leyendo tu dispositivo…",
+      "seats": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida empieza con {min} como mínimo.",
+      "watching": "Los jugadores se encuentran en el vestíbulo."
+    },
+    "told": {
+      "first": "{count, plural, one {Primer infectado} other {Primeros infectados}}: {names}",
+      "healed": "{time} · {name} se cura",
+      "infection": "{time} · {name} infecta a {other}",
+      "noVaccine": "{time} · {name} no tiene ninguna vacuna que usar",
+      "nothing": "{time} · {first} y {second}: contacto sin efecto",
+      "swap": "{time} · {name} infecta a {other}, cuya vacuna cura a {name}",
+      "vaccines": "{time} · {first} y {second}: una vacuna cada uno",
+      "wasted": "{time} · {name} pierde una vacuna, ya estaba sano"
+    }
+  }
+}

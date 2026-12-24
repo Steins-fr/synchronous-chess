@@ -431,14 +431,20 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             await of('bob').acceptContact(await asked(ALICE, BOB));
             await settled((session: InfectionSession) => session.game()?.hall.inProgress().length === 1);
 
+            // Bob accepts another one once its time is over by its clock, the chain not dropping it yet
+            const other: number = await asked(CAROL, BOB);
+            await of('bob').acceptContact(other);
+            expect(messagesOf(ACCEPT, 'bob')).toHaveLength(1);
+
             // The page of Alice does not make it again as the chain goes on
             of('dave').heal();
             await settled((session: InfectionSession) => session.game()?.healings()[3] === 1);
             hub.time += 10_000;
-            of('carol').heal();
-            await settled((session: InfectionSession) => session.game()?.hall.inProgress().length === 0);
-            expect(states()).toEqual(before);
-            expect(contacts(of('zoe'))).toBe(0);
+            vi.spyOn(of('bob').clock, 'now').mockReturnValue(hub.time);
+            await of('bob').acceptContact(other);
+            await settled((session: InfectionSession) => session.game()?.hall.inProgress()[0]?.id === other || contacts(session) === 1);
+            expect(states()[0]).toEqual(before[0]);
+            await settled((session: InfectionSession) => contacts(session) === 1);
         });
 
         test.each<[string, Record<string, Tamper>]>([

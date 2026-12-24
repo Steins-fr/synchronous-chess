@@ -1,0 +1,21 @@
+<ng-container *transloco="let t; prefix: 'infection.table.device'">
+    <p id="reading" class="m-0 min-h-[3lh] text-sm @xl:min-h-[2lh]" aria-live="polite">
+        @if (device().state; as state) {
+        <span class="badge" [class.badge-loss]="device().infected" [class.badge-win]="!device().infected">{{ state.key | transloco: state.params }}</span>
+        }
+        {{ device().note.key | transloco: device().note.params }}
+    </p>
+    <!-- On a phone, a row for each one: what the first one holds moves nothing -->
+    <div class="flex flex-col gap-2 @md:min-h-10 @md:flex-row @md:items-center">
+        <!-- The confirmation takes the place of the button -->
+        <span id="heal" class="flex items-center gap-2">
+            @if (confirming()) {
+            <button mat-flat-button type="button" [disabled]="!canConfirm()" (click)="confirm()">{{ t('confirm') }}</button>
+            <button class="quick-amount" type="button" (click)="confirming.set(false)">{{ t('cancel') }}</button>
+            } @else {
+            <button mat-flat-button type="button" [disabled]="!canHeal()" (click)="confirming.set(true)">{{ t('heal') }}</button>
+            }
+        </span>
+        <button id="end-match" class="quick-amount self-start @md:ml-auto @md:self-auto" type="button" [attr.aria-pressed]="agreeing()" [disabled]="!canMove()" (click)="agree.emit(!agreeing())">{{ agreeing() ? t('ending', { count: agreements(), players: players() }) : t('end', { count: agreements(), players: players() }) }}</button>
+    </div>
+</ng-container>

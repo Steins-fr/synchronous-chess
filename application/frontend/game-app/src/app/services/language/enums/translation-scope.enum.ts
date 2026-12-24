@@ -15,6 +15,8 @@ export enum TranslationScope {
     EDEN = 'eden',
     /** The Fixed Roulette */
     FIXED = 'fixed',
+    /** The Infection Game */
+    INFECTION = 'infection',
     /** The names of the playing cards, shared by the card games */
     CARDS = 'cards',
 }

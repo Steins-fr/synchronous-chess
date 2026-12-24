@@ -1,7 +1,7 @@
 import { computed, Signal, signal } from '@angular/core';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { thresholdOf } from '@app/modules/mental-poker/classes/threshold-key';
-import { AbandonedContact, ContactBoard, ContactInProgress, isOver } from './contact-board';
+import { ContactBoard, ContactInProgress, isOver } from './contact-board';
 import { InfectionRules, InfectionSetup } from './infection-rules';
 import { Fact, FactKind, Outcome, Replay, replay } from './replay';
 import { Standing, standingsOf } from './standings';
@@ -34,7 +34,7 @@ export interface CheckVisit {
 
 export enum InfectionEventKind {
     CONTACT = 'contact',
-    /** A contact accepted, not made */
+    /** A contact accepted, not made: told without its fault, a page late may answer to another one cheating */
     ABANDONED = 'abandoned',
     HEALING = 'healing',
     /** A player entered the check room */
@@ -46,7 +46,7 @@ export enum InfectionEventKind {
 /** What the match told every page, in the order of the chain: its history. `at` is in milliseconds since the start */
 export type InfectionEvent =
     | { readonly kind: InfectionEventKind.CONTACT; readonly at: number; readonly first: number; readonly second: number }
-    | { readonly kind: InfectionEventKind.ABANDONED; readonly at: number; readonly first: number; readonly second: number; readonly late: number | null }
+    | { readonly kind: InfectionEventKind.ABANDONED; readonly at: number; readonly first: number; readonly second: number }
     | { readonly kind: InfectionEventKind.HEALING; readonly at: number; readonly player: number }
     | { readonly kind: InfectionEventKind.CHECK; readonly at: number; readonly player: number }
     | { readonly kind: InfectionEventKind.ENDED; readonly at: number; readonly agreed: boolean };
@@ -404,9 +404,9 @@ export class InfectionGameState {
         this.patch({ phase: InfectionPhase.DISCLOSING, visit: null });
     }
 
-    private abandon(contacts: ReadonlyArray<AbandonedContact>, at: number): void {
-        contacts.forEach(({ from, to, late }: AbandonedContact) =>
-            this.tell({ kind: InfectionEventKind.ABANDONED, at: at - this.startedAt, first: from, second: to, late }));
+    private abandon(contacts: ReadonlyArray<ContactInProgress>, at: number): void {
+        contacts.forEach(({ from, to }: ContactInProgress) =>
+            this.tell({ kind: InfectionEventKind.ABANDONED, at: at - this.startedAt, first: from, second: to }));
     }
 
     private tell(event: InfectionEvent): void {

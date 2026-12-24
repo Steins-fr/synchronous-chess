@@ -1,0 +1,202 @@
+{
+  "presentation": {
+    "points": {
+      "contact": "Dwóch zdrowych graczy tworzy po szczepionce, tylko raz na parę: potrzebujesz innych.",
+      "end": "Na koniec wygrywają zdrowi gracze, którzy mają dość szczepionek.",
+      "unknown": "Żadna strona nie pokazuje twojego stanu, nawet twoja: pokój kontroli zdradza go tylko tobie, raz na partię."
+    },
+    "rooms": "Dołącz do otwartego pokoju albo utwórz własny.",
+    "summary": "Od 5 do 8 graczy spotyka się na kilka minut. Jeden lub dwóch z nich jest potajemnie zakażonych i o tym nie wie. Każdy kontakt dwóch urządzeń tworzy szczepionkę albo szerzy infekcję.",
+    "tagline": "Dotykaj innych, twórz szczepionki, pozostań zdrowy, nigdy nie wiedząc na pewno, kto jest zakażony.",
+    "title": "Gra w infekcję"
+  },
+  "rules": {
+    "check": {
+      "once": "Do pokoju kontroli wchodzi jeden gracz naraz i odczytuje tam swój stan i swoje szczepionki. Możesz to zrobić raz na partię.",
+      "stay": "Pobyt trwa najwyżej 30 sekund, 15 po odczytaniu urządzenia. W pokoju nikt nie może cię dotknąć.",
+      "title": "Pokój kontroli"
+    },
+    "contacts": {
+      "ask": "Poproś gracza o kontakt: przyjmuje albo odrzuca w ciągu 20 sekund. Po odmowie czekasz 10 sekund, zanim poprosisz go ponownie.",
+      "effect": "Skutek kontaktu",
+      "healthy": {
+        "effect": "Po szczepionce, tylko raz dla tych samych dwóch graczy",
+        "players": "Obaj zdrowi"
+      },
+      "infected": {
+        "effect": "Nic",
+        "players": "Obaj zakażeni"
+      },
+      "infection": {
+        "effect": "Obaj są zakażeni",
+        "players": "Jeden zakażony, drugi zdrowy bez szczepionki"
+      },
+      "players": "Dwaj gracze",
+      "public": "Wszyscy widzą, kto kogo dotknął, nikt nie widzi skutku.",
+      "swap": {
+        "effect": "Szczepionka leczy zakażonego, a drugi zostaje zakażony zamiast niego",
+        "players": "Jeden zakażony, drugi zdrowy ze szczepionką"
+      },
+      "title": "Kontakty"
+    },
+    "end": {
+      "away": "Odejście gracza nie przerywa partii, dopóki zostaje więcej niż połowa graczy, by otworzyć urządzenia.",
+      "half": "Połowa graczy: ci sami gracze, uzupełnieni pierwszymi z klasyfikacji do połowy stołu.",
+      "ranking": "Klasyfikacja: tylko pierwszy w klasyfikacji. Najpierw idą zdrowi gracze, potem ci, którzy mają najwięcej szczepionek. Gracze z równym wynikiem wygrywają razem.",
+      "threshold": "Dość szczepionek: zdrowi gracze, którzy mają co najmniej 2, 3 lub 4 szczepionki. Gdy nikt ich nie ma, wygrywa pierwszy w klasyfikacji.",
+      "time": "Partia kończy się wraz z czasem albo wcześniej, gdy zgodzą się wszyscy gracze. Urządzenia wtedy się otwierają, a historia mówi, co zrobił każdy kontakt. Ustawienie wybrane przed partią mówi, kto wygrywa:",
+      "title": "Koniec"
+    },
+    "fair": {
+      "audit": "Na koniec każda strona sprawdza wszystkie kontakty. Gracz, który któryś sfałszował, zostaje wskazany i usunięty z klasyfikacji.",
+      "draw": "Strony graczy wspólnie losują pierwszych zakażonych w postaci zaszyfrowanej: by cokolwiek odczytać, potrzeba więcej niż połowy z nich, a robią to tylko w pokoju kontroli i na końcu.",
+      "limit": "Każda strona zna prośby, odmowy, kontakty i użyte szczepionki. Jeśli więcej niż połowa graczy oszukuje wspólnie na zmienionych stronach, może odczytać wszystko.",
+      "title": "Uczciwa gra"
+    },
+    "setup": {
+      "first": "Pierwsi zakażeni są losowani potajemnie: 1 lub 2 przy 5 lub 6 graczach, nikt nie wie ilu; 2 przy 7 lub 8 graczach.",
+      "players": "Od 5 do 8 graczy zajmuje miejsca. Pierwszy z nich wybiera czas partii i to, kto ją wygrywa, potem każdy klika Gotowy.",
+      "title": "Początek",
+      "unknown": "Nikt nie zna własnego stanu: zdrowy czy zakażony, ani swoich szczepionek. Żadne urządzenie nie mówi, co zrobił mu kontakt."
+    },
+    "summary": "Zasady gry w infekcję",
+    "title": "Zasady",
+    "vaccine": {
+      "heal": "W każdej chwili możesz użyć jednej ze swoich szczepionek: jeśli jesteś zakażony, wyleczy cię.",
+      "lost": "Szczepionka przepada, nawet jeśli byłeś zdrowy. Bez szczepionki nic się nie dzieje. Wszyscy widzą, że jej używasz, nikt nie widzi skutku, ty też nie.",
+      "title": "Użycie szczepionki"
+    }
+  },
+  "table": {
+    "action": {
+      "rematch": "Zagraj ponownie"
+    },
+    "device": {
+      "cancel": "Anuluj",
+      "confirm": "Użyj",
+      "end": "Zakończ partię ({count}/{players})",
+      "ending": "Prosisz o koniec ({count}/{players})",
+      "forged": "Twojego urządzenia nie da się odczytać: inny gracz oszukał przy kontakcie.",
+      "heal": "Użyj szczepionki",
+      "read": "Odczyt przy {time}. Od tego czasu: {contacts, plural, one {# kontakt} few {# kontakty} many {# kontaktów} other {# kontaktu}}, {healings, plural, one {# użyta szczepionka} few {# użyte szczepionki} many {# użytych szczepionek} other {# użytej szczepionki}}.",
+      "unknown": "Nie znasz swojego stanu. Pokój kontroli zdradzi ci go, tylko raz.",
+      "unread": "Twoja kontrola jest zużyta, a ta strona nie odczytała twojego urządzenia."
+    },
+    "event": {
+      "abandoned": "{time} · {first} i {second}: kontakt niedoszły",
+      "agreed": "{time} · Gracze zgadzają się zakończyć partię",
+      "check": "{time} · {name} wchodzi do pokoju kontroli",
+      "contact": "{time} · {first} i {second}: kontakt",
+      "healing": "{time} · {name} używa szczepionki",
+      "timeOver": "{time} · Czas minął"
+    },
+    "history": "Zdarzenia partii",
+    "info": {
+      "half": "Aby wygrać: bądź zdrowy i miej {count, plural, one {# szczepionkę} few {# szczepionki} many {# szczepionek} other {# szczepionki}} albo bądź w pierwszej połowie klasyfikacji",
+      "oneOrTwoInfected": "1 lub 2 pierwszych zakażonych",
+      "ranking": "Aby wygrać: bądź pierwszy w klasyfikacji",
+      "threshold": "Aby wygrać: bądź zdrowy i miej {count, plural, one {# szczepionkę} few {# szczepionki} many {# szczepionek} other {# szczepionki}}, w przeciwnym razie bądź pierwszy w klasyfikacji",
+      "twoInfected": "2 pierwszych zakażonych"
+    },
+    "match": "Partia {number}:",
+    "notebook": {
+      "abandoned": "{time} · Kontakt niedoszły: {name}",
+      "check": "{time} · Pokój kontroli",
+      "contact": "{time} · Kontakt z: {name}",
+      "empty": "Tu pojawią się twoje kontakty, użyte szczepionki i twoja kontrola.",
+      "healing": "{time} · Użyta szczepionka",
+      "healthy": "{time} · Kontrola: zdrowy, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
+      "infected": "{time} · Kontrola: zakażony, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
+      "title": "Twój notes"
+    },
+    "past": "{count, plural, one {Zwycięzca} few {Zwycięzcy} many {Zwycięzcy} other {Zwycięzcy}}: {names}",
+    "pastClosed": "Urządzenia nieotwarte, bez zwycięzcy",
+    "pastMatches": "Rozegrane partie",
+    "result": {
+      "cheater": "Oszustwo przy kontakcie",
+      "closed": "Bez zwycięzcy: zostało za mało graczy, by otworzyć urządzenia",
+      "unverified": "Kontakty niesprawdzone",
+      "winners": "{count, plural, one {Zwycięzca: {names}} few {Zwycięzcy: {names}} many {Zwycięzcy: {names}} other {Zwycięzcy: {names}}}"
+    },
+    "room": {
+      "enter": "Skontroluj",
+      "free": "Pokój kontroli jest wolny",
+      "held": "{name} jest w pokoju kontroli",
+      "leave": "Wyjdź",
+      "left": "{count} s",
+      "read": "Jesteś w pokoju kontroli",
+      "reading": "Odczyt twojego urządzenia…",
+      "used": "Kontrola zużyta"
+    },
+    "seat": {
+      "accept": "Przyjmij",
+      "acceptLabel": "Przyjmij kontakt: {name}",
+      "ask": "Dotknij",
+      "askLabel": "Poproś o kontakt: {name}",
+      "asked": "Wysłano",
+      "away": "Nieobecny",
+      "checking": "W pokoju kontroli",
+      "contacts": "{count, plural, one {# kontakt} few {# kontakty} many {# kontaktów} other {# kontaktu}}",
+      "first": "Pierwszy zakażony",
+      "free": "Wolne miejsce",
+      "leave": "Wstań",
+      "making": "Kontakt…",
+      "refuseLabel": "Odrzuć kontakt: {name}",
+      "refused": "Odmowa",
+      "release": "Zwolnij miejsce",
+      "take": "Usiądź tutaj",
+      "winner": "Zwycięzca",
+      "withMe": "{count} z tobą",
+      "withdrawLabel": "Wycofaj prośbę: {name}"
+    },
+    "spectators": "{count, plural, one {# widz} few {# widzów} many {# widzów} other {# widza}}",
+    "standings": {
+      "caption": "Klasyfikacja partii",
+      "device": "Urządzenie",
+      "place": "Miejsce",
+      "player": "Gracz"
+    },
+    "start": {
+      "length": "Czas partii",
+      "threshold": "Potrzebne szczepionki",
+      "vaccines": "{count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
+      "victories": {
+        "half": "Połowa",
+        "ranking": "Klasyfikacja",
+        "threshold": "Dość szczepionek"
+      },
+      "victory": "Kto wygrywa"
+    },
+    "state": {
+      "healthy": "Zdrowy, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}",
+      "infected": "Zakażony, {count, plural, one {# szczepionka} few {# szczepionki} many {# szczepionek} other {# szczepionki}}"
+    },
+    "status": {
+      "asked": "Prośba o kontakt wysłana: {name}…",
+      "asking": "{count, plural, one {{names} prosi cię o kontakt.} few {{names} proszą cię o kontakt.} many {{names} proszą cię o kontakt.} other {{names} proszą cię o kontakt.}}",
+      "away": "Czekamy na powrót: {names}…",
+      "drawing": "Losowanie pierwszych zakażonych, czekamy na: {names}.",
+      "hurry": "Szybko, partia się kończy!",
+      "inRoom": "Odczytaj swoje urządzenie: nikt inny go nie widzi.",
+      "lost": "Ta strona utraciła sekrety twojego urządzenia: nie możesz już działać w tej partii.",
+      "making": "Kontakt z: {name}…",
+      "meet": "Dotknij urządzenia gracza.",
+      "meetOrCheck": "Dotknij urządzenia gracza albo skontroluj swoje.",
+      "opening": "Partia skończona: urządzenia się otwierają…",
+      "over": "Partia skończona.",
+      "reading": "Odczyt twojego urządzenia…",
+      "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: do rozpoczęcia partii potrzeba co najmniej {min}.",
+      "watching": "Gracze spotykają się w holu."
+    },
+    "told": {
+      "first": "{count, plural, one {Pierwszy zakażony} few {Pierwsi zakażeni} many {Pierwsi zakażeni} other {Pierwsi zakażeni}}: {names}",
+      "healed": "{time} · {name} zdrowieje",
+      "infection": "{time} · {name} zakaża gracza {other}",
+      "noVaccine": "{time} · {name} nie ma szczepionki do użycia",
+      "nothing": "{time} · {first} i {second}: kontakt bez skutku",
+      "swap": "{time} · {name} zakaża gracza {other} i leczy się jego szczepionką",
+      "vaccines": "{time} · {first} i {second}: po szczepionce",
+      "wasted": "{time} · {name} traci szczepionkę, będąc już zdrowym"
+    }
+  }
+}

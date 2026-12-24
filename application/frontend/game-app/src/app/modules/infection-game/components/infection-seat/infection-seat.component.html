@@ -1,0 +1,67 @@
+<ng-container *transloco="let t; prefix: 'infection.table.seat'">
+    <!-- Two lines, always there: the player and where it is, then its contacts or its device -->
+    <span class="flex min-w-0 flex-col">
+        <span class="flex min-w-0 items-center gap-2">
+            <span class="player truncate font-medium" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
+            <!-- A single one: the winner at the end, else in the check room, else away -->
+            <span class="place inline-flex min-h-6 shrink-0 items-center">
+                @if (winning()) {
+                <span class="badge badge-win">{{ t('winner') }}</span>
+                } @else if (checking()) {
+                <span class="badge badge-draw">{{ t('checking') }}</span>
+                } @else if (away()) {
+                <span class="badge badge-loss">{{ t('away') }}</span>
+                }
+            </span>
+        </span>
+        <span class="known flex min-h-lh flex-wrap gap-x-2 text-sm text-app-text-muted">
+            @if (state(); as device) {
+            <span class="font-bold" [class.text-app-loss]="infected()" [class.text-app-win]="!infected()">{{ device.key | transloco: device.params }}</span>
+            } @else if (contacts() !== null) {
+            <span>{{ t('contacts', { count: contacts() }) }}</span>
+            @if (withMe()) {
+            <span>{{ t('withMe', { count: withMe() }) }}</span>
+            }
+            }
+            @if (first()) {
+            <span class="badge badge-loss">{{ t('first') }}</span>
+            }
+        </span>
+    </span>
+    @if (ready()) {
+    <!-- On the border of the seat: it moves nothing as the player gets ready or withdraws -->
+    <span class="ready ready-badge">{{ 'rooms.start.ready' | transloco }}</span>
+    }
+    <span class="contact flex min-h-10 items-center justify-end gap-2">
+        @switch (contact()) {
+        @case (slots.FREE) {
+        <button mat-stroked-button type="button" [attr.aria-label]="t('askLabel', { name: name() })" [disabled]="!canMove()" (click)="ask.emit()">{{ t('ask') }}</button>
+        }
+        @case (slots.CLOSED) {
+        <button mat-stroked-button type="button" [attr.aria-label]="t('askLabel', { name: name() })" disabled>{{ t('ask') }}</button>
+        }
+        @case (slots.REFUSED) {
+        <button mat-stroked-button type="button" disabled>{{ t('refused') }}</button>
+        }
+        @case (slots.MAKING) {
+        <button mat-stroked-button type="button" disabled>{{ t('making') }}</button>
+        }
+        @case (slots.ASKED) {
+        <button mat-flat-button type="button" [attr.aria-label]="t('withdrawLabel', { name: name() })" [disabled]="!canMove()" (click)="withdraw.emit()">{{ t('asked') }}<mat-icon iconPositionEnd aria-hidden="true">close</mat-icon></button>
+        }
+        @case (slots.ASKING) {
+        <button class="action-pulse" mat-flat-button type="button" [attr.aria-label]="t('acceptLabel', { name: name() })" [disabled]="!canMove()" (click)="accept.emit()">{{ t('accept') }}</button>
+        <button mat-icon-button type="button" [attr.aria-label]="t('refuseLabel', { name: name() })" [disabled]="!canMove()" (click)="refuse.emit()"><mat-icon aria-hidden="true">close</mat-icon></button>
+        }
+        }
+        @if (canTake()) {
+        <button mat-stroked-button type="button" (click)="take.emit()">{{ t('take') }}</button>
+        }
+        @if (canLeave()) {
+        <button mat-stroked-button type="button" (click)="leave.emit()">{{ t('leave') }}</button>
+        }
+        @if (canRelease()) {
+        <button mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
+        }
+    </span>
+</ng-container>

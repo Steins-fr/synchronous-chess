@@ -1,0 +1,10 @@
+<details *transloco="let t; prefix: 'infection.table.notebook'" id="notebook" class="rounded-xl border border-app-border bg-app-surface-raised px-3 py-2 text-sm" open>
+    <summary class="cursor-pointer font-medium">{{ t('title') }}</summary>
+    <ul class="mt-2 mb-0 list-none space-y-1 pl-0">
+        @for (line of lines(); track $index) {
+        <li>{{ line.key | transloco: line.params }}</li>
+        } @empty {
+        <li class="text-app-text-muted">{{ t('empty') }}</li>
+        }
+    </ul>
+</details>
