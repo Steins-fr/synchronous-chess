@@ -13,6 +13,7 @@ describe('RoomGame', () => {
         [RoomGame.CONTRABAND, true],
         [RoomGame.GARDEN_OF_EDEN, true],
         [RoomGame.FIXED_ROULETTE, true],
+        [RoomGame.INFECTION_GAME, true],
         ['go', false],
         [undefined, false],
     ])('should tell whether %s is a game', (value: unknown, isGame: boolean) => {

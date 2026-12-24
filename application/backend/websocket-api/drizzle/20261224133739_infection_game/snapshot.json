@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f61756da-b2bf-4f1d-ae9b-6e51c2e2c424",
+  "prevIds": [
+    "d0374f8b-3983-496b-8623-b0f860e9139b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "rooms"
+      ],
+      "writes": [
+        "s|ck|public.rooms.rooms_game"
+      ],
+      "reads": [
+        "n|tbl|public.rooms",
+        "n|sch|public",
+        "n|col|public.rooms.game",
+        "e|col|public.rooms.game"
+      ],
+      "sqlHash": "2e8225b96d1f790f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"rooms\",\"rooms_game\"]",
+      "set": {
+        "value": "\"game\" IN ('chess', 'chat', 'seventeen-poker', 'russian-roulette', 'bid-poker', 'minority-game', 'contraband', 'garden-of-eden', 'fixed-roulette', 'infection-game')"
+      }
+    }
+  ]
+}

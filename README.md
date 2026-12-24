@@ -153,7 +153,7 @@ The schema is written with Drizzle in `application/backend/websocket-api/shared/
 - connection_id: Websocket connection id of the host;
 - host_player: Player name of the host;
 - max_player: Maximum of player that can join the room;
-- game: The game of the room, chess, seventeen-poker, russian-roulette, bid-poker, minority-game, contraband, garden-of-eden, fixed-roulette or chat;
+- game: The game of the room, chess, seventeen-poker, russian-roulette, bid-poker, minority-game, contraband, garden-of-eden, fixed-roulette, infection-game or chat;
 - created_at, name_key: The date of its creation and its id in lower case, to list and search the rooms, unique: the ids differ whatever their case;
 - password_hash, is_private: The salted hash of the password of a private room;
 - expires_at: Set while the host is disconnected, in epoch seconds: the room no longer exists after it, and the creation of a room deletes it.
