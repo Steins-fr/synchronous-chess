@@ -27,6 +27,7 @@
       "deal": "Maçın ikinci elinden itibaren krupiyenin dağıtmak için 45 saniyesi vardır: süre dolunca el onun yerine dağıtılır. Bir oyuncu yokken bir kez 30 saniye daha eklenir: süre dolduğunda hâlâ dönmemiş olan oyuncu maçı kaybeder.",
       "exchange": "Değişim: her oyuncu sırayla kart atar ve aynı sayıda kart çeker; ikinci oyuncu kalan kartlardan çeker.",
       "firstRound": "İlk tur: pas, bahis, artırma, görme ya da çekilme. İki oyuncu da pas geçerse anteler bankaya gider.",
+      "keys": "Oyuncuların sayfaları desteyi kendiliğinden karıştırır ve kartların anahtarlarını verir: sayfası bunu 45 saniye içinde, bir oyuncu yokken bir kez 30 saniye daha eklenerek, yapmayan oyuncu maçı kaybeder ve potu diğeri alır.",
       "ready": "Maçın ilk eli, iki oyuncu da hazır olunca dağıtılır: sonra oyuncular sırayla dağıtır.",
       "secondRound": "İkinci tur: bir bahis en az ilk turdaki kadar, en fazla 30 fiştir.",
       "showdown": "El açma: en iyi el potu alır. Çekilen oyuncu potu diğerine bırakır.",
@@ -82,8 +83,8 @@
     "pot": "Pot {pot}",
     "result": {
       "draw": "Berabere: iki oyuncu da {chips, plural, one {# fişle} other {# fişle}} bitirdi.",
-      "forfeit": "{loser} yokken süre doldu: {winner} maçı kazandı.",
       "stopped": "Durduruldu: bir destede hile yapıldı.",
+      "timeout": "{loser} için süre doldu: {winner} maçı kazandı.",
       "win": "{winner} maçı {chips, plural, one {# fişle} other {# fişle}} kazandı."
     },
     "seat": {

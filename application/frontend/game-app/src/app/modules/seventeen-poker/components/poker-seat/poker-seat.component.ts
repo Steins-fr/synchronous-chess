@@ -6,7 +6,7 @@ import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * A seat of the table: its player and its chips, a ring around it and its clock while the table waits for its player (a
- * move, or the deal of the next hand), and what it won in the hand over
+ * move, the deal of the next hand, or a step of its page for the deck), and what it won in the hand over
  */
 @Component({
     selector: 'app-poker-seat',
@@ -23,9 +23,9 @@ export class PokerSeatComponent {
     public readonly chips = input.required<number>();
     /** The chips the player won in the hand over, none while a hand goes on */
     public readonly gain = input<number>(0);
-    /** Whether the table waits for the player of the seat: its move, or its deal */
+    /** Whether the table waits for the player of the seat: its move, its deal, or its page */
     public readonly acting = input<boolean>(false);
-    /** The seconds left to the player of the seat for its move or its deal, null out of its turn */
+    /** The seconds left to the player of the seat for its move, its deal or the step of its page, null out of its turn */
     public readonly timeLeft = input<number | null>(null);
     /** The seconds of a move, and of a deal */
     public readonly turnTime = input.required<number>();

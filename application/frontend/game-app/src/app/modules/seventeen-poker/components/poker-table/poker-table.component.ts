@@ -4,6 +4,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { heldFor } from '@app/helpers/signal.helper';
 import { CLOCK_LOW, turnClock } from '@app/helpers/turn-clock.helper';
 import { DeckVerification, MentalDeck } from '@app/modules/mental-poker/classes/mental-deck';
 import { DeckPhase } from '@app/modules/mental-poker/classes/mental-deck-state';
@@ -46,6 +47,9 @@ export const POKER_SESSION_OPTIONS = new InjectionToken<PokerSessionOptions>('PO
  * dealt once it is over. None in the specs
  */
 export const SHUFFLE_HOLD = new InjectionToken<number>('SHUFFLE_HOLD', { factory: (): number => 3100 });
+
+/** How long the deck waits for a player before its seat shows the clock, in milliseconds: the pages make their steps at once */
+const DECK_CLOCK_DELAY: number = 1000;
 
 /** The chips a click on more or less adds to the amount of a bet */
 const BET_STEP: number = 5;
@@ -170,8 +174,16 @@ export class PokerTableComponent implements OnDestroy {
         return this.hand()?.phase === HandPhase.OVER && !session.over() ? session.match().dealer() : null;
     });
 
-    /** The seat whose player the clock runs for: the player to act, or the dealer between two hands */
-    protected readonly timedSeat: Signal<PokerSeat | null> = computed((): PokerSeat | null => this.toAct() ?? this.toDeal());
+    private readonly deckLate: Signal<boolean> = heldFor(computed((): boolean => this.session().deckWaitsFor() !== null), DECK_CLOCK_DELAY);
+    /**
+     * The player the deck waits for, its page not making its step at once: none while the deck shows shuffled, whose status
+     * tells the dealer
+     */
+    private readonly toUnlock: Signal<PokerSeat | null> = computed((): PokerSeat | null =>
+        this.deckLate() && !this.held() ? this.session().deckWaitsFor() : null);
+
+    /** The seat whose player the clock runs for: the player to act, the one the deck waits for, or the dealer between two hands */
+    protected readonly timedSeat: Signal<PokerSeat | null> = computed((): PokerSeat | null => this.toAct() ?? this.toUnlock() ?? this.toDeal());
 
     /** A seated player is away: the table waits for it, the clock of the move running */
     private readonly waiting: Signal<boolean> = computed((): boolean => this.session().awayPlayers().length > 0);
@@ -194,8 +206,35 @@ export class PokerTableComponent implements OnDestroy {
         away: this.waiting,
         timeOut: () => this.dealTimeOut(),
     });
-    /** The seconds left to the player the table waits for: the player to act, else the dealer */
-    protected readonly timeLeft: Signal<number | null> = computed((): number | null => this.toAct() === null ? this.dealTimeLeft() : this.moveTimeLeft());
+    /** What the deck waits for, and whose: another step, another deal or the other player starts its clock again */
+    private readonly deckStep: Signal<string | null> = computed((): string | null => {
+        const seat: PokerSeat | null = this.session().deckWaitsFor();
+
+        if (seat === null) {
+            return null;
+        }
+
+        // The deck of the hand in progress
+        const deck: MentalDeck = this.session().deck() as MentalDeck;
+        return `${ deck.id }:${ deck.progress() }:${ seat }`;
+    });
+    // The step the deck waits for has as long, from when the page sees it, whether its player is away or not: its page makes
+    // it by itself. Once over, the page of the other player ends the match
+    /** The seconds left to the player the deck waits for */
+    private readonly deckTimeLeft: Signal<number | null> = turnClock({
+        running: () => this.deckStep() !== null,
+        times: () => this.session().match().rules,
+        away: this.waiting,
+        timeOut: () => this.session().claimDeckTimeout(),
+    });
+    /** The seconds left to the player the table waits for: the player to act, the one the deck waits for, else the dealer */
+    protected readonly timeLeft: Signal<number | null> = computed((): number | null => {
+        if (this.toAct() !== null) {
+            return this.moveTimeLeft();
+        }
+
+        return this.toUnlock() === null ? this.dealTimeLeft() : this.deckTimeLeft();
+    });
     /** The time runs out: the status of the local player tells it, once, for a screen reader too */
     private readonly hurry: Signal<boolean> = computed((): boolean => {
         const left: number | null = this.timeLeft();
@@ -243,7 +282,8 @@ export class PokerTableComponent implements OnDestroy {
     /** The deck is being shuffled and locked */
     protected readonly shuffling: Signal<boolean> = computed((): boolean => {
         const phase: DeckPhase | undefined = this.session().deck()?.phase();
-        return phase === DeckPhase.SHUFFLING || phase === DeckPhase.LOCKING || this.held();
+        // A match lost while its deck was shuffled leaves it so
+        return ((phase === DeckPhase.SHUFFLING || phase === DeckPhase.LOCKING) && !this.session().over()) || this.held();
     });
 
     /** The seat of the hand winning the pot at the showdown, while it shows */
@@ -287,7 +327,7 @@ export class PokerTableComponent implements OnDestroy {
 
         // A hand in progress has its deck
         const deck: MentalDeck = session.deck() as MentalDeck;
-        return deck.phase() !== DeckPhase.READY || session.dealing() ? this.deckStatus(deck) : this.turnStatus(hand);
+        return deck.phase() !== DeckPhase.READY || session.dealing() || this.toUnlock() !== null ? this.deckStatus(deck) : this.turnStatus(hand);
     });
 
     /** The outcome of each hand played in the match, the latest first */
@@ -564,7 +604,7 @@ export class PokerTableComponent implements OnDestroy {
         }
 
         if (forfeited !== null) {
-            return { key: this.key(marker('table.result.forfeit', undefined, 'poker')), params: { loser: players[forfeited], winner: players[otherSeat(forfeited)] } };
+            return { key: this.key(marker('table.result.timeout', undefined, 'poker')), params: { loser: players[forfeited], winner: players[otherSeat(forfeited)] } };
         }
 
         return result.winner === null

@@ -27,6 +27,7 @@
       "deal": "From the second hand of a match, the dealer has 45 seconds to deal: once the time is up, the hand is dealt for it. A player away gives the deal 30 more seconds, once: still away when the time is up, the player loses the match.",
       "exchange": "Exchange: each player in turn discards cards and draws as many; the second one draws from the cards left.",
       "firstRound": "First round: check, bet, raise, call or fold. When both players check, the antes go to the bank.",
+      "keys": "The pages of the players shuffle the deck and give the keys of the cards by themselves: a player whose page does not within 45 seconds, 30 more once while a player is away, loses the match, and the other one takes the pot.",
       "ready": "The first hand of a match is dealt once both players are ready: then the players deal by turns.",
       "secondRound": "Second round: a bet is at least the one of the first round, and 30 chips at most.",
       "showdown": "Showdown: the best hand takes the pot. A player who folds leaves it to the other one.",
@@ -82,8 +83,8 @@
     "pot": "Pot {pot}",
     "result": {
       "draw": "Draw: both players end with {chips, plural, one {# chip} other {# chips}}.",
-      "forfeit": "{loser} was away when the time ran out: {winner} wins the match.",
       "stopped": "Stopped: a deck was cheated.",
+      "timeout": "{loser} ran out of time: {winner} wins the match.",
       "win": "{winner} wins the match with {chips, plural, one {# chip} other {# chips}}."
     },
     "seat": {

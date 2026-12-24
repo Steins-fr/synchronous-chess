@@ -27,6 +27,7 @@
       "deal": "Dalla seconda mano di una partita, il mazziere ha 45 secondi per distribuire: scaduto il tempo, la mano viene distribuita al suo posto. Mentre un giocatore è assente, si guadagnano 30 secondi, una sola volta: il giocatore ancora assente allo scadere del tempo perde la partita.",
       "exchange": "Cambio: ogni giocatore a turno scarta delle carte e ne pesca altrettante; il secondo pesca tra le carte rimaste.",
       "firstRound": "Primo giro: passo, punta, rilancia, vedi o lascia. Se entrambi i giocatori passano, gli ante vanno al banco.",
+      "keys": "Le pagine dei giocatori mescolano il mazzo e danno le chiavi delle carte da sole: il giocatore la cui pagina non lo fa entro 45 secondi, 30 in più una sola volta mentre un giocatore è assente, perde la partita e l'altro prende il piatto.",
       "ready": "La prima mano di una partita viene distribuita quando entrambi i giocatori sono pronti: poi i giocatori distribuiscono a turno.",
       "secondRound": "Secondo giro: una puntata è almeno quella del primo giro, e al massimo di 30 fiche.",
       "showdown": "Showdown: la mano migliore prende il piatto. Chi lascia lo cede all'altro.",
@@ -82,8 +83,8 @@
     "pot": "Piatto {pot}",
     "result": {
       "draw": "Patta: entrambi i giocatori finiscono con {chips, plural, one {# fiche} other {# fiche}}.",
-      "forfeit": "Il tempo è scaduto durante l'assenza di {loser}: {winner} vince la partita.",
       "stopped": "Interrotta: un mazzo è stato truccato.",
+      "timeout": "Il tempo di {loser} è scaduto: {winner} vince la partita.",
       "win": "{winner} vince la partita con {chips, plural, one {# fiche} other {# fiche}}."
     },
     "seat": {
