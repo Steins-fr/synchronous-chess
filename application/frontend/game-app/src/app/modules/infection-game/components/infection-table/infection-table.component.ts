@@ -289,7 +289,7 @@ export class InfectionTableComponent implements OnDestroy {
     protected readonly standings: Signal<ReadonlyArray<Readonly<StandingView>>> = computed((): ReadonlyArray<Readonly<StandingView>> => {
         const result: InfectionResult | null = this.reveal.result();
         const names: ReadonlyArray<string> = this.session().players();
-        if (result === null || result.world === null) {
+        if (!result?.world) {
             return [];
         }
         return [
