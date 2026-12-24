@@ -47,7 +47,7 @@ export class Veils {
 
     public veil({ states, randomness }: Opening): ElGamalCipherText {
         const { prime } = this.cipher.group;
-        const exponents: ReadonlyArray<bigint> = states.map((state: number) => BigInt(state));
+        const exponents: ReadonlyArray<bigint> = states.map(BigInt);
         return {
             c1: this.first.product(exponents) * this.generator.power(randomness) % prime,
             c2: this.second.product(exponents) * this.key.power(randomness) % prime,
