@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { DrawMove, DrawPlayer } from '../draw/draw-player';
 import { InfectionDraw } from '../draw/infection-draw';
-import { InfectionEvent, InfectionEventKind, InfectionGameState, InfectionPhase } from '../rules/infection-game-state';
+import { InfectionEvent, InfectionEventKind, InfectionGameState, InfectionPhase, InfectionResult } from '../rules/infection-game-state';
 import { INFECTION_RULES, InfectionSetup, VictoryRule } from '../rules/infection-rules';
 import { IGGameSessionType, infectionBlockChains, InfectionPayloads } from './infection-messages';
 import { InfectionSession } from './infection-session';
@@ -328,9 +328,9 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
         /** The veiled states, alike on every page */
         function states(): ReadonlyArray<ElGamalCipherText> {
             const every: ReadonlyArray<string> = [...sessions.values()].map((session: InfectionSession) =>
-                JSON.stringify(PLAYERS.map((_, player: number) => ExponentialElGamal.toHex((session.played().moves as MatchMoves).moves.ledger.stateOf(player)))));
+                JSON.stringify(PLAYERS.map((_, player: number) => ExponentialElGamal.toHex((session.played().moves() as MatchMoves).moves.ledger.stateOf(player)))));
             expect(new Set(every).size).toBe(1);
-            return PLAYERS.map((_, player: number) => (of('zoe').played().moves as MatchMoves).moves.ledger.stateOf(player));
+            return PLAYERS.map((_, player: number) => (of('zoe').played().moves() as MatchMoves).moves.ledger.stateOf(player));
         }
 
         test('should make a contact asked then accepted, both pages changing the states by themselves', async () => {
@@ -343,7 +343,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             expect([ASK, ACCEPT, CONCLUDE, CONFIRM].map((type) => messagesOf(type).map(({ from }: AppMessage) => from))).toEqual([['alice'], ['bob'], ['alice'], ['bob']]);
             expect([of('alice').sending(), of('bob').sending(), of('zoe').canMove(), of('carol').canMove()]).toEqual([false, false, false, true]);
             expect(hub.reports).toEqual([]);
-            expect(of('zoe').played().moves?.player).toBeNull();
+            expect(of('zoe').played().moves()?.player).toBeNull();
         });
 
         test('should go on after a reload, in the middle of a contact or after some', async () => {
@@ -418,6 +418,8 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             of('alice').agreeToEnd(false);
             of('alice').refuseContact(0);
             of('alice').withdrawContact();
+            of('alice').enterCheck();
+            of('alice').leaveCheck();
             void of('alice').askContact(CAROL);
             await of('alice').acceptContact(0);
             expect(hub.delivered).toHaveLength(length);
@@ -460,6 +462,205 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
             expect([of('bob').sending(), of('bob').secretsLost(), of('bob').canMove(), messagesOf(ACCEPT).length]).toEqual([false, true, false, 0]);
         });
 
+        describe('the check room', () => {
+            const { ENTER, BLIND, SHARE } = IGGameSessionType;
+
+            /** The state of a player in the real world, every player decrypting it */
+            async function realState(player: number): Promise<number | undefined> {
+                const { draw } = of('zoe').played().draw() as MatchDraw;
+                const cipherText: ElGamalCipherText = states()[player];
+                const shares = new Map<number, bigint>();
+                for (const [index, name] of PLAYERS.entries()) {
+                    shares.set(index, cipher.share(cipherText, await of(name).played().draw()?.player?.keyShare() as bigint));
+                }
+                return draw.thresholdKey.decrypt(cipherText, shares, 15);
+            }
+
+            test('should tell a player alone the state of its device, once, after a reload too', async () => {
+                await meeting();
+                await met(ALICE, BOB);
+                await met(BOB, CAROL);
+                of('bob').enterCheck();
+                await eventually(() => expect(of('bob').reading()).not.toBeNull());
+
+                const expected: number = await realState(BOB) as number;
+                expect(of('bob').reading()).toEqual({ visit: 0, state: { infected: expected % 2 === 1, vaccines: Math.floor(expected / 2) } });
+                expect([of('alice').reading(), of('zoe').reading()]).toEqual([null, null]);
+                expect([messagesOf(ENTER), messagesOf(BLIND)].map((messages: AppMessage[]) => messages.length)).toEqual([1, 1]);
+                expect(messagesOf(SHARE).length).toBeGreaterThanOrEqual(2);
+                await settled((session: InfectionSession) => session.game()?.checked().join() === '1');
+
+                const reading = of('bob').reading();
+                reload('bob');
+                await eventually(() => expect(of('bob').reading()).toEqual(reading));
+                of('bob').leaveCheck();
+                await settled((session: InfectionSession) => session.game()?.visit() === null);
+                of('bob').enterCheck();
+                of('carol').heal();
+                await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+                expect(gameOf('zoe').visit()).toBeNull();
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should read the device as it was for a player back for its answers, touching another one meanwhile', async () => {
+                await meeting();
+                const others: ReadonlyArray<string> = PLAYERS.filter((name: string) => name !== 'bob');
+                others.forEach((name: string) => hub.hold(name));
+                of('bob').enterCheck();
+                await eventually(() => expect(hub.held.map(({ type }: AppMessage) => type)).toEqual([SHARE, SHARE, SHARE, SHARE]));
+
+                // When the chain orders the answers late, as a host reading them first would
+                const late: ReadonlyArray<AppMessage> = hub.held.splice(0);
+                hub.time += 30_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.game()?.visit() === null);
+                hub.release();
+                const before: number = await realState(BOB) as number;
+                await met(CAROL, BOB);
+                of('bob').enterCheck();
+                await settled((session: InfectionSession) => session.game()?.visit()?.player === BOB);
+                late.forEach((message: AppMessage) => hub.send(message));
+
+                await eventually(() => expect(of('bob').reading()).toEqual({ visit: 0, state: { infected: before % 2 === 1, vaccines: 0 } }));
+                expect(messagesOf(BLIND)).toHaveLength(1);
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should report a state of its own not blinded, or a wrong answer, the others being enough', async () => {
+                await meeting({
+                    bob: tampering(BLIND, (payload: object) => ({ ...payload, blinded: '4' })),
+                    carol: tampering(SHARE, (payload: object) => ({ ...payload, share: '4' })),
+                });
+                of('bob').enterCheck();
+                await eventually(() => expect(hub.reported()).toContain(`zoe ${ CheatReason.INVALID_SHARE } bob`));
+                expect(messagesOf(SHARE)).toEqual([]);
+                of('bob').leaveCheck();
+                await settled((session: InfectionSession) => session.game()?.visit() === null);
+
+                hub.hold('dave');
+                of('alice').enterCheck();
+                await eventually(() => expect(hub.reported()).toContain(`zoe ${ CheatReason.INVALID_SHARE } carol`));
+                hub.release();
+                await eventually(() => expect(of('alice').reading()).not.toBeNull());
+            });
+
+            test('should ignore an answer out of a stay, or a stay asked twice', async () => {
+                await meeting();
+                of('bob').enterCheck();
+                await eventually(() => expect(of('bob').reading()).not.toBeNull());
+                const [blind, share] = [messagesOf(BLIND)[0], messagesOf(SHARE)[0]];
+                [blind, share, { ...share, payload: { ...share.payload as object, visit: 7 } }, { ...blind, from: 'alice' }].forEach((message: AppMessage) => hub.send({ ...message }));
+                of('carol').heal();
+                await settled((session: InfectionSession) => session.game()?.healings()[CAROL] === 1);
+                expect(hub.reports).toEqual([]);
+            });
+        });
+
+        describe('the end', () => {
+            const { DISCLOSE, OPEN } = IGGameSessionType;
+
+            async function ended(): Promise<void> {
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.over());
+            }
+
+            test('should open every device once the time is over, the pages playing the match again', async () => {
+                await meeting();
+                await met(ALICE, BOB);
+                await met(BOB, CAROL);
+                await ended();
+
+                const result = gameOf('zoe').result() as InfectionResult;
+                expect(new Set([...sessions.values()].map((session: InfectionSession) => JSON.stringify(session.game()?.result()))).size).toBe(1);
+                expect(result.standings).toHaveLength(5);
+                expect([result.outcomes.length, result.cheaters, result.unverified, hub.reports]).toEqual([2, [], [], []]);
+                expect(messagesOf(DISCLOSE)).toHaveLength(5);
+                expect(messagesOf(OPEN).length).toBeGreaterThanOrEqual(3);
+            });
+
+            test('should go on with the end after a reload, and ignore what comes too late', async () => {
+                await meeting({ bob: (message: AppMessage) => message.type === DISCLOSE ? { ...message, type: 'IG_lost' } : message });
+                await met(ALICE, BOB);
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.awaited().join() === 'bob');
+                reload('bob');
+                await settled((session: InfectionSession) => session.over());
+
+                [messagesOf(DISCLOSE)[0], messagesOf(OPEN)[0]].forEach((message: AppMessage) => hub.send({ ...message }));
+                await eventually(() => expect(of('zoe').over()).toBe(true));
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should name two accomplices who forged their states, out of the ranking', async () => {
+                // Given both pages giving each other the state of the other one, and Bob confirming it
+                await meeting({ alice: tampering(CONCLUDE, (payload: { states: unknown[] }) => ({ ...payload, states: [...payload.states].reverse() })) });
+                const id: number = await asked(ALICE, BOB);
+                await of('bob').acceptContact(id);
+                await settled((session: InfectionSession) => session.game()?.hall.inProgress()[0]?.concluded === true);
+                hub.send({ from: 'bob', type: CONFIRM, payload: { game: 0, attempt: 0, contact: id } });
+                await settled((session: InfectionSession) => contacts(session) === 1);
+                await ended();
+
+                const result = gameOf('zoe').result() as InfectionResult;
+                expect([result.cheaters, result.standings.map(({ player }) => player).sort()]).toEqual([[ALICE, BOB], [2, 3, 4]]);
+                expect(hub.reports.filter(([page]) => page === 'zoe').map(([, { from, type }, reason]) => [from, type, reason])).toEqual([
+                    ['alice', CONCLUDE, CheatReason.INVALID_REVEAL], ['bob', CONFIRM, CheatReason.INVALID_REVEAL],
+                ]);
+            });
+
+            test('should not rank two players gone without disclosing their contact, the others enough to open the draw', async () => {
+                await meeting();
+                await met(ALICE, BOB);
+                ['alice', 'bob'].forEach((name: string) => {
+                    hub.leave(rooms.get(name) as Room<InfectionPayloads>);
+                    of(name).destroy();
+                    sessions.delete(name);
+                });
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.awaited().join() === 'alice,bob');
+                hub.time += 15_000;
+                of('carol').claimTimeout();
+                await settled((session: InfectionSession) => session.over());
+
+                expect(gameOf('zoe').result()).toMatchObject({ cheaters: [], unverified: [BOB, ALICE] });
+                expect(hub.reports).toEqual([]);
+            });
+
+            test('should report a wrong journal, or a wrong share of the draw, whose players are late then', async () => {
+                await meeting({
+                    alice: tampering(DISCLOSE, (payload: object) => ({ ...payload, journal: 'a' })),
+                    bob: tampering(OPEN, (payload: object) => ({ ...payload, share: '4' })),
+                });
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.awaited().join() === 'alice');
+                hub.time += 15_000;
+                of('carol').claimTimeout();
+                await settled((session: InfectionSession) => session.over());
+                expect(hub.reported().filter((report: string) => report.startsWith('zoe'))).toContain(`zoe ${ CheatReason.INVALID_REVEAL } alice`);
+                expect(gameOf('zoe').result()?.world).not.toBeNull();
+            });
+
+            test('should send nothing without its secrets, nor find what it read again', async () => {
+                await meeting();
+                of('bob').enterCheck();
+                await settled((session: InfectionSession) => session.game()?.checked().length === 1);
+                sessionStorage.clear();
+                reload('bob');
+                hub.time = 300_000;
+                of('zoe').claimTimeout();
+                await settled((session: InfectionSession) => session.awaited().join() === 'bob');
+                hub.time += 15_000;
+                of('carol').claimTimeout();
+                await settled((session: InfectionSession) => session.over());
+                expect(of('bob').reading()).toBeNull();
+                expect([messagesOf(DISCLOSE, 'bob'), messagesOf(OPEN, 'bob')]).toEqual([[], []]);
+            });
+        });
+
         test('should report a message no page of the app sends, ignoring the ones out of the match', async () => {
             await meeting();
             const send = (from: string, type: IGGameSessionType, payload: object, game: number = 0): void => hub.send({ from, type, payload: { game, attempt: 0, ...payload } });
@@ -498,12 +699,7 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
         // When a message comes past the end, whatever it is
         hub.time = 300_000;
         of('zoe').claimTimeout();
-        await settled((session: InfectionSession) => session.game()?.phase() === InfectionPhase.DISCLOSING);
-        for (const phase of [InfectionPhase.OPENING, InfectionPhase.OVER]) {
-            hub.time += 15_000;
-            of('carol').claimTimeout();
-            await settled((session: InfectionSession) => session.game()?.phase() === phase);
-        }
+        await settled((session: InfectionSession) => session.over());
         of('dave').rematch();
         await settled((session: InfectionSession) => session.pastGames().length === 1 && !session.started());
 

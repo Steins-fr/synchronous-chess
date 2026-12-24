@@ -85,9 +85,15 @@ export async function receivedKey(context: string, author: number, recipient: En
     return xor(keys[index], await maskOf(context, nonce, author, recipient));
 }
 
+/** Whether a key is the one the author of an envelope committed to */
+export async function isKeyOf(key: string, { tag }: SealedEnvelope): Promise<boolean> {
+    return await CryptoHelper.sha256(key) === tag;
+}
+
 /** The text of an envelope, undefined when the key is not the one its author committed to, or does not open it */
-export async function open(key: string, context: string, { nonce, tag, data }: SealedEnvelope): Promise<string | undefined> {
-    if (await CryptoHelper.sha256(key) !== tag) {
+export async function open(key: string, context: string, envelope: SealedEnvelope): Promise<string | undefined> {
+    const { nonce, data }: SealedEnvelope = envelope;
+    if (!await isKeyOf(key, envelope)) {
         return undefined;
     }
     try {

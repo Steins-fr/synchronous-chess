@@ -39,8 +39,20 @@ export enum IGGameSessionType {
     CONFIRM = 'IG_confirm',
     /** A player uses a vaccine */
     HEAL = 'IG_heal',
+    /** A player enters the check room */
+    ENTER = 'IG_enter',
+    /** The page of the player in the check room asks the other ones to decrypt its state, blinded */
+    BLIND = 'IG_blind',
+    /** A page answers the player in the check room */
+    SHARE = 'IG_share',
+    /** A player leaves the check room */
+    LEAVE = 'IG_leave',
     /** A player agrees to end the match, or changes its mind */
     FINISH = 'IG_finish',
+    /** The meetings are over: a player discloses its journal, which opens its envelopes */
+    DISCLOSE = 'IG_disclose',
+    /** A player opens the draw of the first infected with the other ones */
+    OPEN = 'IG_open',
     /** A player tells the time of the phase is over: the players it waits for missed it */
     TIMEOUT = 'IG_timeout',
     /** A player starts a new match, once the former one is over */
@@ -100,6 +112,30 @@ export interface InfectionConcludeMessage extends InfectionContactMessage {
     states: readonly [ElGamalCipherTextHex, ElGamalCipherTextHex];
 }
 
+/** A stay in the check room is told by its rank in the match */
+export interface InfectionBlindMessage extends GameRound {
+    visit: number;
+    blinded: string;
+    proof: EqualLogsProof;
+}
+
+export interface InfectionShareMessage extends GameRound {
+    visit: number;
+    share: string;
+    proof: EqualLogsProof;
+}
+
+export interface InfectionDiscloseMessage extends GameRound {
+    journal: string;
+    /** The keys of the envelopes it received, by contact: they open the ones of a player gone */
+    keys: ReadonlyArray<readonly [number, string]>;
+}
+
+export interface InfectionOpenMessage extends GameRound {
+    share: string;
+    proof: EqualLogsProof;
+}
+
 export interface InfectionFinishMessage extends GameRound {
     agreed: boolean;
     /** The players away, as the page of the player sees them */
@@ -132,7 +168,13 @@ export interface InfectionMovePayloads {
     [IGGameSessionType.CONCLUDE]: InfectionConcludeMessage;
     [IGGameSessionType.CONFIRM]: InfectionContactMessage;
     [IGGameSessionType.HEAL]: GameRound;
+    [IGGameSessionType.ENTER]: GameRound;
+    [IGGameSessionType.BLIND]: InfectionBlindMessage;
+    [IGGameSessionType.SHARE]: InfectionShareMessage;
+    [IGGameSessionType.LEAVE]: GameRound;
     [IGGameSessionType.FINISH]: InfectionFinishMessage;
+    [IGGameSessionType.DISCLOSE]: InfectionDiscloseMessage;
+    [IGGameSessionType.OPEN]: InfectionOpenMessage;
 }
 
 export interface InfectionPayloads extends InfectionDrawPayloads, InfectionMovePayloads {
@@ -171,7 +213,13 @@ export const infectionBlockChains: BlockChainRouting<InfectionPayloads> = {
     [IGGameSessionType.CONCLUDE]: BlockChainName.INFECTION,
     [IGGameSessionType.CONFIRM]: BlockChainName.INFECTION,
     [IGGameSessionType.HEAL]: BlockChainName.INFECTION,
+    [IGGameSessionType.ENTER]: BlockChainName.INFECTION,
+    [IGGameSessionType.BLIND]: BlockChainName.INFECTION,
+    [IGGameSessionType.SHARE]: BlockChainName.INFECTION,
+    [IGGameSessionType.LEAVE]: BlockChainName.INFECTION,
     [IGGameSessionType.FINISH]: BlockChainName.INFECTION,
+    [IGGameSessionType.DISCLOSE]: BlockChainName.INFECTION,
+    [IGGameSessionType.OPEN]: BlockChainName.INFECTION,
     [IGGameSessionType.TIMEOUT]: BlockChainName.INFECTION,
     [IGGameSessionType.REMATCH]: BlockChainName.INFECTION,
 };

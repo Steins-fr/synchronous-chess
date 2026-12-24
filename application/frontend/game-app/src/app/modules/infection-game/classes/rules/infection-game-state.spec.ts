@@ -83,6 +83,8 @@ describe('InfectionGameState', () => {
             game.ask(0, 1, START);
             game.ask(1, 0, START);
             expect(game.enterCheck(0, START)).toBe(Applied.APPLIED);
+            // Its healing would come before its reading, or after it: it waits
+            expect(game.heal(0, START)).toBe(Applied.IGNORED);
             expect(game.visit()).toEqual({ id: 0, player: 0, enteredAt: START, asked: false, readAt: null });
             // Out of the hall
             expect(game.hall.requests()).toEqual([]);
@@ -145,15 +147,20 @@ describe('InfectionGameState', () => {
             expect(game.visit()).toMatchObject({ player: 1, readAt: null });
         });
 
-        it('should make the player answered late leave the room it entered again', () => {
+        it('should go on with the same reading for a player back in the room, its device as it was', () => {
             game.enterCheck(0, START);
             game.askAnswers(0, 0);
             game.elapse(after(30));
-            game.enterCheck(0, after(30));
-            game.readDevice(0, after(31));
+            game.enterCheck(1, after(30));
+            game.leaveCheck(1);
+            expect(game.enterCheck(0, after(31))).toBe(Applied.APPLIED);
+            expect(game.visit()).toEqual({ id: 0, player: 0, enteredAt: after(31), asked: true, readAt: null });
+            expect(game.askAnswers(0, 0)).toBe(Applied.IGNORED);
+            game.readDevice(0, after(32));
 
-            expect(game.checked()).toEqual([0]);
-            expect(game.visit()).toBeNull();
+            expect(game.checked()).toEqual([1, 0]);
+            expect(game.visit()).toMatchObject({ id: 0, readAt: after(32) });
+            expect(game.events().map(({ kind }) => kind)).toEqual([InfectionEventKind.CHECK, InfectionEventKind.CHECK]);
         });
 
         it('should empty the room some seconds after the reading', () => {
@@ -269,7 +276,7 @@ describe('InfectionGameState', () => {
             expect(game.open(1)).toBe(Applied.IGNORED);
             expect(game.opened()).toEqual([1]);
             expect(game.awaited()).toEqual([0, 2, 3, 4]);
-            game.finish([0], [3]);
+            game.finish([0], [3], [2]);
 
             expect(game.phase()).toBe(InfectionPhase.OVER);
             expect(game.awaited()).toEqual([]);
@@ -283,9 +290,9 @@ describe('InfectionGameState', () => {
                     { player: 1, state: { infected: false, vaccines: 2 }, place: 1, winner: true },
                     { player: 0, state: { infected: false, vaccines: 0 }, place: 2, winner: false },
                     { player: 4, state: { infected: false, vaccines: 0 }, place: 2, winner: false },
-                    { player: 2, state: { infected: true, vaccines: 0 }, place: 4, winner: false },
                 ],
                 cheaters: [3],
+                unverified: [2],
             });
         });
 
@@ -299,7 +306,7 @@ describe('InfectionGameState', () => {
 
             expect(game.phase()).toBe(InfectionPhase.OVER);
             expect(game.step()).toEqual(3);
-            expect(game.result()).toEqual({ world: null, outcomes: [], standings: [], cheaters: [] });
+            expect(game.result()).toEqual({ world: null, outcomes: [], standings: [], cheaters: [], unverified: [] });
         });
     });
 });
