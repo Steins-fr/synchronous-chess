@@ -168,20 +168,27 @@ export class RoomLayoutComponent {
         // The room given up: the history of the next one closed until opened, its chat as the user left it
         effect(() => {
             if (this.room() === undefined) {
-                untracked(() => this.besidePanel.set(this.chatBeside() ? RoomPanel.CHAT : null));
+                untracked(() => this.restoreChat());
             }
         });
 
-        // No conversation left to show, a spectator of the next game: their panel closes with its button
+        // No conversation left to show, a spectator of the next game: their panel closes with its button, the chat beside the
+        // game back as the user left it
         effect(() => {
             if (!this.hasPrivate() && untracked(() => this.panel()) === RoomPanel.PRIVATE) {
-                untracked(() => this.togglePanel(RoomPanel.PRIVATE, false));
+                untracked(() => this.wide() ? this.restoreChat() : this.togglePanel(RoomPanel.PRIVATE, false));
             }
         });
 
         // A new message unread: the button of the chat pulses, not for the unread messages of a player shown again
         this.pulseOnReceived(() => this.chat()?.unreadReceived() ?? 0, this.chatButton);
         this.pulseOnReceived(() => this.privateTalk()?.unreadReceived() ?? 0, this.privateButton);
+    }
+
+    /** The game leads the local player to one of its conversations: the panel opens on it */
+    public showConversation(id: string): void {
+        this.privateTalk()?.select(id);
+        this.togglePanel(RoomPanel.PRIVATE, true);
     }
 
     /** Shows a content of the panel, which another one shown gives way to, or closes it */
@@ -226,6 +233,11 @@ export class RoomLayoutComponent {
     /** The chat beside the game as the user left it, on a page showing it there */
     private chatBeside(): boolean {
         return this.sideChat() && this.preferences.panelOpen.on();
+    }
+
+    /** The panel beside the game shows the chat again, or nothing, as the user left it */
+    private restoreChat(): void {
+        this.besidePanel.set(this.chatBeside() ? RoomPanel.CHAT : null);
     }
 
     /** The button pulses at each new message unread its panel counts */

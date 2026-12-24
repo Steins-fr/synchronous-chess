@@ -3,6 +3,7 @@
     "points": {
       "contact": "Dois jogadores saudáveis criam uma vacina cada um, uma única vez por par: precisa dos outros.",
       "end": "No final, ganham os jogadores saudáveis com vacinas suficientes.",
+      "room": "Atrás da porta de uma sala isolada, toca e conversa sem que os outros saibam o que se passa.",
       "unknown": "Nenhuma página mostra o seu estado, nem sequer a sua: a sala de exame só o revela a si, uma vez por partida."
     },
     "rooms": "Entre numa sala aberta, ou crie a sua.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Peça um contacto a um jogador: ele aceita ou recusa em 20 segundos. Após uma recusa, espera 10 segundos antes de lho pedir outra vez.",
       "effect": "Efeito do contacto",
+      "hall": "No átrio, todos veem quem tocou em quem. Ninguém vê o efeito de um contacto antes do fim da partida.",
       "healthy": {
         "effect": "Uma vacina para cada um, uma única vez para os mesmos dois jogadores",
         "players": "Ambos saudáveis"
@@ -32,7 +34,6 @@
         "players": "Um infetado, o outro saudável sem vacina"
       },
       "players": "Os dois jogadores",
-      "public": "Todos veem quem tocou em quem, ninguém vê o efeito.",
       "swap": {
         "effect": "A vacina cura o infetado, e o outro fica infetado em vez dele",
         "players": "Um infetado, o outro saudável com uma vacina"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "No fim, cada página verifica todos os contactos. Um jogador que falsificou um deles é apontado, e fica fora da classificação.",
       "draw": "As páginas dos jogadores sorteiam juntas os primeiros infetados, de forma cifrada: é preciso mais de metade delas para ler alguma coisa, e só o fazem na sala de exame e no fim.",
-      "limit": "Todas as páginas conhecem os pedidos, as recusas, os contactos e as vacinas usadas. Se mais de metade dos jogadores fizerem batota em conjunto com páginas modificadas, podem ler tudo.",
+      "known": "Todas as páginas conhecem os pedidos, as recusas, os contactos e as vacinas usadas no átrio. De uma sala fechada, uma página modificada sabe quando são enviadas mensagens. Pode adivinhar o que um jogador lá fez ao tocar-lhe depois, e lê-o se não restar ninguém para confirmar o dispositivo dele. Se mais de metade dos jogadores fizerem batota em conjunto com páginas modificadas, podem ler tudo.",
       "title": "Jogo limpo"
+    },
+    "rooms": {
+      "enter": "Até 3 jogadores entram numa sala aberta: há uma com 5 jogadores, duas com mais. A partir de 2 jogadores, qualquer um deles fecha a porta.",
+      "inside": "Atrás da porta fechada, toca, usa as suas vacinas e conversa: só os jogadores da sala o sabem.",
+      "leave": "A porta volta a abrir-se assim que um jogador sai, ou ao fim de 2 minutos. Todos veem quem entra, quem sai e quando a porta se fecha.",
+      "title": "As salas isoladas"
     },
     "setup": {
       "first": "Os primeiros infetados são sorteados em segredo: 1 ou 2 com 5 ou 6 jogadores, ninguém sabe quantos; 2 com 7 ou 8 jogadores.",
@@ -63,8 +70,8 @@
     "title": "Regras",
     "vaccine": {
       "heal": "A qualquer momento, pode usar uma das suas vacinas: se estiver infetado, ela cura-o.",
-      "lost": "A vacina perde-se mesmo que estivesse saudável. Sem vacina, nada acontece. Todos o veem usar uma, ninguém vê o efeito, nem o próprio.",
-      "title": "Usar uma vacina"
+      "title": "Usar uma vacina",
+      "wasted": "A vacina perde-se mesmo que estivesse saudável. Sem vacina, nada acontece. Todos o veem usar uma, ou só os jogadores da sala se a porta estiver fechada; ninguém vê o efeito, nem o próprio."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "Para ganhar: primeiro da classificação",
       "threshold": "Para ganhar: saudável com {count, plural, one {# vacina} other {# vacinas}}, senão primeiro da classificação",
       "twoInfected": "2 primeiros infetados"
+    },
+    "isolated": {
+      "close": "Fechar a porta",
+      "closed": "Sala isolada {room}, fechada",
+      "empty": "Ninguém",
+      "enter": "Entrar",
+      "enterLabel": "Entrar na sala isolada {room}",
+      "leave": "Sair",
+      "open": "Sala isolada {room}",
+      "talk": "Conversar"
     },
     "match": "Partida {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, one {# contacto} other {# contactos}}",
       "first": "Primeiro infetado",
       "free": "Lugar livre",
+      "isolated": "Sala {room}",
       "leave": "Sair",
       "making": "Contacto…",
       "refuseLabel": "Recusar o contacto de {name}",
@@ -188,6 +206,10 @@
       "opening": "A partida acabou: os dispositivos abrem-se…",
       "over": "A partida acabou.",
       "reading": "A ler o seu dispositivo…",
+      "roomClosed": "Porta fechada: só a sala sabe o que faz e diz.",
+      "roomLeft": "Porta reaberta: o seu dispositivo está a ser confirmado…",
+      "roomLost": "A sua página já não consegue ler esta sala: saia dela.",
+      "roomOpen": "Porta aberta: a partir de 2 jogadores, pode fechá-la.",
       "seats": "{count, plural, one {# jogador sentado} other {# jogadores sentados}}: a partida começa com {min} no mínimo.",
       "watching": "Os jogadores encontram-se no átrio."
     },

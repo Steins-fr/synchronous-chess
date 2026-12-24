@@ -358,6 +358,7 @@ Claude writes the translations of every new or changed key, into every language:
 | device (of a player) | appareil | dispositivo | aparelho | dispositivo | Gerät | устройство | cihaz | perangkat | urządzenie | dispositivo |
 | hall | hall | vestíbulo | saguão | átrio | Halle | холл | salon | aula | hol | atrio |
 | check room | salle de contrôle | sala de control | sala de exame | sala de exame | Kontrollraum | комната проверки | kontrol odası | ruang pemeriksaan | pokój kontroli | sala di controllo |
+| isolated room | salle isolée | sala aislada | sala isolada | sala isolada | Isolierraum | изолированная комната | izole oda | ruang isolasi | izolowany pokój | stanza isolata |
 | notebook (of the local player) | carnet | cuaderno | caderno | caderno | Notizbuch | блокнот | not defteri | buku catatan | notes | taccuino |
 | ranking / standings | classement | clasificación | classificação | classificação | Rangliste | рейтинг | sıralama | peringkat | klasyfikacja | classifica |
 

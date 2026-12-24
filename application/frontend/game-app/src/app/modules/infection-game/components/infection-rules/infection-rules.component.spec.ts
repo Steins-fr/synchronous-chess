@@ -13,7 +13,7 @@ describe('InfectionRulesComponent', () => {
     test('should tell the rules and what each contact does, titled', () => {
         expect(fixture.nativeElement.querySelector('h2')?.textContent).toEqual('Rules');
         expect(Array.from(fixture.nativeElement.querySelectorAll('h3'), (title: Element) => title.textContent))
-            .toEqual(['The start', 'The contacts', 'Using a vaccine', 'The check room', 'The end', 'Fair play']);
+            .toEqual(['The start', 'The contacts', 'Using a vaccine', 'The isolated rooms', 'The check room', 'The end', 'Fair play']);
         expect(fixture.nativeElement.querySelectorAll('table tbody tr')).toHaveLength(4);
         expect(fixture.nativeElement.textContent).toContain('A vaccine each, only once for the same two players');
     });

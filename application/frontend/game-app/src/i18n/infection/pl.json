@@ -3,6 +3,7 @@
     "points": {
       "contact": "Dwóch zdrowych graczy tworzy po szczepionce, tylko raz na parę: potrzebujesz innych.",
       "end": "Na koniec wygrywają zdrowi gracze, którzy mają dość szczepionek.",
+      "room": "Za drzwiami izolowanego pokoju dotykasz innych i rozmawiasz, a reszta nie wie, co się dzieje.",
       "unknown": "Żadna strona nie pokazuje twojego stanu, nawet twoja: pokój kontroli zdradza go tylko tobie, raz na partię."
     },
     "rooms": "Dołącz do otwartego pokoju albo utwórz własny.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Poproś gracza o kontakt: przyjmuje albo odrzuca w ciągu 20 sekund. Po odmowie czekasz 10 sekund, zanim poprosisz go ponownie.",
       "effect": "Skutek kontaktu",
+      "hall": "W holu wszyscy widzą, kto kogo dotknął. Skutku kontaktu nikt nie widzi przed końcem partii.",
       "healthy": {
         "effect": "Po szczepionce, tylko raz dla tych samych dwóch graczy",
         "players": "Obaj zdrowi"
@@ -32,7 +34,6 @@
         "players": "Jeden zakażony, drugi zdrowy bez szczepionki"
       },
       "players": "Dwaj gracze",
-      "public": "Wszyscy widzą, kto kogo dotknął, nikt nie widzi skutku.",
       "swap": {
         "effect": "Szczepionka leczy zakażonego, a drugi zostaje zakażony zamiast niego",
         "players": "Jeden zakażony, drugi zdrowy ze szczepionką"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "Na koniec każda strona sprawdza wszystkie kontakty. Gracz, który któryś sfałszował, zostaje wskazany i usunięty z klasyfikacji.",
       "draw": "Strony graczy wspólnie losują pierwszych zakażonych w postaci zaszyfrowanej: by cokolwiek odczytać, potrzeba więcej niż połowy z nich, a robią to tylko w pokoju kontroli i na końcu.",
-      "limit": "Każda strona zna prośby, odmowy, kontakty i użyte szczepionki. Jeśli więcej niż połowa graczy oszukuje wspólnie na zmienionych stronach, może odczytać wszystko.",
+      "known": "Każda strona zna prośby, odmowy, kontakty i szczepionki użyte w holu. O zamkniętym pokoju zmieniona strona wie, kiedy wysyłane są wiadomości. Dotykając potem gracza, może odgadnąć, co tam robił, a jeśli nie ma już komu potwierdzić jego urządzenia, odczyta to. Jeśli więcej niż połowa graczy oszukuje wspólnie na zmienionych stronach, może odczytać wszystko.",
       "title": "Uczciwa gra"
+    },
+    "rooms": {
+      "enter": "Do otwartego pokoju wchodzi do 3 graczy: przy 5 graczach jest jeden taki pokój, przy większej liczbie dwa. Gdy jest w nim co najmniej 2 graczy, dowolny z nich zamyka drzwi.",
+      "inside": "Za zamkniętymi drzwiami dotykasz innych, używasz szczepionek i rozmawiasz: wiedzą o tym tylko gracze w pokoju.",
+      "leave": "Drzwi otwierają się ponownie, gdy tylko ktoś wyjdzie, albo po 2 minutach. Wszyscy widzą, kto wchodzi, kto wychodzi i kiedy drzwi się zamykają.",
+      "title": "Izolowane pokoje"
     },
     "setup": {
       "first": "Pierwsi zakażeni są losowani potajemnie: 1 lub 2 przy 5 lub 6 graczach, nikt nie wie ilu; 2 przy 7 lub 8 graczach.",
@@ -63,8 +70,8 @@
     "title": "Zasady",
     "vaccine": {
       "heal": "W każdej chwili możesz użyć jednej ze swoich szczepionek: jeśli jesteś zakażony, wyleczy cię.",
-      "lost": "Szczepionka przepada, nawet jeśli byłeś zdrowy. Bez szczepionki nic się nie dzieje. Wszyscy widzą, że jej używasz, nikt nie widzi skutku, ty też nie.",
-      "title": "Użycie szczepionki"
+      "title": "Użycie szczepionki",
+      "wasted": "Szczepionka przepada, nawet jeśli byłeś zdrowy. Bez szczepionki nic się nie dzieje. Wszyscy widzą, że jej używasz, a za zamkniętymi drzwiami tylko gracze w pokoju; skutku nie widzi nikt, ty też nie."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "Aby wygrać: bądź pierwszy w klasyfikacji",
       "threshold": "Aby wygrać: bądź zdrowy i miej {count, plural, one {# szczepionkę} few {# szczepionki} many {# szczepionek} other {# szczepionki}}, w przeciwnym razie bądź pierwszy w klasyfikacji",
       "twoInfected": "2 pierwszych zakażonych"
+    },
+    "isolated": {
+      "close": "Zamknij drzwi",
+      "closed": "Pokój {room}, zamknięty",
+      "empty": "Nikogo",
+      "enter": "Wejdź",
+      "enterLabel": "Wejdź do izolowanego pokoju {room}",
+      "leave": "Wyjdź",
+      "open": "Izolowany pokój {room}",
+      "talk": "Rozmawiaj"
     },
     "match": "Partia {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, one {# kontakt} few {# kontakty} many {# kontaktów} other {# kontaktu}}",
       "first": "Pierwszy zakażony",
       "free": "Wolne miejsce",
+      "isolated": "Pokój {room}",
       "leave": "Wstań",
       "making": "Kontakt…",
       "refuseLabel": "Odrzuć kontakt: {name}",
@@ -188,6 +206,10 @@
       "opening": "Partia skończona: urządzenia się otwierają…",
       "over": "Partia skończona.",
       "reading": "Odczyt twojego urządzenia…",
+      "roomClosed": "Drzwi zamknięte: tylko ten pokój wie, co robisz i mówisz.",
+      "roomLeft": "Drzwi znów otwarte: twoje urządzenie jest potwierdzane…",
+      "roomLost": "Twoja strona nie może już odczytać tego pokoju: wyjdź.",
+      "roomOpen": "Drzwi otwarte: od 2 graczy możesz je zamknąć.",
       "seats": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: do rozpoczęcia partii potrzeba co najmniej {min}.",
       "watching": "Gracze spotykają się w holu."
     },

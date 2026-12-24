@@ -218,6 +218,14 @@ body {
     ));
 }
 
+// The buttons on the felt of a table, dark in both themes: a disabled one stays read there
+.felt-buttons {
+    @include mat.button-overrides((
+        filled-disabled-container-color: var(--app-felt-glow),
+        filled-disabled-label-text-color: color-mix(in srgb, var(--app-on-color) 60%, transparent),
+    ));
+}
+
 // Snack bar colors, keyed by the panelClass NotificationService sets (SnackBarTypeEnum), info keeps the theme default
 .mat-mdc-snack-bar-container {
     &.success {

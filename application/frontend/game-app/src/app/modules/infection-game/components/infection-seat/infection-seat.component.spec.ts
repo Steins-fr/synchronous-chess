@@ -55,6 +55,12 @@ describe('InfectionSeatComponent', () => {
         expect(told()).toEqual(['bob', 'In the check room', '1 contact']);
         await show({ contacts: 3, withMe: 2 });
         expect(told()).toEqual(['bob', 'In the check room', '3 contacts', '2 with you']);
+
+        // Away, then back in an isolated room, the first one counted from 0
+        await show({ checking: false, isolated: 0 });
+        expect(told()).toEqual(['bob', 'Away', '3 contacts', '2 with you']);
+        await show({ away: false });
+        expect(told()).toEqual(['bob', 'Room 1', '3 contacts', '2 with you']);
     });
 
     test.each<[ContactSlot, Array<[string, boolean]>]>([

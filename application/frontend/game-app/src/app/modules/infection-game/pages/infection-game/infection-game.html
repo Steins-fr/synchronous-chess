@@ -1,7 +1,7 @@
-<app-room-layout [dimContent]="false" [game]="game" [room]="room()">
+<app-room-layout #layout [conversations]="table()?.conversations()" [dimContent]="false" [game]="game" [room]="room()">
     <app-infection-presentation roomPresentation />
     @if (room(); as myRoom) {
-    <app-infection-table #infectionTable [room]="myRoom" />
+    <app-infection-table #infectionTable [room]="myRoom" (talk)="layout.showConversation($event)" />
     <details class="rules-details">
         <summary>{{ 'infection.rules.summary' | transloco }}</summary>
         <app-infection-rules [withTitle]="false" />

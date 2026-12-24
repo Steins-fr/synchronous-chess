@@ -177,6 +177,7 @@ export class PrivateConversations {
         const lines: ReadonlyMap<string, ReadonlyArray<Readonly<PrivateLine>>> = this.lines();
 
         return this._conversations().filter((conversation: Readonly<PrivateConversation>) => conversation.watched === true || conversation.members.includes(me))
+            .filter(({ id, open: isOpen, passing }: Readonly<PrivateConversation>) => passing !== true || isOpen || lines.has(id))
             .map((conversation: Readonly<PrivateConversation>) => ({
                 ...conversation,
                 member: conversation.members.includes(me),

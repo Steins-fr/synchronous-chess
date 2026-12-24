@@ -456,6 +456,7 @@ describe('RoomLayoutComponent', () => {
 
             beforeEach(() => {
                 TestBed.inject(TranslocoService).setTranslationKey('test.team', 'Team');
+                TestBed.inject(TranslocoService).setTranslationKey('test.side', 'Side');
                 conversations = new PrivateConversationsMock();
                 fixture.componentRef.setInput('conversations', conversations.conversations);
             });
@@ -528,9 +529,35 @@ describe('RoomLayoutComponent', () => {
                 expect(privateToggle()?.textContent).toContain('Private');
             });
 
-            test('should close the private conversations once the local player has none left', async () => {
+            test('should lead the local player to a conversation of the game, its panel open or not', async () => {
                 // Given
+                preferences.panelOpen.set(false);
                 await showRoom();
+                conversations.shown.set([privateConversation('team', ['alice', 'bob']), privateConversation('side', ['alice', 'carol'])]);
+                await fixture.whenStable();
+                const selected = (): string | undefined => query('#private-conversations [aria-selected="true"]')?.id;
+
+                // When
+                for (const id of ['side', 'team']) {
+                    fixture.componentInstance.showConversation(id);
+                    await fixture.whenStable();
+
+                    // Then
+                    expect([sidenav().opened, privatePanel().hidden, selected()]).toEqual([true, false, `private-conversation-${ id }`]);
+                }
+            });
+
+            test.each([
+                ['the chat back beside the game', true, true, true],
+                ['the chat closed as the user left it', true, false, false],
+                ['the game alone on a narrow screen', false, true, false],
+            ])('should close the private conversations once the local player has none left, %s', async (_, isWide, isChatOn, isOpen) => {
+                // Given
+                wideScreen.matches = isWide;
+                wideScreen.dispatchEvent(new Event('change'));
+                vi.spyOn(history, 'back').mockImplementation(() => undefined);
+                await showRoom();
+                preferences.panelOpen.set(isChatOn);
                 await declare();
                 privateToggle()?.click();
                 await fixture.whenStable();
@@ -542,7 +569,7 @@ describe('RoomLayoutComponent', () => {
 
                 // Then: with its button
                 expect(privateToggle()).toBeNull();
-                expect(sidenav().opened).toEqual(false);
+                expect([sidenav().opened, (query('#room-chat') as HTMLElement).hidden]).toEqual([isOpen, !isOpen]);
             });
 
             test('should offer the private conversations on a page holding its chat itself', async () => {

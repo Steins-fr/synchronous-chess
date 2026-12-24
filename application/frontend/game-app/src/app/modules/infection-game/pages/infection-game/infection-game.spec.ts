@@ -11,9 +11,13 @@ import RoomSetupService from '@app/services/room-setup/room-setup.service';
 import { RoomNetworkMock } from '@testing/room-network.mock';
 import { answerOpenRooms, TEST_HTTP_API_SERVER } from '@testing/open-rooms.http';
 import { TestRequest } from '@angular/common/http/testing';
+import { By } from '@angular/platform-browser';
+import { RoomLayoutComponent } from '@app/modules/room-layout/room-layout.component';
 import { TestHelper } from '@testing/test.helper';
 import { RoomGame } from '@protocol/room-game.enum';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { privateBlockChains } from '@app/modules/private-conversations/classes/private-messages';
+import { InfectionTableComponent } from '../../components/infection-table/infection-table.component';
 import { infectionBlockChains } from '../../classes/game-sessions/infection-messages';
 import { InfectionGame } from './infection-game';
 
@@ -66,7 +70,7 @@ describe('InfectionGame', () => {
         // Then
         expect(roomManagerService.buildBlockRoom).toHaveBeenCalledWith(
             { type: 'create', game: RoomGame.INFECTION_GAME, roomName: 'room', playerName: 'local', token: 'token' }, 8,
-            { [ChatMessengerType.CHAT_MESSAGE]: BlockChainName.CHAT, [ChatMessengerType.MODERATION]: BlockChainName.CHAT, ...infectionBlockChains }, expect.any(AbortSignal),
+            { [ChatMessengerType.CHAT_MESSAGE]: BlockChainName.CHAT, [ChatMessengerType.MODERATION]: BlockChainName.CHAT, ...privateBlockChains, ...infectionBlockChains }, expect.any(AbortSignal),
         );
         expect(fixture.nativeElement.querySelector('#room-chat app-chat')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('#page-content app-chat')).toBeNull();
@@ -78,6 +82,14 @@ describe('InfectionGame', () => {
         // The rules are folded below the table, without their own title
         expect(fixture.nativeElement.querySelector('details.rules-details:not([open]) app-infection-rules')).not.toBeNull();
         expect(fixture.nativeElement.querySelector('app-infection-rules h2')).toBeNull();
+        // A closed room leads to its conversation, in the panel
+        const layout: RoomLayoutComponent = fixture.debugElement.query(By.directive(RoomLayoutComponent)).componentInstance;
+        const showConversation = vi.spyOn(layout, 'showConversation').mockImplementation(() => undefined);
+        const table: InfectionTableComponent = fixture.debugElement.query(By.directive(InfectionTableComponent)).componentInstance;
+        table.talk.emit('ig-0-0-r0-0');
+        expect(showConversation).toHaveBeenCalledExactlyOnceWith('ig-0-0-r0-0');
+        expect(layout.conversations()).toBe(table.conversations());
+
         const order: string[] = Array.from(fixture.nativeElement.querySelector('#page-content').children, (child: Element) => child.tagName.toLowerCase());
         expect(order).toEqual(['app-infection-table', 'details']);
     });

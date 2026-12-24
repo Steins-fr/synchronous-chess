@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, Signal, untracked, WritableSignal } from '@angular/core';
+import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, output, Signal, untracked, WritableSignal } from '@angular/core';
 import { disabled, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
@@ -7,6 +7,9 @@ import { clockText, setupTimeOptions } from '@app/modules/commit-reveal/helpers/
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
 import { startText } from '@app/modules/game-table/helpers/start-text.helper';
+import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
+import { PrivateConversations } from '@app/modules/private-conversations/classes/private-conversations';
+import { PrivatePayloads } from '@app/modules/private-conversations/classes/private-messages';
 import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
@@ -18,9 +21,12 @@ import { marker } from '@jsverse/transloco-keys-manager/marker';
 import { DeviceReading } from '../../classes/checks/check-room';
 import { InfectionPayloads } from '../../classes/game-sessions/infection-messages';
 import { InfectionSession, InfectionSessionOptions } from '../../classes/game-sessions/infection-session';
-import { ContactInProgress, ContactRequest, isOver } from '../../classes/rules/contact-board';
+import { ClosedRoom } from '../../classes/rooms/closed-room';
+import { ContactBoard, ContactInProgress, ContactRequest, isOver } from '../../classes/rules/contact-board';
+import { MeetingPlace } from '../../classes/rules/meeting-place';
 import { CheckVisit, InfectionEvent, InfectionEventKind, InfectionGameState, InfectionPhase, InfectionResult } from '../../classes/rules/infection-game-state';
 import { InfectionSetup, VictoryRule } from '../../classes/rules/infection-rules';
+import { IsolatedRooms, Stay } from '../../classes/rules/isolated-rooms';
 import { Standing } from '../../classes/rules/standings';
 import { hallClock, secondsLeft } from '../../helpers/hall-clock';
 import { eventTexts, firstInfectedNames, firstInfectedText, matchTime, notebookText, stateText, victoryText } from '../../helpers/infection-texts.helper';
@@ -28,6 +34,7 @@ import { stateReveal, StateReveal } from '../../helpers/state-reveal';
 import { CheckRoomState, InfectionCheckRoomComponent } from '../infection-check-room/infection-check-room.component';
 import { DeviceView, InfectionDeviceComponent } from '../infection-device/infection-device.component';
 import { InfectionNotebookComponent } from '../infection-notebook/infection-notebook.component';
+import { InfectionRoomComponent, IsolatedRoomView } from '../infection-room/infection-room.component';
 import { ContactSlot, InfectionSeatComponent } from '../infection-seat/infection-seat.component';
 
 /** The options of the session of the table: the rules of the game, a small group for the specs */
@@ -44,6 +51,7 @@ interface SeatView {
     readonly player: number;
     readonly away: boolean;
     readonly checking: boolean;
+    readonly isolated: number | null;
     readonly contact: ContactSlot;
     readonly contacts: number | null;
     readonly withMe: number | null;
@@ -80,22 +88,25 @@ interface WinnersView {
 type SetupModel = Readonly<{ length: string; victory: VictoryRule; threshold: string }>;
 
 /**
- * The table of the Infection Game: the hall, its check room and the device of the local player, then the players and the
- * contact each one offers. The players act at any time: the match has no turn, its clock is the one of the chain. Once it
- * is over, the devices open one after the other. Before the match, the first player seated picks its settings
+ * The table of the Infection Game: the hall, its check room, the device of the local player and the isolated rooms, then the
+ * players and the contact each one offers. It holds the private conversations of the room, one for each closed room. The
+ * players act at any time: the match has no turn, its clock is the one of the chain. Once it is over, the devices open one
+ * after the other. Before the match, the first player seated picks its settings
  */
 @Component({
     selector: 'app-infection-table',
     templateUrl: './infection-table.component.html',
     imports: [
-        ChoiceFieldComponent, InfectionCheckRoomComponent, InfectionDeviceComponent, InfectionNotebookComponent, InfectionSeatComponent, MatButtonModule, MatchSetupComponent,
-        SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
+        ChoiceFieldComponent, InfectionCheckRoomComponent, InfectionDeviceComponent, InfectionNotebookComponent, InfectionRoomComponent, InfectionSeatComponent, MatButtonModule,
+        MatchSetupComponent, SteadyHeightDirective, TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
     host: { class: '@container block max-w-[1100px] mx-auto px-4' },
 })
 export class InfectionTableComponent implements OnDestroy {
-    public readonly room = input.required<Room<InfectionPayloads>>();
+    public readonly room = input.required<Room<InfectionPayloads & PrivatePayloads>>();
+    /** The conversation the local player asks for, by its id: the panel of the room shows it */
+    public readonly talk = output<string>();
     private readonly options: InfectionSessionOptions = inject(INFECTION_SESSION_OPTIONS);
 
     protected readonly session: Signal<InfectionSession> = computed((): InfectionSession => {
@@ -103,6 +114,11 @@ export class InfectionTableComponent implements OnDestroy {
 
         // The session state is made of signals, it must not become a dependency: only a new room recreates the session
         return untracked(() => new InfectionSession(room, this.options));
+    });
+    /** The private conversations of the room, for its life: the page offers them in the panel of the room */
+    public readonly conversations: Signal<PrivateConversations> = computed((): PrivateConversations => {
+        const room: Room<PrivatePayloads> = this.room();
+        return untracked(() => new PrivateConversations(room));
     });
     /** The local player plays the match: leaving the page asks to confirm */
     protected readonly inMatch: Signal<boolean> = watchMatch(this.session);
@@ -159,10 +175,10 @@ export class InfectionTableComponent implements OnDestroy {
     /** The devices opened once the match is over, one after the other */
     protected readonly reveal: StateReveal = stateReveal(this.session);
 
-    /** The contacts waiting for their answer, their time not over, read while the players meet */
+    /** The contacts waiting for their answer where the local player is, their time not over, read while the players meet */
     private readonly requests: Signal<ReadonlyArray<ContactRequest>> = computed((): ReadonlyArray<ContactRequest> => {
         const askTime: number = this.session().rules.askTime;
-        return (this.game() as InfectionGameState).hall.requests().filter(({ askedAt }: ContactRequest) => !isOver(askedAt, askTime, this.now()));
+        return (this.session().board() as ContactBoard).requests().filter(({ askedAt }: ContactRequest) => !isOver(askedAt, askTime, this.now()));
     });
     /** The stay in progress in the check room, its time not over */
     private readonly visit: Signal<Readonly<CheckVisit> | null> = computed((): Readonly<CheckVisit> | null => {
@@ -176,22 +192,27 @@ export class InfectionTableComponent implements OnDestroy {
     });
     /** The contact the local player makes, its time not over, read by a player while the players meet */
     private readonly myContact: Signal<ContactInProgress | null> = computed((): ContactInProgress | null => {
-        const contact: ContactInProgress | undefined = (this.game() as InfectionGameState).hall.contactOf(this.me() as number);
+        const contact: ContactInProgress | undefined = (this.session().board() as ContactBoard).contactOf(this.me() as number);
         return contact === undefined || isOver(contact.acceptedAt, this.session().rules.contactTime, this.now()) ? null : contact;
     });
 
     protected readonly canMove: Signal<boolean> = computed((): boolean => this.session().canMove() && this.meeting());
+    /** The isolated room of the local player, from 0, null in the hall or for a spectator */
+    private readonly myPlace: Signal<number | null> = computed((): number | null => this.placeOf(this.me()));
+    /** Its page lacks the key of an envelope of its closed room: it follows it no more */
+    private readonly isLost: Signal<boolean> = computed((): boolean => this.session().myRoom()?.readable() === false);
     protected readonly canHeal: Signal<boolean> = computed((): boolean => {
         const me: number | null = this.me();
-        return me !== null && this.canMove() && this.myContact() === null && !this.isReading()
-            && (this.game() as InfectionGameState).healings.canHeal(me);
+        const place: MeetingPlace = this.session().myRoom() ?? this.game() as InfectionGameState;
+        return me !== null && this.canMove() && this.myContact() === null && !this.isReading() && !this.isLost() && place.healings.canHeal(me);
     });
     /** The local player used its single check */
     protected readonly checked: Signal<boolean> = computed((): boolean => {
         const me: number | null = this.me();
         return me !== null && this.game()?.checked().includes(me) === true;
     });
-    protected readonly canEnter: Signal<boolean> = computed((): boolean => this.canMove() && this.visit() === null && !this.checked() && this.myContact() === null);
+    protected readonly canEnter: Signal<boolean> = computed((): boolean => this.canMove()
+        && this.visit() === null && !this.checked() && this.myContact() === null && this.isInHall(this.me() as number));
     protected readonly checkRoom: Signal<Readonly<CheckRoomView>> = computed((): Readonly<CheckRoomView> => {
         const visit: Readonly<CheckVisit> | null = this.visit();
         if (visit === null) {
@@ -206,6 +227,11 @@ export class InfectionTableComponent implements OnDestroy {
             left,
             timeLeft: left / (visit.readAt === null ? checkTime : readingTime),
         };
+    });
+    /** The isolated rooms: a match of 5 players has a single one */
+    protected readonly isolatedRooms: Signal<ReadonlyArray<Readonly<IsolatedRoomView>>> = computed((): ReadonlyArray<Readonly<IsolatedRoomView>> => {
+        const { rooms }: InfectionGameState = this.game() as InfectionGameState;
+        return Array.from({ length: rooms.count }, (_, room: number) => this.roomView(rooms, room));
     });
     protected readonly rooms = CheckRoomState;
     protected readonly phases = InfectionPhase;
@@ -241,12 +267,18 @@ export class InfectionTableComponent implements OnDestroy {
     });
 
     private readonly events: Signal<ReadonlyArray<InfectionEvent>> = computed((): ReadonlyArray<InfectionEvent> => this.game()?.events() ?? []);
+    /** The events the local player knows: the ones of its closed rooms too, each page knowing them all once the match is over */
+    private readonly knownEvents: Signal<ReadonlyArray<InfectionEvent>> = computed((): ReadonlyArray<InfectionEvent> => {
+        const inside: ReadonlyMap<number, ReadonlyArray<InfectionEvent>> = this.game()?.result()?.world ? new Map() : this.session().roomEvents();
+        return this.events().flatMap((event: InfectionEvent): ReadonlyArray<InfectionEvent> =>
+            event.kind === InfectionEventKind.STAY ? [event, ...inside.get(event.stay) ?? []] : [event]);
+    });
     /** The entries of the check room, by the rank of their stay */
     private readonly checks: Signal<ReadonlyArray<InfectionEvent>> = computed((): ReadonlyArray<InfectionEvent> =>
         this.events().filter(({ kind }: InfectionEvent) => kind === InfectionEventKind.CHECK));
     /** The events of the local player */
     private readonly myEvents: Signal<ReadonlyArray<InfectionEvent>> = computed((): ReadonlyArray<InfectionEvent> =>
-        this.events().filter((event: InfectionEvent) => playersOf(event).includes(this.me() as number)));
+        this.knownEvents().filter((event: InfectionEvent) => playersOf(event).includes(this.me() as number)));
     /** What the local player did, and what it read of its device: none for a spectator */
     protected readonly notebook: Signal<ReadonlyArray<TranslatableText>> = computed((): ReadonlyArray<TranslatableText> => {
         const reading: DeviceReading | null = this.session().reading();
@@ -256,9 +288,11 @@ export class InfectionTableComponent implements OnDestroy {
             return notebookText(event, partner === undefined ? '' : this.session().players()[partner], isRead ? (reading as DeviceReading).state : null);
         }).reverse();
     });
-    /** The latest event of the hall, for every page */
-    protected readonly lastEvent: Signal<TranslatableText | null> = computed((): TranslatableText | null =>
-        eventTexts(this.events(), this.session().players(), null).at(-1) ?? null);
+    /** The latest event of the hall, for every page, or of the closed room of the local player */
+    protected readonly lastEvent: Signal<TranslatableText | null> = computed((): TranslatableText | null => {
+        const inside: ReadonlyArray<InfectionEvent> = this.session().myRoom()?.events() ?? [];
+        return eventTexts(inside.length > 0 ? inside : this.events(), this.session().players(), null).at(-1) ?? null;
+    });
 
     /** What the match is played with: the first infected, then who wins */
     protected readonly terms: Signal<ReadonlyArray<Readonly<{ id: string; text: TranslatableText }>>> = computed(() => {
@@ -374,8 +408,16 @@ export class InfectionTableComponent implements OnDestroy {
         }
     });
 
+    // The match declares its conversations in the ones of the room, as each message applies
+    private readonly declaring = effect(() => {
+        const conversations: PrivateConversations = this.conversations();
+        const declared: ReadonlyArray<Readonly<PrivateConversation>> = this.session().conversations();
+        untracked(() => conversations.declare(declared));
+    });
+
     public ngOnDestroy(): void {
         this.session().destroy();
+        this.conversations().destroy();
     }
 
     /** The first player seated picked a setting: every page shows it */
@@ -413,6 +455,23 @@ export class InfectionTableComponent implements OnDestroy {
         this.session().leaveCheck();
     }
 
+    /** @param room null for the hall */
+    protected enterRoom(room: number | null): void {
+        this.session().enterRoom(room);
+    }
+
+    protected closeRoom(): void {
+        this.session().closeRoom();
+    }
+
+    /** The local player asks for the conversation of its closed room, the only one of its own open */
+    protected showTalk(): void {
+        const name: string = this.session().players()[this.me() as number];
+        const mine: Readonly<PrivateConversation> | undefined = this.session().conversations()
+            .find(({ open, members }: Readonly<PrivateConversation>) => open && members.includes(name));
+        this.talk.emit((mine as Readonly<PrivateConversation>).id);
+    }
+
     protected agree(agreed: boolean): void {
         this.toldAway = this.session().awayPlayers().join('|');
         this.session().agreeToEnd(agreed);
@@ -446,6 +505,44 @@ export class InfectionTableComponent implements OnDestroy {
         return this.requests().find(({ from, to }: ContactRequest) => from === player && to === this.me())?.id;
     }
 
+    /** The isolated room of a player, null in the hall, or for no player */
+    private placeOf(player: number | null): number | null {
+        return player === null ? null : this.game()?.rooms.places()[player] ?? null;
+    }
+
+    /** A player is in the hall, its device known by every page: it left no closed room a moment ago */
+    private isInHall(player: number): boolean {
+        return this.placeOf(player) === null && !(this.game() as InfectionGameState).rooms.unsettled().has(player);
+    }
+
+    /** The local player may meet a player where it is: in its closed room, or both in the hall */
+    private isMet(player: number): boolean {
+        const room: ClosedRoom | null = this.session().myRoom();
+        return room === null
+            ? this.isInHall(player) && this.isInHall(this.me() as number)
+            : room.readable() && room.stay.players.includes(player);
+    }
+
+    private roomView(rooms: IsolatedRooms, room: number): IsolatedRoomView {
+        const { roomTime, roomPlaces } = this.session().rules;
+        const players: ReadonlyArray<number> = rooms.playersIn(room);
+        const stay: Stay | undefined = rooms.stayIn(room);
+        const left: number = stay === undefined ? 0 : secondsLeft(stay.closedAt, roomTime, this.now());
+        const mine: boolean = this.myPlace() === room;
+        // Not in the check room, nor while it makes a contact of the hall
+        const canMove: boolean = this.canMove() && this.visit()?.player !== this.me();
+        return {
+            names: players.map((player: number) => this.session().players()[player]),
+            closed: stay !== undefined,
+            left,
+            timeLeft: left / roomTime,
+            mine,
+            canEnter: canMove && this.myContact() === null && stay === undefined && players.length < roomPlaces,
+            canClose: canMove && mine && rooms.canClose(this.me() as number),
+            canLeave: canMove,
+        };
+    }
+
     private slotOf(player: number, away: boolean): ContactSlot {
         const me: number | null = this.me();
         if (me === null || player === -1 || player === me || this.game()?.phase() !== InfectionPhase.PLAYING) {
@@ -458,7 +555,7 @@ export class InfectionTableComponent implements OnDestroy {
         if (mine !== null) {
             return mine.from === player || mine.to === player ? ContactSlot.MAKING : ContactSlot.CLOSED;
         }
-        if (away || [me, player].includes(this.visit()?.player ?? -1)) {
+        if (away || !this.isMet(player) || [me, player].includes(this.visit()?.player ?? -1)) {
             return ContactSlot.CLOSED;
         }
         if (this.requestFrom(player) !== undefined) {
@@ -467,7 +564,7 @@ export class InfectionTableComponent implements OnDestroy {
         if (this.requests().some(({ from, to }: ContactRequest) => from === me && to === player)) {
             return ContactSlot.ASKED;
         }
-        return (this.game() as InfectionGameState).hall.isRefused(me, player, this.now()) ? ContactSlot.REFUSED : ContactSlot.FREE;
+        return (this.session().board() as ContactBoard).isRefused(me, player, this.now()) ? ContactSlot.REFUSED : ContactSlot.FREE;
     }
 
     private seatView(seat: number, name: string | null): SeatView {
@@ -477,12 +574,12 @@ export class InfectionTableComponent implements OnDestroy {
         const away: boolean = name !== null && session.awayPlayers().includes(name);
         if (player === -1) {
             return {
-                seat, name, player, away, checking: false, contact: ContactSlot.NONE, contacts: null, withMe: null, state: null, infected: false, first: false, winning: false,
+                seat, name, player, away, checking: false, isolated: null, contact: ContactSlot.NONE, contacts: null, withMe: null, state: null, infected: false, first: false, winning: false,
             };
         }
 
         const me: number | null = this.me();
-        const contacts: ReadonlyArray<InfectionEvent> = this.events().filter((event: InfectionEvent) =>
+        const contacts: ReadonlyArray<InfectionEvent> = this.knownEvents().filter((event: InfectionEvent) =>
             event.kind === InfectionEventKind.CONTACT && playersOf(event).includes(player));
         // Open in turn once the match is over
         const result: InfectionResult | null = player < this.reveal.opened() ? (game as InfectionGameState).result() : null;
@@ -495,6 +592,7 @@ export class InfectionTableComponent implements OnDestroy {
             player,
             away,
             checking: this.visit()?.player === player,
+            isolated: this.placeOf(player),
             contact: this.slotOf(player, away),
             contacts: contacts.length,
             withMe: me === null || me === player ? null : contacts.filter((event: InfectionEvent) => playersOf(event).includes(me)).length,
@@ -532,6 +630,9 @@ export class InfectionTableComponent implements OnDestroy {
                 ? { key: this.key(marker('table.status.reading', undefined, 'infection')) }
                 : { key: this.key(marker('table.status.inRoom', undefined, 'infection')) };
         }
+        if (this.isLost()) {
+            return { key: this.key(marker('table.status.roomLost', undefined, 'infection')) };
+        }
         if (asking.length > 0) {
             return { key: this.key(marker('table.status.asking', undefined, 'infection')), params: { count: asking.length, names: this.names(asking, names) } };
         }
@@ -540,6 +641,15 @@ export class InfectionTableComponent implements OnDestroy {
         }
         if (asked !== undefined) {
             return { key: this.key(marker('table.status.asked', undefined, 'infection')), params: { name: names[asked.to] } };
+        }
+        if (this.session().myRoom() !== null) {
+            return { key: this.key(marker('table.status.roomClosed', undefined, 'infection')) };
+        }
+        if ((this.game() as InfectionGameState).rooms.unsettled().has(me as number)) {
+            return { key: this.key(marker('table.status.roomLeft', undefined, 'infection')) };
+        }
+        if (this.myPlace() !== null) {
+            return { key: this.key(marker('table.status.roomOpen', undefined, 'infection')) };
         }
         return this.checked()
             ? { key: this.key(marker('table.status.meet', undefined, 'infection')) }

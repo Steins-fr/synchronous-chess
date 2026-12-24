@@ -3,7 +3,7 @@
     <span class="flex min-w-0 flex-col">
         <span class="flex min-w-0 items-center gap-2">
             <span class="player truncate font-medium" [title]="name() ?? ''">{{ name() ?? t('free') }}</span>
-            <!-- A single one: the winner at the end, else in the check room, else away -->
+            <!-- A single one: the winner at the end, else in the check room, else away, else in an isolated room -->
             <span class="place inline-flex min-h-6 shrink-0 items-center">
                 @if (winning()) {
                 <span class="badge badge-win">{{ t('winner') }}</span>
@@ -11,6 +11,8 @@
                 <span class="badge badge-draw">{{ t('checking') }}</span>
                 } @else if (away()) {
                 <span class="badge badge-loss">{{ t('away') }}</span>
+                } @else if (isolated() !== null) {
+                <span class="badge badge-draw">{{ t('isolated', { room: $any(isolated()) + 1 }) }}</span>
                 }
             </span>
         </span>

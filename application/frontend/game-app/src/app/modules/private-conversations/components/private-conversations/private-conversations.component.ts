@@ -241,7 +241,8 @@ export class PrivateConversationsComponent {
         });
     }
 
-    protected select(id: string): void {
+    /** Shows a conversation */
+    public select(id: string): void {
         this.selected.set(id);
     }
 

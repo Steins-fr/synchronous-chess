@@ -3,6 +3,7 @@
     "points": {
       "contact": "İki sağlıklı oyuncu birer aşı üretir, her çift için yalnızca bir kez: diğerlerine ihtiyacınız var.",
       "end": "Sonunda, yeterli aşısı olan sağlıklı oyuncular kazanır.",
+      "room": "İzole bir odanın kapısı ardında, diğerleri ne olduğunu bilmeden dokunur ve konuşursunuz.",
       "unknown": "Hiçbir sayfa durumunuzu göstermez, sizinki bile: kontrol odası onu yalnızca size söyler, maç başına bir kez."
     },
     "rooms": "Açık bir odaya katılın ya da kendinizinkini oluşturun.",
@@ -19,6 +20,7 @@
     "contacts": {
       "ask": "Bir oyuncudan temas isteyin: 20 saniye içinde kabul eder ya da reddeder. Bir retten sonra, ondan tekrar istemek için 10 saniye beklersiniz.",
       "effect": "Temasın etkisi",
+      "hall": "Salonda kimin kime dokunduğunu herkes görür. Bir temasın etkisini maç bitmeden kimse görmez.",
       "healthy": {
         "effect": "Birer aşı, aynı iki oyuncu için yalnızca bir kez",
         "players": "İkisi de sağlıklı"
@@ -32,7 +34,6 @@
         "players": "Biri enfekte, diğeri sağlıklı ve aşısı yok"
       },
       "players": "İki oyuncu",
-      "public": "Kimin kime dokunduğunu herkes görür, etkisini kimse görmez.",
       "swap": {
         "effect": "Aşı enfekte olanı iyileştirir, diğeri onun yerine enfekte olur",
         "players": "Biri enfekte, diğeri sağlıklı ve aşısı var"
@@ -50,8 +51,14 @@
     "fair": {
       "audit": "Sonunda her sayfa tüm temasları doğrular. Bir teması sahteleyen oyuncu belirtilir ve sıralamadan çıkarılır.",
       "draw": "Oyuncuların sayfaları ilk enfekteleri birlikte ve şifreli olarak çeker: bir şey okumak için yarısından fazlası gerekir ve bunu yalnızca kontrol odasında ve sonda yaparlar.",
-      "limit": "İstekleri, retleri, temasları ve kullanılan aşıları her sayfa bilir. Oyuncuların yarısından fazlası değiştirilmiş sayfalarla birlikte hile yaparsa her şeyi okuyabilir.",
+      "known": "Salondaki istekleri, retleri, temasları ve kullanılan aşıları her sayfa bilir. Değiştirilmiş bir sayfa, kapalı bir odadan mesajların ne zaman gönderildiğini bilir. Bir oyuncuya sonradan dokunarak orada ne yaptığını tahmin edebilir; cihazını doğrulayacak kimse kalmadığında ise bunu okur. Oyuncuların yarısından fazlası değiştirilmiş sayfalarla birlikte hile yaparsa her şeyi okuyabilir.",
       "title": "Adil oyun"
+    },
+    "rooms": {
+      "enter": "Açık bir odaya en fazla 3 oyuncu girer: 5 oyuncuyla bir oda, daha fazlasıyla iki oda vardır. En az 2 oyuncu varken içlerinden biri kapıyı kapatır.",
+      "inside": "Kapalı kapının ardında dokunur, aşılarınızı kullanır ve konuşursunuz: bunu yalnızca odadaki oyuncular bilir.",
+      "leave": "Bir oyuncu çıkar çıkmaz ya da 2 dakika sonra kapı yeniden açılır. Kimin girdiğini, kimin çıktığını ve kapının ne zaman kapandığını herkes görür.",
+      "title": "İzole odalar"
     },
     "setup": {
       "first": "İlk enfekteler gizlice çekilir: 5 veya 6 oyuncuda 1 ya da 2, kaç tane olduğunu kimse bilmez; 7 veya 8 oyuncuda 2.",
@@ -63,8 +70,8 @@
     "title": "Kurallar",
     "vaccine": {
       "heal": "Aşılarınızdan birini istediğiniz an kullanabilirsiniz: enfekteyseniz sizi iyileştirir.",
-      "lost": "Sağlıklı olsanız bile aşı kaybolur. Aşınız yoksa hiçbir şey olmaz. Bir aşı kullandığınızı herkes görür, etkisini kimse görmez, siz dahil.",
-      "title": "Aşı kullanmak"
+      "title": "Aşı kullanmak",
+      "wasted": "Sağlıklı olsanız bile aşı kaybolur. Aşınız yoksa hiçbir şey olmaz. Bir aşı kullandığınızı herkes görür, kapalı bir kapının ardında ise yalnızca odadaki oyuncular; etkisini siz dahil kimse görmez."
     }
   },
   "table": {
@@ -98,6 +105,16 @@
       "ranking": "Kazanmak için: sıralamada birinci olmak",
       "threshold": "Kazanmak için: {count, plural, one {# aşıyla} other {# aşıyla}} sağlıklı olmak, yoksa sıralamada birinci olmak",
       "twoInfected": "2 ilk enfekte"
+    },
+    "isolated": {
+      "close": "Kapıyı kapat",
+      "closed": "İzole oda {room}, kapalı",
+      "empty": "Kimse yok",
+      "enter": "Gir",
+      "enterLabel": "Gir: izole oda {room}",
+      "leave": "Çık",
+      "open": "İzole oda {room}",
+      "talk": "Konuş"
     },
     "match": "Maç {number}:",
     "notebook": {
@@ -142,6 +159,7 @@
       "contacts": "{count, plural, one {# temas} other {# temas}}",
       "first": "İlk enfekte",
       "free": "Boş yer",
+      "isolated": "Oda {room}",
       "leave": "Kalk",
       "making": "Temas…",
       "refuseLabel": "Teması reddet: {name}",
@@ -184,10 +202,14 @@
       "lost": "Bu sayfa cihazınızın sırlarını kaybetti: bu maçta artık hamle yapamazsınız.",
       "making": "{name} ile temas…",
       "meet": "Bir oyuncunun cihazına dokunun.",
-      "meetOrCheck": "Bir oyuncunun cihazına dokunun ya da kendinizinkini kontrol edin.",
+      "meetOrCheck": "Bir cihaza dokunun ya da kendinizinkini kontrol edin.",
       "opening": "Maç bitti: cihazlar açılıyor…",
       "over": "Maç bitti.",
       "reading": "Cihazınız okunuyor…",
+      "roomClosed": "Kapı kapalı: yaptıklarınızı yalnızca bu oda bilir.",
+      "roomLeft": "Kapı yeniden açıldı: cihazınız doğrulanıyor…",
+      "roomLost": "Sayfanız bu odayı artık okuyamıyor: odadan çıkın.",
+      "roomOpen": "Kapı açık: en az 2 oyuncu varken kapatabilirsiniz.",
       "seats": "{count, plural, one {# oyuncu oturuyor} other {# oyuncu oturuyor}}: maç en az {min} oyuncuyla başlar.",
       "watching": "Oyuncular salonda buluşuyor."
     },
