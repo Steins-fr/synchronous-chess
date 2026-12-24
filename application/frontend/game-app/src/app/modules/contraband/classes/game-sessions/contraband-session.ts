@@ -1,8 +1,8 @@
 import { computed, Signal } from '@angular/core';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
-import { GameRound } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
+import { GameRound } from '@app/modules/game-table/classes/match-messages';
 import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
