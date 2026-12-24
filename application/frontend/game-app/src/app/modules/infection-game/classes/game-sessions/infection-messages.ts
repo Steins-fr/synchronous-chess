@@ -7,6 +7,7 @@ import { EqualLogsProof } from '@app/modules/mental-poker/classes/zk-proofs';
 import { BlockChainName } from '@app/services/room-manager/classes/room/block-room/block-chain-name.enum';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
+import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { InfectionSetup } from '../rules/infection-rules';
 
 export enum IGGameSessionType {
@@ -26,6 +27,20 @@ export enum IGGameSessionType {
     VERDICT = 'IG_verdict',
     /** A player rotates the draw of the first infected by a secret offset */
     ROTATE = 'IG_rotate',
+    /** A player asks another one for a contact, its former request withdrawn, or withdraws it */
+    ASK = 'IG_ask',
+    /** The player asked refuses the contact */
+    REFUSE = 'IG_refuse',
+    /** The player asked accepts the contact: its page gives the opening of its device, sealed for the player asking */
+    ACCEPT = 'IG_accept',
+    /** The page of the player asking gives the new states of both devices, their opening sealed for the other player */
+    CONCLUDE = 'IG_conclude',
+    /** The page of the player asked checked the new states: the contact is made */
+    CONFIRM = 'IG_confirm',
+    /** A player uses a vaccine */
+    HEAL = 'IG_heal',
+    /** A player agrees to end the match, or changes its mind */
+    FINISH = 'IG_finish',
     /** A player tells the time of the phase is over: the players it waits for missed it */
     TIMEOUT = 'IG_timeout',
     /** A player starts a new match, once the former one is over */
@@ -64,6 +79,33 @@ export interface InfectionRotateMessage extends GameRound {
     proof: RotationProof;
 }
 
+/** The players are told by their index in the match */
+export interface InfectionAskMessage extends GameRound {
+    /** None to withdraw the request */
+    to: number | null;
+}
+
+/** A contact is told by its rank among the ones asked in the match */
+export interface InfectionContactMessage extends GameRound {
+    contact: number;
+}
+
+export interface InfectionAcceptMessage extends InfectionContactMessage {
+    seal: SealedEnvelope;
+}
+
+export interface InfectionConcludeMessage extends InfectionContactMessage {
+    seal: SealedEnvelope;
+    /** The new states, the one of the player asking first */
+    states: readonly [ElGamalCipherTextHex, ElGamalCipherTextHex];
+}
+
+export interface InfectionFinishMessage extends GameRound {
+    agreed: boolean;
+    /** The players away, as the page of the player sees them */
+    away: ReadonlyArray<number>;
+}
+
 /** The types of the messages the Infection Game shares with the other games of a table */
 export const INFECTION_TYPES = {
     seat: IGGameSessionType.SEAT,
@@ -82,7 +124,18 @@ export interface InfectionDrawPayloads {
     [IGGameSessionType.ROTATE]: InfectionRotateMessage;
 }
 
-export interface InfectionPayloads extends InfectionDrawPayloads {
+/** The messages of the match, once the first infected are drawn */
+export interface InfectionMovePayloads {
+    [IGGameSessionType.ASK]: InfectionAskMessage;
+    [IGGameSessionType.REFUSE]: InfectionContactMessage;
+    [IGGameSessionType.ACCEPT]: InfectionAcceptMessage;
+    [IGGameSessionType.CONCLUDE]: InfectionConcludeMessage;
+    [IGGameSessionType.CONFIRM]: InfectionContactMessage;
+    [IGGameSessionType.HEAL]: GameRound;
+    [IGGameSessionType.FINISH]: InfectionFinishMessage;
+}
+
+export interface InfectionPayloads extends InfectionDrawPayloads, InfectionMovePayloads {
     [IGGameSessionType.SEAT]: SeatMessage;
     [IGGameSessionType.UNSEAT]: UnseatMessage;
     [IGGameSessionType.SETUP]: InfectionSetup;
@@ -94,6 +147,10 @@ export interface InfectionPayloads extends InfectionDrawPayloads {
 export type InfectionDrawMessage = {
     [Type in keyof InfectionDrawPayloads]: AppMessage<Type, InfectionDrawPayloads[Type]>;
 }[keyof InfectionDrawPayloads];
+
+export type InfectionMoveMessage = {
+    [Type in keyof InfectionMovePayloads]: AppMessage<Type, InfectionMovePayloads[Type]>;
+}[keyof InfectionMovePayloads];
 
 export type InfectionMessage = {
     [Type in keyof InfectionPayloads]: AppMessage<Type, InfectionPayloads[Type]>;
@@ -108,6 +165,13 @@ export const infectionBlockChains: BlockChainRouting<InfectionPayloads> = {
     [IGGameSessionType.DEAL]: BlockChainName.INFECTION,
     [IGGameSessionType.VERDICT]: BlockChainName.INFECTION,
     [IGGameSessionType.ROTATE]: BlockChainName.INFECTION,
+    [IGGameSessionType.ASK]: BlockChainName.INFECTION,
+    [IGGameSessionType.REFUSE]: BlockChainName.INFECTION,
+    [IGGameSessionType.ACCEPT]: BlockChainName.INFECTION,
+    [IGGameSessionType.CONCLUDE]: BlockChainName.INFECTION,
+    [IGGameSessionType.CONFIRM]: BlockChainName.INFECTION,
+    [IGGameSessionType.HEAL]: BlockChainName.INFECTION,
+    [IGGameSessionType.FINISH]: BlockChainName.INFECTION,
     [IGGameSessionType.TIMEOUT]: BlockChainName.INFECTION,
     [IGGameSessionType.REMATCH]: BlockChainName.INFECTION,
 };
