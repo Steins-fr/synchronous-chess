@@ -37,7 +37,9 @@ export class PlayedInfectionGame extends PlayedMatch<InfectionGameState, Infecti
         this.drawVersion();
         return this._draw()?.draw.step ?? 0;
     });
-    private _moves: Readonly<MatchMoves> | null = null;
+    private readonly _moves = signal<Readonly<MatchMoves> | null>(null);
+    /** The moves of the match, none before the first infected are drawn */
+    public readonly moves: Signal<Readonly<MatchMoves> | null> = this._moves.asReadonly();
     public override readonly openingSteps: number = OPENING_STEPS;
 
     public constructor(index: number, attempt: number) {
@@ -49,14 +51,9 @@ export class PlayedInfectionGame extends PlayedMatch<InfectionGameState, Infecti
         this._draw.set(draw);
     }
 
-    /** The moves of the match, none before the first infected are drawn */
-    public get moves(): Readonly<MatchMoves> | null {
-        return this._moves;
-    }
-
     /** The first infected are drawn: the players meet */
     public meet(moves: Readonly<MatchMoves>): void {
-        this._moves = moves;
+        this._moves.set(moves);
         this.start(moves.moves.game);
     }
 

@@ -1,7 +1,7 @@
 import { Signal } from '@angular/core';
 import { CryptoHelper } from '@app/helpers/crypto.helper';
 import { DerivedSecrets } from '@app/modules/mental-poker/classes/derived-secrets';
-import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
+import { ElGamalCipherText, ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { KeptSecrets } from '@app/modules/mental-poker/classes/kept-secrets';
 import { SecretStore } from '@app/modules/mental-poker/classes/secret-store';
 import { KeyDeal, maskShare, ThresholdKey } from '@app/modules/mental-poker/classes/threshold-key';
@@ -89,6 +89,16 @@ export class DrawPlayer {
     public async sealingKeys(other: number): Promise<SealingKeys | undefined> {
         const secrets: InfectionSecrets | undefined = await this.secrets();
         return secrets && { journal: await secrets.journal(), pairKey: await this.pairKey(secrets, other) };
+    }
+
+    /** The secret of its own envelopes, disclosed once the meetings are over: undefined when it is lost */
+    public async journal(): Promise<string | undefined> {
+        return (await this.secrets())?.journal();
+    }
+
+    /** What the player blinds its veiled state with, to read it: undefined when its secrets are lost */
+    public async blindingSecret(visit: number, veiled: ElGamalCipherText): Promise<bigint | undefined> {
+        return (await this.secrets())?.blinding(visit, veiled);
     }
 
     /** The match is over, or its draw started again: its secrets serve no more */

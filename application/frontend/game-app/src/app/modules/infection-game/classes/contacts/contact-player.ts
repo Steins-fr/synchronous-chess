@@ -86,6 +86,16 @@ export class ContactPlayer {
         return made !== undefined && await this.currentOpening() !== undefined && await this.follow(made) !== undefined;
     }
 
+    /** The keys of the envelopes the player received, by contact: disclosed in the end, they open the ones of a player gone. Its secrets are not lost */
+    public async receivedKeys(): Promise<ReadonlyArray<readonly [number, string]>> {
+        const keys: Array<readonly [number, string]> = [];
+        for (const { id, from, to, accepted, concluded } of this.ledger.made.filter((contact: MadeContact) => contact.from === this.player || contact.to === this.player)) {
+            const [author, envelope, kind] = from === this.player ? [to, accepted, ContactSeal.ACCEPT] as const : [from, concluded, ContactSeal.CONCLUDE] as const;
+            keys.push([id, await this.keyFrom(author, contactContext(this.draw, id, kind), envelope) as string]);
+        }
+        return keys;
+    }
+
     private async advance(): Promise<Opening | undefined> {
         for (; this.followed < this.ledger.made.length; this.followed++) {
             const contact: MadeContact = this.ledger.made[this.followed];
@@ -113,8 +123,7 @@ export class ContactPlayer {
     /** What a contact of the player did, from the envelopes of both players: undefined when one is wrong, or can not be read */
     private async follow(contact: MadeContact): Promise<ContactResult | undefined> {
         const { id, from, to, healings, before, accepted, concluded, after }: MadeContact = contact;
-        const text: string | undefined = await this.read(from, to, contactContext(this.draw, id, ContactSeal.CONCLUDE), concluded);
-        const conclusion = text === undefined ? undefined : readConclusion(this.veils, text);
+        const conclusion = readConclusion(this.veils, await this.read(from, to, contactContext(this.draw, id, ContactSeal.CONCLUDE), concluded));
         const second: Opening | undefined = await this.acceptedOpening(id, from, to, accepted);
         if (conclusion === undefined || second === undefined) {
             return undefined;
@@ -138,13 +147,17 @@ export class ContactPlayer {
 
     /** The text a player sealed for another one, the local player being one of them */
     private async read(author: number, recipient: number, context: string, envelope: SealedEnvelope): Promise<string | undefined> {
-        const keys: SealingKeys | undefined = await this.drawPlayer.sealingKeys(author === this.player ? recipient : author);
-        if (keys === undefined) {
-            return undefined;
+        if (author !== this.player) {
+            const received: string | undefined = await this.keyFrom(author, context, envelope);
+            return received === undefined ? undefined : open(received, context, envelope);
         }
-        const key: string = author === this.player
-            ? await envelopeKey(keys.journal, context, envelope.nonce)
-            : await receivedKey(context, author, { player: this.player, pairKey: keys.pairKey }, 0, envelope);
-        return open(key, context, envelope);
+        const keys: SealingKeys | undefined = await this.drawPlayer.sealingKeys(recipient);
+        return keys && open(await envelopeKey(keys.journal, context, envelope.nonce), context, envelope);
+    }
+
+    /** The key of an envelope another player sealed for the local one */
+    private async keyFrom(author: number, context: string, envelope: SealedEnvelope): Promise<string | undefined> {
+        const keys: SealingKeys | undefined = await this.drawPlayer.sealingKeys(author);
+        return keys && receivedKey(context, author, { player: this.player, pairKey: keys.pairKey }, 0, envelope);
     }
 }

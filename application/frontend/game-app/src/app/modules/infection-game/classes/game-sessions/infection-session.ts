@@ -7,11 +7,10 @@ import { SeatedPlayer } from '@app/modules/game-table/classes/table-seats';
 import { ExponentialElGamal } from '@app/modules/mental-poker/classes/exponential-elgamal';
 import { SecretStore } from '@app/modules/mental-poker/classes/secret-store';
 import { StepRunner } from '@app/modules/mental-poker/classes/step-runner';
-import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { DeviceReading } from '../checks/check-room';
 import { ContactLedger } from '../contacts/contact-ledger';
-import { ContactPlayer } from '../contacts/contact-player';
-import { InfectionMoves } from '../contacts/infection-moves';
+import { InfectionMoves, MoveFault } from '../contacts/infection-moves';
 import { MatchMove, MatchPlayer } from '../contacts/match-player';
 import { SealedEnvelope } from '../contacts/sealed-envelope';
 import { Veils } from '../contacts/veils';
@@ -48,6 +47,8 @@ export class InfectionSession extends MatchSession<
     /** The page lost the secrets of the local player: it can not take part in the match anymore */
     public readonly secretsLost: Signal<boolean> = computed((): boolean => this.played().draw()?.player?.lost() === true);
 
+    /** What the local player read in the check room: none before */
+    public readonly reading: Signal<DeviceReading | null> = computed((): DeviceReading | null => this.played().moves()?.player?.reading() ?? null);
     /** The local player may act: ask for a contact, answer one, heal itself */
     public readonly canMove: Signal<boolean> = computed((): boolean =>
         this.myIndex() !== null && this.game()?.phase() === InfectionPhase.PLAYING && !this.sending() && !this.secretsLost());
@@ -72,7 +73,8 @@ export class InfectionSession extends MatchSession<
             messages: Object.values(IGGameSessionType),
             automatic: [
                 IGGameSessionType.KEY, IGGameSessionType.DEAL, IGGameSessionType.VERDICT, IGGameSessionType.ROTATE,
-                IGGameSessionType.CONCLUDE, IGGameSessionType.CONFIRM,
+                IGGameSessionType.CONCLUDE, IGGameSessionType.CONFIRM, IGGameSessionType.BLIND, IGGameSessionType.SHARE,
+                IGGameSessionType.DISCLOSE, IGGameSessionType.OPEN,
             ],
             played: (index: number, attempt: number): PlayedInfectionGame => new PlayedInfectionGame(index, attempt),
         });
@@ -125,7 +127,7 @@ export class InfectionSession extends MatchSession<
         }
         this._sending.set(true);
         const round: GameRound = this.round();
-        const seal: SealedEnvelope | undefined = await this.played().moves?.player?.contacts.accept(id, request.from);
+        const seal: SealedEnvelope | undefined = await this.played().moves()?.player?.contacts.accept(id, request.from);
         if (seal === undefined) {
             this._sending.set(false);
         } else {
@@ -137,6 +139,19 @@ export class InfectionSession extends MatchSession<
     public heal(): void {
         if (this.canMove()) {
             this.move({ type: IGGameSessionType.HEAL, payload: {} });
+        }
+    }
+
+    /** The local player enters the check room, a single time in a match: its page reads its device by itself */
+    public enterCheck(): void {
+        if (this.canMove()) {
+            this.move({ type: IGGameSessionType.ENTER, payload: {} });
+        }
+    }
+
+    public leaveCheck(): void {
+        if (this.canMove()) {
+            this.move({ type: IGGameSessionType.LEAVE, payload: {} });
         }
     }
 
@@ -173,8 +188,14 @@ export class InfectionSession extends MatchSession<
             case IGGameSessionType.CONCLUDE:
             case IGGameSessionType.CONFIRM:
             case IGGameSessionType.HEAL:
+            case IGGameSessionType.ENTER:
+            case IGGameSessionType.BLIND:
+            case IGGameSessionType.SHARE:
+            case IGGameSessionType.LEAVE:
             case IGGameSessionType.FINISH:
-                this.onMove(message);
+            case IGGameSessionType.DISCLOSE:
+            case IGGameSessionType.OPEN:
+                await this.onMove(message);
                 break;
             case IGGameSessionType.TIMEOUT:
                 this.onTimeout(message);
@@ -267,18 +288,19 @@ export class InfectionSession extends MatchSession<
         const worlds: ReadonlyArray<World> = worldsOf(this.rules, players);
         const ledger = new ContactLedger(new Veils(this.cipher, draw.list, draw.thresholdKey.key, players), worlds, players);
         const game = new InfectionGameState(this.rules, players, this.setup() as InfectionSetup, this.now);
-        const moves = new InfectionMoves(game, ledger, this.cipher);
+        const moves = new InfectionMoves(game, ledger, draw);
         const me: number | null = this.myIndex();
-        return { moves, player: player === null || me === null ? null : new MatchPlayer(moves, new ContactPlayer(ledger, draw, player, me), me) };
+        return { moves, player: player === null || me === null ? null : new MatchPlayer(moves, player, me) };
     }
 
     /** A move of a player of the match in progress: one crossing another one is ignored */
-    private onMove(message: InfectionMoveMessage): void {
+    private async onMove(message: InfectionMoveMessage): Promise<void> {
         const player: number | null = this.indexOf(message.from);
-        const moves: InfectionMoves | undefined = this.played().moves?.moves;
+        const moves: InfectionMoves | undefined = this.played().moves()?.moves;
 
-        if (player !== null && moves !== undefined && this.isRound(message.payload) && moves.apply(player, message, this.now) === Applied.ILLEGAL) {
-            this.room.reportCheat(message, CheatReason.INVALID_MESSAGE);
+        if (player !== null && moves !== undefined && this.isRound(message.payload)) {
+            const faults: ReadonlyArray<MoveFault> = await moves.apply(player, message, this.now);
+            faults.forEach(({ message: faulty, reason }: MoveFault) => this.room.reportCheat(faulty, reason));
         }
     }
 
@@ -287,11 +309,12 @@ export class InfectionSession extends MatchSession<
         const played: PlayedInfectionGame = this.played();
         const draw: Readonly<MatchDraw> | null = played.draw();
         const round: GameRound = this.round();
-        if (played.moves === null) {
+        const moves: Readonly<MatchMoves> | null = played.moves();
+        if (moves === null) {
             await this.makeDraw(draw?.player ?? null, round);
             return;
         }
-        const player: MatchPlayer | null = played.moves.player;
+        const player: MatchPlayer | null = moves.player;
         for (let move = await player?.move(); move; move = await player?.move()) {
             this.transmit(move, round);
         }

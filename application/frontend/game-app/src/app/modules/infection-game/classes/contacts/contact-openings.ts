@@ -40,8 +40,8 @@ export function writeConclusion(veils: Veils, opening: Opening, [first, second]:
 }
 
 /** The conclusion received from the player asking, undefined when it is not of the form expected */
-export function readConclusion(veils: Veils, text: string): { readonly opening: Opening; readonly randomness: readonly [bigint, bigint] } | undefined {
-    const [opening, first, second, ...rest]: ReadonlyArray<string> = text.split('|');
+export function readConclusion(veils: Veils, text: string | undefined): { readonly opening: Opening; readonly randomness: readonly [bigint, bigint] } | undefined {
+    const [opening, first, second, ...rest]: ReadonlyArray<string> = text?.split('|') ?? [];
     const parsed: Opening | undefined = veils.read(opening);
     if (parsed === undefined || rest.length > 0 || ![first, second].every((value: string | undefined) => value !== undefined && /^[0-9a-f]{64}$/.test(value))) {
         return undefined;

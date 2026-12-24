@@ -22,7 +22,7 @@ const STEPS: ReadonlyArray<InfectionPhase> = [InfectionPhase.PLAYING, InfectionP
 
 /** A stay in the check room. The times are the ones of the chain, in milliseconds */
 export interface CheckVisit {
-    /** The rank of the stay in the match */
+    /** The rank of the reading in the match: a player back for its answers goes on with its former one */
     readonly id: number;
     readonly player: number;
     readonly enteredAt: number;
@@ -57,8 +57,10 @@ export interface InfectionResult {
     /** What each contact and each healing did, in the order of the match */
     readonly outcomes: ReadonlyArray<Outcome>;
     readonly standings: ReadonlyArray<Standing>;
-    /** The players out of the ranking: they gave a state the rules do not */
+    /** The players out of the ranking: they signed a contact the rules do not give */
     readonly cheaters: ReadonlyArray<number>;
+    /** Out of the ranking too, not cheats for sure: neither player of one of their contacts told what they did */
+    readonly unverified: ReadonlyArray<number>;
 }
 
 interface GameState {
@@ -198,14 +200,15 @@ export class InfectionGameState {
     }
 
     /**
-     * A player uses a vaccine, not while it makes a contact: no page tells what it does, not even its own. It never has more
-     * vaccines than the other players: healings beyond them do nothing
+     * A player uses a vaccine, not while it makes a contact, nor in the check room before it read its device: no page tells
+     * what it does, not even its own. It never has more vaccines than the other players: healings beyond them do nothing
      */
     public heal(player: number, at: number): Applied {
-        const { phase, healings: former }: Readonly<GameState> = this._state();
+        const { phase, visit, healings: former }: Readonly<GameState> = this._state();
 
         this.present(player);
-        if (phase !== InfectionPhase.PLAYING || this.hall.contactOf(player) !== undefined || former[player] >= this.players - 1) {
+        const isReading: boolean = visit?.player === player && visit.readAt === null;
+        if (phase !== InfectionPhase.PLAYING || isReading || this.hall.contactOf(player) !== undefined || former[player] >= this.players - 1) {
             return Applied.IGNORED;
         }
 
@@ -214,7 +217,11 @@ export class InfectionGameState {
         return Applied.APPLIED;
     }
 
-    /** A player enters the check room, free, from the hall: it checks its device a single time in a match */
+    /**
+     * A player enters the check room, free, from the hall: it checks its device a single time in a match. Back after a stay
+     * the other pages did not answer in time, it goes on with the same reading, the device as it was: a player who got the
+     * answers before the chain would else read its device twice
+     */
     public enterCheck(player: number, at: number): Applied {
         const { visit, visitors, checked }: Readonly<GameState> = this._state();
 
@@ -225,6 +232,11 @@ export class InfectionGameState {
 
         // Out of the hall, it asks for no contact anymore, and nobody asks it for one: it makes none
         this.hall.leave(player);
+        const former: number = visitors.indexOf(player);
+        if (former !== -1) {
+            this.patch({ visit: { id: former, player, enteredAt: at, asked: true, readAt: null } });
+            return Applied.APPLIED;
+        }
         this.tell({ kind: InfectionEventKind.CHECK, at: at - this.startedAt, player });
         this.patch({ visitors: [...visitors, player], visit: { id: visitors.length, player, enteredAt: at, asked: false, readAt: null } });
         return Applied.APPLIED;
@@ -244,6 +256,8 @@ export class InfectionGameState {
     /**
      * Enough pages answered the player of a stay in the check room: its check is used. The last answer may come once the
      * stay is over: the player reads its device all the same, and is not let in again
+     *
+     * @param id a stay its player asked the answers of
      */
     public readDevice(id: number, at: number): void {
         const { visit, visitors, checked }: Readonly<GameState> = this._state();
@@ -252,7 +266,7 @@ export class InfectionGameState {
         if (visit?.id === id && visit.readAt === null) {
             this.patch({ visit: { ...visit, readAt: at }, checked: [...checked, player] });
         } else if (visit?.id !== id && !checked.includes(player)) {
-            this.patch({ visit: visit?.player === player ? null : visit, checked: [...checked, player] });
+            this.patch({ checked: [...checked, player] });
         }
     }
 
@@ -293,11 +307,21 @@ export class InfectionGameState {
         return Applied.APPLIED;
     }
 
+    /** The match waits for the journal of the player */
+    public isDisclosing(player: number): boolean {
+        return this._state().phase === InfectionPhase.DISCLOSING && this.awaited().includes(player);
+    }
+
+    /** The match waits for the share of the draw of the player */
+    public isOpening(player: number): boolean {
+        return this._state().phase === InfectionPhase.OPENING && this.awaited().includes(player);
+    }
+
     /** A player disclosed its journal: the draw opens once every one did */
     public disclose(player: number): Applied {
-        const { phase, disclosed }: Readonly<GameState> = this._state();
+        const { disclosed }: Readonly<GameState> = this._state();
 
-        if (phase !== InfectionPhase.DISCLOSING || disclosed.includes(player)) {
+        if (!this.isDisclosing(player)) {
             return Applied.IGNORED;
         }
         this.patch({ disclosed: [...disclosed, player] });
@@ -309,9 +333,9 @@ export class InfectionGameState {
 
     /** A player gave its share of the draw */
     public open(player: number): Applied {
-        const { phase, opened }: Readonly<GameState> = this._state();
+        const { opened }: Readonly<GameState> = this._state();
 
-        if (phase !== InfectionPhase.OPENING || opened.includes(player)) {
+        if (!this.isOpening(player)) {
             return Applied.IGNORED;
         }
         this.patch({ opened: [...opened, player] });
@@ -319,11 +343,11 @@ export class InfectionGameState {
     }
 
     /** The draw is open: the match is played again in the real world, on every page */
-    public finish(world: World, cheaters: ReadonlyArray<number>): void {
+    public finish(world: World, cheaters: ReadonlyArray<number>, unverified: ReadonlyArray<number>): void {
         const { states, outcomes }: Replay = replay(this.players, world, this.facts());
         const standings: ReadonlyArray<Standing> = standingsOf(this.setup,
-            states.map((state, player: number) => cheaters.includes(player) ? null : state));
-        this.patch({ phase: InfectionPhase.OVER, result: { world, outcomes, standings, cheaters } });
+            states.map((state, player: number) => cheaters.includes(player) || unverified.includes(player) ? null : state));
+        this.patch({ phase: InfectionPhase.OVER, result: { world, outcomes, standings, cheaters, unverified } });
     }
 
     /** The time of the phase is over: the journals disclosed are enough to open the draw, too few shares leave it closed */
@@ -331,7 +355,7 @@ export class InfectionGameState {
         if (this._state().phase === InfectionPhase.DISCLOSING) {
             this.patch({ phase: InfectionPhase.OPENING });
         } else {
-            this.patch({ phase: InfectionPhase.OVER, result: { world: null, outcomes: [], standings: [], cheaters: [] } });
+            this.patch({ phase: InfectionPhase.OVER, result: { world: null, outcomes: [], standings: [], cheaters: [], unverified: [] } });
         }
     }
 

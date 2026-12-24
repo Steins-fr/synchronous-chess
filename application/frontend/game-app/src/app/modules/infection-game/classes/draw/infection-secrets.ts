@@ -30,6 +30,12 @@ export class InfectionSecrets {
         return this.derived.hex('journal');
     }
 
+    /** What a veiled state is blinded with: another one for another state, which would tell the difference of both else */
+    public async blinding(visit: number, veiled: ElGamalCipherText): Promise<bigint> {
+        const digest: string = await CryptoHelper.sha256(ExponentialElGamal.toHex(veiled).join('|'));
+        return this.derived.scalar(`blinding:${ visit }:${ digest }`, this.cipher.group.order);
+    }
+
     /** The part of the key of the draw the player deals */
     public async deal(players: number): Promise<KeyDeal> {
         const coefficients: ReadonlyArray<bigint> = await Promise.all(Array.from({ length: thresholdOf(players) }, (_, power: number) =>
