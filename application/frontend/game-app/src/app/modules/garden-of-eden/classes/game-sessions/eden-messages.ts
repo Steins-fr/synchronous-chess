@@ -1,4 +1,5 @@
-import { CommitRevealTypes, DrawMessage, GameRound, RematchMessage, TimeoutMessage } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
+import { CommitRevealTypes, DrawMessage } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
+import { GameRound, RematchMessage, TimeoutMessage } from '@app/modules/game-table/classes/match-messages';
 import { ReadyMessage } from '@app/modules/game-table/classes/match-start';
 import { SeatMessage, UnseatMessage } from '@app/modules/game-table/classes/table-seats';
 import { BlockChainRouting } from '@app/services/room-manager/classes/room/block-room/block-room';

@@ -1,9 +1,9 @@
 import { computed, Signal } from '@angular/core';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
-import { GameRound } from '@app/modules/commit-reveal/classes/commit-reveal-messages';
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
 import { CommitmentPart, drawSalt, isCommitment } from '@app/modules/commit-reveal/classes/commitment';
 import { PlayedCommitRevealGame } from '@app/modules/commit-reveal/classes/played-commit-reveal-game';
+import { GameRound } from '@app/modules/game-table/classes/match-messages';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { Room } from '@app/services/room-manager/classes/room/room';
 import { AppMessage } from '@app/services/room-manager/classes/webrtc/messages/room-message';
