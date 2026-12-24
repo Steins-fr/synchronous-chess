@@ -950,6 +950,7 @@ describe('PokerTableComponent', () => {
             expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
             expect(latestHand()).toEqual('Hand 1: bob folds, alice takes the pot of 10.');
             expect(text('#seat-top')).toEqual('Free seat');
+            expect([button('Check'), button('Bet 1')]).toEqual([undefined, undefined]);
             expect(element().querySelector('.turn-clock')).toBeNull();
             expect(element().querySelector('app-card-deck .shuffling')).toBeNull();
         });

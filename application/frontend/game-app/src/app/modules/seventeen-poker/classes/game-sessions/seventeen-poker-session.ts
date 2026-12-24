@@ -263,14 +263,8 @@ export class SeventeenPokerSession {
 
     /** Whether the hand in progress waits for the local player to act */
     public readonly myTurn: Signal<boolean> = computed((): boolean => {
-        const hand: PokerHand | null = this.match().hand();
         const seat: PokerSeat | null = this.mySeat();
-
-        if (hand === null || seat === null || this._dealing() || this._broken() || this._sending()) {
-            return false;
-        }
-
-        return hand.phase === HandPhase.EXCHANGE ? this.match().exchanging() === seat : hand.round.toAct === seat;
+        return seat !== null && !this._dealing() && !this._broken() && !this._sending() && this.match().toAct() === seat;
     });
 
     private readonly table: MentalDeckTable;

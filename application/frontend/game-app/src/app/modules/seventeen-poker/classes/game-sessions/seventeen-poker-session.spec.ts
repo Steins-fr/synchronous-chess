@@ -996,6 +996,8 @@ describe('SeventeenPokerSession', { timeout: 30_000 }, () => {
             expect(carol.players()).toEqual(['alice', 'bob']);
             expect(carol.broken()).toBe(false);
             expect(carol.deckWaitsFor()).toBeNull();
+            // The betting round of the hand never opened: Alice, who would speak first, has nothing to play
+            expect(alice.myTurn()).toBe(false);
             expect(carol.verification()).toEqual(DeckVerification.CHECKING);
         });
 
