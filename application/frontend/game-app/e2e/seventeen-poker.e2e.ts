@@ -1,5 +1,5 @@
 import { expect, Locator } from '@playwright/test';
-import { startMatch } from './match-start';
+import { getReady, readyButton, startMatch } from './match-start';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -154,7 +154,7 @@ test.describe('Seventeen poker', () => {
         await bob.close();
 
         await expect(table(carol).getByRole('status')).toHaveText('Waiting for bob to come back…');
-        await expect(table(carol).locator('.badge-win')).toHaveText('bob was away when the time ran out: alice wins the match.', { timeout: 90_000 });
+        await expect(table(carol).locator('.badge-win')).toHaveText('bob ran out of time: alice wins the match.', { timeout: 90_000 });
         await carol.openHistory();
         await expect(carol.historyLines()).toHaveText('Hand 1: bob folds, alice takes the pot of 10.');
 
@@ -163,9 +163,31 @@ test.describe('Seventeen poker', () => {
         await table(alice).getByRole('button', { name: 'Play again' }).click();
         await expect(table(alice).getByRole('status')).toHaveText('Click Ready when you want to start.');
         await alice.openHistory();
-        await expect(alice.pastLines()).toHaveText(/Match 1: bob was away when the time ran out: alice wins the match\.\s+Checking every deck…/);
+        await expect(alice.pastLines()).toHaveText(/Match 1: bob ran out of time: alice wins the match\.\s+Checking every deck…/);
         await startMatch([alice, carol]);
         await expect(table(alice).getByRole('status')).toHaveText('Your turn.');
+    });
+
+    test('ends the match of a player leaving while the deck waits for it, from the first hand, freeing its seat', SLOW, async ({ poker }) => {
+        // A step of the deck of 45 seconds and 30 more
+        test.setTimeout(150_000);
+        const [alice, bob, carol] = await seated(poker);
+
+        // The deck of the first hand waits for Bob: a shuffle takes too short a time to close his page during it
+        await getReady(bob);
+        await bob.withholdDeck();
+        await expect(alice.page.locator('#ready-count')).toHaveText('Ready: 1/2');
+        await readyButton(alice).click();
+        await expect(table(carol).getByRole('status')).toHaveText('bob shuffles the deck…');
+        await expect(table(carol).locator('#seat-top').getByText(/ s$/)).toBeVisible();
+
+        await bob.close();
+
+        await expect(table(carol).getByRole('status')).toHaveText('Waiting for bob to come back…');
+        await expect(table(carol).locator('.badge-win')).toHaveText('bob ran out of time: alice wins the match.', { timeout: 90_000 });
+        await expect(table(carol).locator('#seat-bottom').getByRole('button', { name: 'Sit here' })).toBeVisible();
+        await carol.openHistory();
+        await expect(carol.historyLines()).toHaveText('Hand 1: bob folds, alice takes the pot of 10.');
     });
 
     test('deals the next hand once the time of the dealer is over, the first hand dealt as both are ready', SLOW, async ({ poker }) => {

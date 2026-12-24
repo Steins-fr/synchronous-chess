@@ -400,6 +400,18 @@ export class RoomParticipant {
         }, texts);
     }
 
+    /** The page gives nothing to the decks of cards any more, still connected: the messages of the mental poker never leave it */
+    public async withholdDeck(): Promise<void> {
+        await this.page.evaluate(() => {
+            const send = RTCDataChannel.prototype.send;
+            RTCDataChannel.prototype.send = function(this: RTCDataChannel, data: string): void {
+                if (!data.includes('MP_')) {
+                    Reflect.apply(send, this, [data]);
+                }
+            } as typeof send;
+        });
+    }
+
     /**
      * The moderator acts on a participant from the list of the chat: the button beside its chip opens the menu of its
      * decisions (`Mute for 5 minutes`, `Unmute`, `Remove from the room`...)
