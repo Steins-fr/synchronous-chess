@@ -161,14 +161,15 @@ export class MatchAudit {
         const views: ReadonlyArray<ReadonlyArray<boolean>> = [this.pairedWith(from, to), this.pairedWith(to, from)];
         // The device each page made the contact with, whatever the player did before
         const [first, other] = openings.map((opening: Opening) => this.realState(opening));
-        this.known.set(this.rank, { states: [first, other], paired: views[0][this.world] });
+        const results = new Map(views.map((paired: ReadonlyArray<boolean>) => [paired, openContact({ before: openings, paired, randomness: conclusion.randomness })]));
+        const isRight: ReadonlyArray<boolean> = views.map((paired: ReadonlyArray<boolean>) => areOpenings(veils, after, (results.get(paired) as ContactResult).after));
+        // The view the contact was made with, when the ones of its players differ: the other page would have refused it
+        this.known.set(this.rank, { states: [first, other], paired: views[isRight[1] && !isRight[0] ? 1 : 0][this.world] });
         if (this.unknown.has(pairOf(from, to))) {
             this.unjudged(contact);
             return;
         }
 
-        const results = new Map(views.map((paired: ReadonlyArray<boolean>) => [paired, openContact({ before: openings, paired, randomness: conclusion.randomness })]));
-        const isRight: ReadonlyArray<boolean> = views.map((paired: ReadonlyArray<boolean>) => areOpenings(veils, after, (results.get(paired) as ContactResult).after));
         players.forEach((player: number, index: number) => {
             if (!isRight[index]) {
                 this.dishonest(player, signed[index]);
@@ -176,7 +177,7 @@ export class MatchAudit {
                 this.paired.set(`${ player }>${ players[1 - index] }`, (results.get(views[index]) as ContactResult).paired);
             }
         });
-        if (isRight.includes(false)) {
+        if (!isRight.includes(true)) {
             this.unjudged(contact);
         }
     }
@@ -188,8 +189,8 @@ export class MatchAudit {
 
     /** The vaccines a player tells it used before a contact are the ones the other players saw */
     private checkHealings(player: number, told: number, seen: number, message: AppMessage): void {
-        // It may have used more of them in a room nobody opens, or its page may not have seen the last ones of a room it stopped following
-        const isTrue: boolean = told === seen || (this.lost.has(player) && (told > seen || this.stopped.has(player)));
+        // Its page may not have seen the last ones of a room it stopped following, nor a contact applying them. Gone, it may have used more of them in a room nobody opens
+        const isTrue: boolean = told === seen || (this.lost.has(player) && (this.stopped.has(player) || (told > seen && !this.disclosures.journals.has(player))));
         this.lost.delete(player);
         if (!isTrue) {
             this.dishonest(player, message);
@@ -263,7 +264,8 @@ export class MatchAudit {
         if (await this.keyOf(record.moveLetter(move), move.message) !== undefined) {
             return;
         }
-        record.othersThan(move.author).filter((player: number) => !followed.has(player)).forEach((player: number) => {
+        // A room its page followed further, as it proves itself, is one it read there
+        record.othersThan(move.author).filter((player: number) => !followed.get(player)?.readable()).forEach((player: number) => {
             const message: AppMessage | undefined = this.disclosures.messages.get(player);
             if (message !== undefined) {
                 this.forged(player, message);

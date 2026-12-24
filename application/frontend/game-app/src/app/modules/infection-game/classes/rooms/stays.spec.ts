@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Conclusion } from '../contacts/contact-player';
 import { MoveFault } from '../contacts/infection-moves';
 import { MatchMove } from '../contacts/match-player';
-import { PlayerEnvelopes } from '../contacts/player-envelopes';
+import { Letter, PlayerEnvelopes } from '../contacts/player-envelopes';
 import { envelopeKey, SealedEnvelope } from '../contacts/sealed-envelope';
 import { Opening } from '../contacts/veils';
 import { IGGameSessionType, ProvenPairKey } from '../game-sessions/infection-messages';
@@ -512,6 +512,18 @@ describe('the closed rooms', () => {
                 await pages.send(BOB, { type: VOUCH, payload: { stay: 0, player: ALICE } });
             }
 
+            /** Alice does not disclose the key of an envelope, and tells other ones */
+            async function keeps(tag: string, others: ReadonlyArray<string> = []): Promise<void> {
+                const { envelopes } = TestHelper.cast<{ envelopes: PlayerEnvelopes }>(pages.of(ALICE));
+                const keys: string[] = [...others];
+                for (const received of envelopes.receivedKeys()) {
+                    if (await CryptoHelper.sha256(received) !== tag) {
+                        keys.push(received);
+                    }
+                }
+                pages.tampers.set(ALICE, changing(DISCLOSE, (payload: object) => ({ ...payload, keys })));
+            }
+
             test('should name the author of the key, leaving the player out of the ranking: its device is not the one of the room', async () => {
                 await unconfirmed();
                 await pages.meet(ALICE, DAVE);
@@ -569,15 +581,41 @@ describe('the closed rooms', () => {
                 const record = pages.spectator.moves.record(0);
                 const wrong: SealedEnvelope = record.sealed.filter(({ author }) => author === BOB).at(-1)?.seal as SealedEnvelope;
                 const key: string = await envelopeKey(await pages.drawPlayer(BOB).journal() as string, record.moveContext, wrong.nonce);
-                const { envelopes } = TestHelper.cast<{ envelopes: PlayerEnvelopes }>(pages.of(ALICE));
-                const keys: string[] = [key];
-                for (const received of envelopes.receivedKeys()) {
-                    if (await CryptoHelper.sha256(received) !== hidden) {
-                        keys.push(received);
-                    }
-                }
-                pages.tampers.set(ALICE, changing(DISCLOSE, (payload: object) => ({ ...payload, keys })));
+                await keeps(hidden, [key]);
                 await ended([BOB], [ALICE]);
+            });
+
+            test('should name the player keeping the key of an envelope it read before the wrong one', async () => {
+                await pages.close(0, ALICE, BOB, CAROL);
+                await pages.meet(ALICE, BOB);
+                wrongKeys(CAROL, ALICE);
+                await pages.heal(CAROL);
+                [BOB, CAROL].forEach((player: number) => pages.gone.add(player));
+
+                const confirmation = pages.spectator.moves.record(0).sealed[3];
+                expect(confirmation.author).toBe(BOB);
+                await keeps(confirmation.seal.tag);
+                await ended([ALICE, CAROL], [BOB]);
+                expect(reports(ZOE)).toContain(`${ CheatReason.INVALID_REVEAL } player-0 ${ DISCLOSE }`);
+            });
+
+            test('should name the player telling a vaccine it did not use, once it sealed something after the wrong key', async () => {
+                await pages.close(0, ALICE, BOB);
+                const ask = await pages.of(ALICE).sealed({ type: IGGameSessionType.ASK, payload: { to: null } }) as MatchMove;
+                wrongKeys(BOB, ALICE);
+                await pages.heal(BOB);
+                await pages.send(ALICE, ask);
+                await pages.leave(ALICE);
+                await pages.send(BOB, { type: VOUCH, payload: { stay: 0, player: ALICE } });
+
+                const { contacts } = pages.of(ALICE);
+                const opening = await contacts.currentOpening() as Opening;
+                TestHelper.cast<{ opening: Opening }>(contacts).opening = { ...opening, healings: 1 };
+                await pages.meet(ALICE, DAVE);
+                expect(kinds(pages.game.events())).toEqual(['stay', 'contact']);
+                pages.gone.add(BOB);
+                await ended([ALICE, BOB]);
+                expect(reports(ZOE)).toContain(`${ CheatReason.INVALID_REVEAL } player-0 ${ CONCLUDE }`);
             });
 
             test('should rank by its device a player met by two ones who did not see their contact made', async () => {
@@ -629,6 +667,25 @@ describe('the closed rooms', () => {
                 await ended([BOB], [ALICE]);
             });
 
+            test('should not hold against the player a vaccine applied by a contact it confirmed as the key came', async () => {
+                await pages.close(0, ALICE, BOB, CAROL);
+                await pages.heal(ALICE);
+                pages.gone.add(ALICE);
+                await pages.meet(BOB, ALICE);
+                pages.gone.clear();
+                const confirmation = await pages.of(ALICE).move() as MatchMove;
+                wrongKeys(BOB, ALICE);
+                await pages.act(BOB, { type: HEAL, payload: {} });
+                await pages.send(ALICE, confirmation);
+                await pages.leave(ALICE);
+                await pages.send(BOB, { type: VOUCH, payload: { stay: 0, player: ALICE } });
+
+                // Her page tells the vaccine again, the other ones having seen it applied
+                await pages.meet(ALICE, DAVE);
+                expect(kinds(pages.game.events())).toEqual(['stay', 'contact']);
+                await ended([BOB], [ALICE]);
+            });
+
             test('should not hold against the player a contact it confirmed as the key came', async () => {
                 await pages.close(0, ALICE, BOB, CAROL);
                 pages.gone.add(ALICE);
@@ -642,6 +699,31 @@ describe('the closed rooms', () => {
                 await pages.leave(ALICE);
                 await pages.send(BOB, { type: VOUCH, payload: { stay: 0, player: ALICE } });
                 await ended([BOB], [ALICE]);
+            });
+        });
+
+        describe('of an accomplice of the author of a wrong key', () => {
+            /** Bob seals a wrong key for Alice, whose page, modified, goes on with the right one he gives her out of the game */
+            async function followed(): Promise<void> {
+                const { envelopes } = TestHelper.cast<{ envelopes: PlayerEnvelopes }>(pages.of(ALICE));
+                const keyOf = envelopes.keyOf.bind(envelopes);
+                const journal: string = await pages.drawPlayer(BOB).journal() as string;
+                vi.spyOn(envelopes, 'keyOf').mockImplementation(async (letter: Letter) =>
+                    letter.author === BOB ? envelopeKey(journal, letter.context, letter.envelope.nonce) : keyOf(letter));
+                wrongKeys(BOB, ALICE);
+                await pages.heal(BOB);
+                pages.tampers.clear();
+            }
+
+            test.each([['asking', ALICE, DAVE], ['asked', DAVE, ALICE]])('should rank an honest player it met again, %s, telling it did not see their first contact', async (_, from, to) => {
+                await pages.close(0, ALICE, BOB, DAVE);
+                await followed();
+                await pages.meet(ALICE, DAVE);
+                await pages.leave(ALICE, DAVE, BOB);
+                await pages.meet(from, to);
+                const proof = await pages.drawPlayer(ALICE).provenPairKey(BOB) as ProvenPairKey;
+                pages.tampers.set(ALICE, changing(DISCLOSE, (payload: object) => ({ ...payload, complaints: [{ stay: 0, envelope: 0, ...proof }] })));
+                await ended([ALICE, BOB]);
             });
         });
 
