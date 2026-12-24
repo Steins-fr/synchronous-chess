@@ -24,6 +24,7 @@ The code lives in `application/frontend/game-app/src/app/services/room-manager/c
 - [Sealed trunks: Contraband](#sealed-trunks-contraband)
 - [Sealed apples: the Garden of Eden](#sealed-apples-the-garden-of-eden)
 - [A sealed ball: the Fixed Roulette](#a-sealed-ball-the-fixed-roulette)
+- [Devices nobody reads: the Infection Game](#devices-nobody-reads-the-infection-game)
 - [Hidden bullets: the cylinder of the roulette](#hidden-bullets-the-cylinder-of-the-roulette)
 - [A fair draw](#a-fair-draw)
 - [Private conversations](#private-conversations)
@@ -35,9 +36,9 @@ The code lives in `application/frontend/game-app/src/app/services/room-manager/c
 ## Overview
 
 A room (`BlockRoom`) runs **one block chain per feature**: `chat`, and the chain of its game, `chess`,
-`poker`, `roulette`, `bid` (the Bid Poker), `minority` (the Minority Game), `contraband`, `eden` (the Garden of Eden) or
-`fixed` (the Fixed Roulette), and `private` for a game declaring private conversations, the Contraband (see
-[Private conversations](#private-conversations)); the watched conversations, the one of the players of the Fixed Roulette,
+`poker`, `roulette`, `bid` (the Bid Poker), `minority` (the Minority Game), `contraband`, `eden` (the Garden of Eden),
+`fixed` (the Fixed Roulette) or `infection` (the Infection Game), and `private` for a game declaring private conversations,
+the Contraband and the Infection Game (see [Private conversations](#private-conversations)); the watched conversations, the one of the players of the Fixed Roulette,
 travel on the `chat` chain. Each chain orders its
 blocks on its own, so a busy chat never delays the moves of the game. The chains share the WebRTC
 connections and the identity of the participants.
@@ -79,7 +80,7 @@ flowchart LR
 | `SealedStore`, `SealedCommitments` | `modules/commit-reveal/classes` | Keep the hidden values of a player across the reloads of the page, and the first commitment of each player for each round (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | Draw a seed no player chose alone, and shuffle from it alike on every page (see [A fair draw](#a-fair-draw)) |
 | `CommitRevealSession` | `modules/commit-reveal/classes` | The session the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette are built on: draws the seed, seals then reveals the values of the local player (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
-| `MatchSession` | `modules/game-table/classes` | The base of these sessions, without anything of their hidden moves: applies the messages in the order of the chain, seats the players, starts the game once every one is ready, takes the claims of a timeout, clears the table for a new game |
+| `MatchSession` | `modules/game-table/classes` | The base of these sessions and of the one of the Infection Game, without anything of hidden moves: applies the messages in the order of the chain, seats the players, starts the game once every one is ready, takes the claims of a timeout, clears the table for a new game |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes` | A game of these sessions: its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `MentalDeck` | `modules/mental-poker/classes` | Shuffles, deals and opens a deck no participant sees, checks it at the end of the game (see [Mental poker](mental-poker.md)) |
 | `SeventeenPokerSession` | `modules/seventeen-poker/classes/game-sessions` | Seats the players, deals each hand with a mental deck, reports the illegal actions (see [Seventeen Poker session](seventeen-poker-session.md)) |
@@ -90,6 +91,7 @@ flowchart LR
 | `ContrabandSession` | `modules/contraband/classes/game-sessions` | Seats the players in their countries, draws the pairs, seals then reveals the trunks, takes the calls, reports the cheats, gives the private conversations of the match (see [Contraband session](contraband-session.md)) |
 | `EdenSession` | `modules/garden-of-eden/classes/game-sessions` | Seats the players, seals then reveals the apples, counts them, takes the players out of paradise, reports the cheats (see [Garden of Eden session](garden-of-eden-session.md)) |
 | `FixedRouletteSession` | `modules/fixed-roulette/classes/game-sessions` | Seats the two players, draws the first croupier, seals then reveals the balls, takes the bets, reports the cheats, gives the watched conversation of the players (see [Fixed Roulette session](fixed-roulette-session.md)) |
+| `InfectionSession` | `modules/infection-game/classes/game-sessions` | Seats the players, draws the first infected no participant knows, applies the contacts, the closed rooms and the readings, checks the whole match at its end, reports the cheats, gives the private conversations of the closed rooms (see [Infection Game session](infection-game-session.md)) |
 | `PrivateConversations` | `modules/private-conversations/classes` | Publishes the key of agreement of the player, encrypts its messages to each member of a conversation the game declares, checks, reads and reports the messages of the conversations; sends and reads the watched ones in clear text, moderated as the chat (see [Private conversations](#private-conversations)) |
 
 The application only sees `Room.transmitMessage()`, `Room.messenger()` and `Room.reportCheat()`: a
@@ -345,16 +347,16 @@ again like any player, at once from the URL of its page and the session of its t
 
 ## The start of a match
 
-The eight games start a match alike, through `MatchStart` (`modules/game-table`), its messages ordered with the ones of
+The nine games start a match alike, through `MatchStart` (`modules/game-table`), its messages ordered with the ones of
 the seats on the chain of the game:
 
 - **The settings.** The first player seated, in the order of arrival, picks the settings of the match (`MG_setup`,
-  `CB_setup`, `GE_setup`, `FR_setup`), the others seeing them live; the first player gone, the next one picks. The
+  `CB_setup`, `GE_setup`, `FR_setup`, `IG_setup`), the others seeing them live; the first player gone, the next one picks. The
   chess, the Seventeen Poker, the Russian roulette and the Bid Poker have none. Settings of another player, or sent
   during a match, change nothing, without report: they may cross a seat freed or a start. Settings the game does not
   offer are reported (`invalidMessage`). The settings outlive a match.
 - **The players ready.** Each seated player tells it is ready, or withdraws (`SC_GS_ready`, `SP_ready`, `RR_ready`,
-  `BP_ready`, `MG_ready`, `CB_ready`, `GE_ready`, `FR_ready`). A setting changed, a player leaving its seat or changing
+  `BP_ready`, `MG_ready`, `CB_ready`, `GE_ready`, `FR_ready`, `IG_ready`). A setting changed, a player leaving its seat or changing
   it withdraws every ready: they told of another match. Every page counts these changes alike, and a ready carries the
   count its page saw (`revision`): one crossing a change is void, without report. A player arriving withdraws none,
   having to be ready itself.
@@ -494,6 +496,20 @@ awaited. A player missing its time loses the match, its claim checked on the tim
 a [watched conversation](#a-watched-conversation), read by the whole room. See
 [Fixed Roulette session](fixed-roulette-session.md).
 
+## Devices nobody reads: the Infection Game
+
+The Infection Game hides the state of each player from every page, its own one included: a commit-reveal would not do, its
+player knowing what it commits to. The only secret, who was infected first, is drawn by the players together as an encrypted
+list no page can read; the state of a device is a cipher text computed from it, which every page holds. A majority of the
+pages decrypts, for the player alone in the check room, then for everyone at the end. See
+[A draw nobody knows](mental-poker.md#a-draw-nobody-knows).
+
+The two pages of a contact check each other as they make it. What happens in a closed room travels in envelopes, sealed for its
+players, before everyone; one of them vouches for the device of another one as it leaves. Once the match is over, the players
+disclose the keys of their envelopes, **then** open the draw, and every page plays the whole match again: a player who signed
+something against the rules is reported (`invalidReveal`) and out of the ranking. A page judges each player on what its own
+page saw, and leaves out, without naming it, one it can not judge. See [Infection Game session](infection-game-session.md#the-audit).
+
 ## Hidden bullets: the cylinder of the roulette
 
 The 24-shot Russian roulette hides the bullets each player loads, and the offset of the cylinder, from every
@@ -582,15 +598,18 @@ The longest message of the chat, encrypted, is a part of 4120 base64 characters:
 
 ### What a game declares
 
-`declare(list)` **replaces** the conversations: each one is `{ id, members, title, open, watched? }`. Its id
+`declare(list)` **replaces** the conversations: each one is `{ id, members, title, open, watched?, passing? }`. Its id
 (`^[a-z0-9][a-z0-9-]{0,63}$`) is unique in the room, the game and its attempt prefixing it, and its 1 to 8 members and
 its kind are fixed: declaring an id again with other members, or watched once private, throws. `open` drives the composer and the notice of a conversation
-closed only: a message received while it is closed still shows (see the [limits](#trust-model-and-limits)). The page of
+closed only: a message received while it is closed still shows (see the [limits](#trust-model-and-limits)). A `passing` one leaves the panel
+once closed without any message: the closed rooms of the Infection Game would fill it with empty ones. The page of
 the game merges `privateBlockChains` into its routing, and gives the instance to the layout of the room
 (`app-room-layout`, `[conversations]`). The Contraband declares one for each country of 2 players or more, and one for
 the customs of each game, between its smuggler and its inspector (see [Contraband session](contraband-session.md#private-conversations)).
 The Fixed Roulette declares a watched one, of the two players of the match (see
 [Fixed Roulette session](fixed-roulette-session.md#the-conversation-of-the-players)).
+The Infection Game declares one for each closed room, between its players, closed as its door opens (see
+[Infection Game session](infection-game-session.md#the-isolated-rooms)).
 
 ### Checking the messages
 
@@ -687,13 +706,13 @@ the chains: a report does not need to be ordered, and the sequencer can not hide
 | `censoredEntry` | The sequencer orders other entries, not this one, for 10 seconds | the sequencer | |
 | `clockAhead` | A live block of the sequencer is received more than 5 seconds sooner, from its time, than the shortest delay of its first ones (5 over 30 seconds at least): its clock jumped ahead | the sequencer | no |
 | `illegalMove` | A revealed move, an action of the poker (a bet, an exchange), a move of the roulette (a pass, a shot), a bid or a discard of the Bid Poker (above the coins of its player, on its own lot, a card not held), a question or a vote of the Minority Game (a question of another player than the asker, a vote of a player eliminated, a vote neither yes nor no), a move of the Contraband (a trunk committed by another player than the smuggler, a call by another player than the inspector, a trunk out of the rules), an apple of the Garden of Eden (committed by a player out of paradise, revealed as something else than an apple), or a move of the Fixed Roulette (a ball and bets committed by the punter, bets of the croupier in the phase of the punter, bets out of the rules, a ball revealed off the wheel) is against the rules | the player | yes |
-| `invalidReveal` | A revealed move does not match its commitment, or its turn, or a random part of a draw, a bid or discards of the Bid Poker, a vote of the Minority Game, a trunk of the Contraband, an apple of the Garden of Eden, or a ball of the Fixed Roulette, its commitment | the player | yes |
+| `invalidReveal` | A revealed move does not match its commitment, or its turn, or a random part of a draw, a bid or discards of the Bid Poker, a vote of the Minority Game, a trunk of the Contraband, an apple of the Garden of Eden, or a ball of the Fixed Roulette, its commitment. At the Infection Game, a journal that is not the one its player committed to, a closed room opened to everyone whose device is not the one told, and, at the end, a contact, a healing or a device against the rules | the player | yes; what the end of the Infection Game finds stays applied, its player out of the ranking |
 | `invalidShuffle` | A deck is not one (a card missing or twice), or, once the keys are disclosed, not made from the previous one with the keys of its player | the player | a deck that is not one breaks the deck |
 | `invalidCardKey` | A key is malformed, does not give the card to its recipient (with two players), or is not the one disclosed at the end of the game | the player | a malformed key |
-| `invalidLoad` | A key of a cylinder without the proof of its player, or a load without the proofs of its bullets | the player | yes |
-| `invalidSpin` | A spin of a cylinder is not one (a chamber missing or out of the group), or, once the keys are disclosed, not the cylinder received turned | the player | a spin that is not a cylinder breaks the cylinder |
-| `invalidShare` | A share of a chamber without its proof, or a key disclosed that is not the one of its player | the player | yes |
-| `invalidMessage` | A message of the chat not of the form the composer sends: over 1000 characters, or blank. The first one of each author only, the same block on every page. A key or a message of a private conversation: a key malformed or a 17th one, an envelope malformed, naming keys not published by their participants, its sender not among its recipients or not a member, a recipient not a member, a message of the other kind than its conversation, a watched message malformed, holding a link, or of a participant not a member, reported by every page alike; a text not decrypted or not of the form of the composer, reported by its recipient only. The first one of each author for each of the two (see [Checking the messages](#checking-the-messages)). Settings of a match its game does not offer (see [The start of a match](#the-start-of-a-match)) | the player | yes |
+| `invalidLoad` | A key of a cylinder without the proof of its player, or a load without the proofs of its bullets; a key or a part of the key of the Infection Game without its proof | the player | yes; the seats of the Infection Game open again |
+| `invalidSpin` | A spin of a cylinder is not one (a chamber missing or out of the group), or, once the keys are disclosed, not the cylinder received turned; a rotation of the draw of the Infection Game without its proof | the player | a spin that is not a cylinder breaks the cylinder; the seats of the Infection Game open again |
+| `invalidShare` | A share of a chamber without its proof, or a key disclosed that is not the one of its player; at the Infection Game, a part of the key dealt wrong, or a complaint about a right one, a state blinded or a share of it without its proof | the player | yes; a part of the key wrong, the seats of the Infection Game open again |
+| `invalidMessage` | A message of the chat not of the form the composer sends: over 1000 characters, or blank. The first one of each author only, the same block on every page. A key or a message of a private conversation: a key malformed or a 17th one, an envelope malformed, naming keys not published by their participants, its sender not among its recipients or not a member, a recipient not a member, a message of the other kind than its conversation, a watched message malformed, holding a link, or of a participant not a member, reported by every page alike; a text not decrypted or not of the form of the composer, reported by its recipient only. The first one of each author for each of the two (see [Checking the messages](#checking-the-messages)). Settings of a match its game does not offer (see [The start of a match](#the-start-of-a-match)). A malformed message of the Infection Game, or an envelope of a closed room its recipients can not open, reported by them only | the player | yes |
 
 The reasons **against the sequencer** count to take the ordering away from it: only reports from
 connected participants other than the sequencer count, and more than half of them must have reported
@@ -743,7 +762,8 @@ The chess game sends its `SC_GS_*` messages through the `chess` chain, the Seven
 messages through the `poker` chain, the roulette its `RR_*` messages through the `roulette` chain, the Bid Poker its
 `BP_*` messages through the `bid` chain, the Minority Game its `MG_*` messages through the `minority` chain, the
 Contraband its `CB_*` messages through the `contraband` chain, the Garden of Eden its `GE_*` messages through the `eden`
-chain, the Fixed Roulette its `FR_*` messages through the `fixed` chain, the chat `chatMessage` through the `chat`
+chain, the Fixed Roulette its `FR_*` messages through the `fixed` chain, the Infection Game its `IG_*` messages through
+the `infection` chain, the chat `chatMessage` through the `chat`
 chain, the private conversations `PV_key` (`{ key }`, the public key of agreement of its sender) and `PV_message`
 (`{ conversation, id, key, parts }`, see [A message and its parts](#a-message-and-its-parts)) through the `private`
 chain, and `PV_watched` (`{ conversation, id, at, text }`, see [A watched conversation](#a-watched-conversation))

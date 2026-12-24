@@ -12,6 +12,7 @@
       "fixedRoulette": "Nieruchoma ruletka",
       "gardenOfEden": "Eden",
       "home": "Start",
+      "infectionGame": "Infekcja",
       "minorityGame": "Mniejszość",
       "poker": "Poker",
       "roulette": "Ruletka"
@@ -73,6 +74,11 @@
       "action": "Graj",
       "description": "Od 3 do 8 graczy 13 razy wybiera w tajemnicy jabłko złote, srebrne lub czerwone: wszyscy wygrywają tylko wtedy, gdy wszyscy sobie ufają.",
       "title": "Ogród Eden"
+    },
+    "infectionGame": {
+      "action": "Graj",
+      "description": "Od 5 do 8 graczy styka swoje urządzenia: każdy kontakt tworzy szczepionkę albo szerzy infekcję, a nikt nie wie, kto ją nosi.",
+      "title": "Gra w infekcję"
     },
     "intro": "Utwórz pokój albo dołącz do jednego z otwartych pokojów: gracze łączą się ze sobą bezpośrednio.",
     "minorityGame": {

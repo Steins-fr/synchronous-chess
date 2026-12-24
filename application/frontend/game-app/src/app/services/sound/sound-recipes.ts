@@ -73,6 +73,19 @@ export const SOUND_RECIPES: Readonly<Record<SynthesizedSoundEffect, ReadonlyArra
         noise({ filter: 'lowpass', frequency: 700, q: 1, duration: 0.06, gain: 0.5, attack: 0.002 }),
         noise({ filter: 'bandpass', frequency: 2400, q: 2, at: 0.03, duration: 0.09, gain: 0.12 }),
     ],
+    // The device ringing twice, for its player to look at it
+    [SoundEffect.DEVICE_ASKED]: [0, 0.16].map((at: number) => tone({ wave: 'triangle', frequency: 988, at, duration: 0.1, gain: 0.3, attack: 0.005 })),
+    // A short electronic beep
+    [SoundEffect.DEVICE_BEEP]: [
+        tone({ wave: 'sine', frequency: 1480, duration: 0.09, gain: 0.25, attack: 0.004 }),
+        tone({ wave: 'triangle', frequency: 740, duration: 0.07, gain: 0.12, attack: 0.004 }),
+    ],
+    // A heavy door against its frame, then its latch
+    [SoundEffect.DOOR_CLOSED]: [
+        tone({ wave: 'sine', frequency: 110, to: 65, duration: 0.18, gain: 0.7, attack: 0.002 }),
+        noise({ filter: 'lowpass', frequency: 500, q: 1, duration: 0.1, gain: 0.5, attack: 0.002 }),
+        ...snap(0.16, 0.35),
+    ],
     // A soft pop, rising
     [SoundEffect.SEAT_TAKEN]: [
         tone({ wave: 'sine', frequency: 440, to: 660, duration: 0.12, gain: 0.3, attack: 0.005 }),

@@ -29,9 +29,9 @@ The code lives in `application/frontend/game-app/src/app/modules/mental-poker`.
 | `MentalDeckTable` | `classes/mental-deck-table.ts` | The decks of a game: receives their messages from the start of the session, keeps the ones of a deck not created yet |
 | `MentalDeck` | `classes/mental-deck.ts` | A deck of a game: applies its messages, makes and sends the steps and the keys of the local player, reads its cards, tells the time of a player is over |
 | `verifyDeck` | `classes/deck-verification.ts` | Checks a deck once every player disclosed its keys |
-| `SecretStore` | `classes/secret-store.ts` | Keeps the secrets of the player across the reloads of the page, for a deck or a cylinder |
-| `KeptSecrets` | `classes/kept-secrets.ts` | The secrets of the player in a deck or a cylinder: read from the `SecretStore`, drawn and stored first, dropped once they are not the ones of the chain, lost once |
-| `StepRunner` | `classes/step-runner.ts` | Makes the steps of the player in a deck or a cylinder one at a time, again when the chain changed meanwhile, a step failing logged |
+| `SecretStore` | `classes/secret-store.ts` | Keeps the secrets of the player across the reloads of the page, for a deck, a cylinder or a match of the Infection Game |
+| `KeptSecrets` | `classes/kept-secrets.ts` | The secrets of the player in a deck, a cylinder or a match of the Infection Game: read from the `SecretStore`, drawn and stored first, dropped once they are not the ones of the chain, lost once |
+| `StepRunner` | `classes/step-runner.ts` | Makes the steps of the player in a deck, a cylinder or a match of the Infection Game one at a time, again when the chain changed meanwhile, a step failing logged |
 | `ExponentialElGamal` | `classes/exponential-elgamal.ts` | Another cipher of the same group, a count hidden in each cipher text (see [The exponential ElGamal](#the-exponential-elgamal)) |
 | `zk-proofs` | `classes/zk-proofs.ts` | The proofs of the exponential ElGamal: equal logarithms (Schnorr, Chaum-Pedersen), a bit |
 | `ThresholdKey`, `KeyDeal` | `classes/threshold-key.ts` | A key shared between N players, a majority of them decrypting (see [A draw nobody knows](#a-draw-nobody-knows)) |
@@ -247,8 +247,9 @@ is an encryption of 0, a player loading neither more nor fewer bullets than the 
 
 ## A draw nobody knows
 
-The Infection Game (#261) draws its first infected players without any participant knowing them, then lets a single player
-read its own state. Its bricks know nothing of the game, and are not used by another one yet.
+The Infection Game draws its first infected players without any participant knowing them, then lets a single player
+read its own state (see [Infection Game session](infection-game-session.md)). Its bricks know nothing of the game, and are
+not used by another one yet.
 
 ### A key shared by a majority
 

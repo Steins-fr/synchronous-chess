@@ -46,7 +46,7 @@ npm test             # Vitest in watch mode
 npm run test:ci      # single run with coverage (what CI runs)
 npm run lint         # ESLint (Angular, template, RxJS and stylistic rules)
 npm run e2e          # Playwright end-to-end tests of the rooms (see Browser testing), local only
-npm run e2e:fast     # the e2e scenarios but the slow ones (1.5 minute), e2e:slow for these only (7.5 minutes)
+npm run e2e:fast     # the e2e scenarios but the slow ones (11 minutes), e2e:slow for these only (25 minutes)
 ```
 
 Run some specs: `npx ng test --watch=false --include='src/app/path/to/**/*.spec.ts'`. A plain
@@ -144,7 +144,7 @@ run by the CI.
   of 10 games and its four calls, each trunk revealed holding the table, the 13 rounds of the Garden of
   Eden, an apple missed after 30 seconds, a punter of the Fixed Roulette not betting in 30 seconds, a ball not revealed,
   claimed after 15 seconds and 15 more for a player away, its match of 10 games, the ball revealed staying a second in
-  its pocket each game. Tag a new scenario lasting 20 seconds or more. `npm run e2e` runs both.
+  its pocket each game, the matches of the Infection Game. Tag a new scenario lasting 20 seconds or more. `npm run e2e` runs both.
 - Starting the servers takes Playwright several minutes: to run the suites more than once, start the local API and
   the game app apart (`npm run serve:local` in each), then stop them.
 
@@ -173,7 +173,8 @@ run by the CI.
   `historyLines()` and `pastLines()` of `e2e/room-participant.ts`. `#history-close` closes it.
 - The private conversations a game declares (`PrivateConversations`, see `documentation/blockchain-and-anti-cheat.md`)
   are a third content of the panel (`#room-private`), shown by the button `#room-private-toggle` (`Private`, the unread
-  messages on its badge) to their members only: the Contraband declares them, a spectator has none. A watched
+  messages on its badge) to their members only: the Contraband and the
+  Infection Game (a closed room, its tab gone with its door open when nobody wrote in it) declare them, a spectator has none. A watched
   conversation (the talk of the players of a duel, the Fixed Roulette) shows to every participant (`Players' talk`, the panel titled
   `Conversation of the players`): a member writes in it (`Message to bob, read by the whole room`, `Send openly`), the
   others read it without composer (`#private-read-only`, `Only the players write here`). A tab per
@@ -212,7 +213,7 @@ run by the CI.
 
 ### Starting a match
 
-Common to the eight games, before each match (`MatchStart` and `app-match-setup` of `modules/game-table`):
+Common to the nine games, before each match (`MatchStart` and `app-match-setup` of `modules/game-table`):
 
 - Every seated player clicks `Ready` (`#ready`, `aria-pressed` once ready, a second click withdraws) in the band
   `#setup` of the table: the match starts by itself with the last one, enough players seated, and the band leaves the
@@ -233,7 +234,8 @@ Common to the eight games, before each match (`MatchStart` and `app-match-setup`
 
 - The chess page is `/synchronous-chess`, the chat page `/simple-chat`, the Seventeen Poker page `/seventeen-poker`,
   the Russian roulette page `/russian-roulette`, the Bid Poker page `/bid-poker`, the Minority Game page `/minority-game`,
-  the Contraband page `/contraband`, the Garden of Eden page `/garden-of-eden`, the Fixed Roulette page `/fixed-roulette`:
+  the Contraband page `/contraband`, the Garden of Eden page `/garden-of-eden`, the Fixed Roulette page `/fixed-roulette`,
+  the Infection Game page `/infection-game`:
   the home page only links to them. The sound lab `/sound-lab` plays every sound effect of the games, linked from nowhere.
 - Each participant, the host included, takes a seat with the single button below the board (`#seat-bottom`):
   `Play white`, or `Play black` once white is taken. Two tabs are enough. No piece moves before both players are ready.
@@ -442,6 +444,31 @@ Common to the eight games, before each match (`MatchStart` and `app-match-setup`
 - The bets wait the time picked, a reveal 15 seconds, a player away 15 more once; a player missing its time loses the
   match. Every phase closes as soon as its player acted: a match of 10 games takes about 10 seconds when every player
   acts.
+
+### Testing an Infection Game
+
+- The table has 8 seats, `#seat-0` to `#seat-7` of `app-infection-table`: each participant takes one with `Sit here`, 5
+  players at least. The settings: the time of the match (`5 min` to `15 min`), who wins (`Enough vaccines`, `Ranking`, `Half
+  the players`) and the vaccines to have (`2 vaccines` to `4 vaccines`). Once every player is ready, the pages draw the first
+  infected by themselves (`The first infected are drawn: waiting for bob.`), a few seconds, then the players meet (`The players
+  meet in the hall.` for a spectator). See `documentation/infection-game-session.md`.
+- The first infected are drawn, and no page knows them before the end: a scenario asserts a contact made, never what it did.
+- A contact: `Touch` on the seat of a player (named `Ask bob for a contact`), then `Accept` on the page of this one (`Accept the
+  contact of alice`), or the cross (`Refuse the contact of alice`); the pages make it by themselves (`Contact…`). `#last-event`
+  tells it to every page (`0:42 · alice and bob: contact`), `#notebook li` to its players. A request waits 20 seconds, the one
+  refused shows `Refused` for 10.
+- `Use a vaccine` is confirmed by `Use it`. `Check` (`#check-room`) enters the check room: the status tells `Read your device:
+  nobody else sees it.` once read, `#reading` the device (`Healthy, 1 vaccine`), then `Leave` and `Check used`, once in a match.
+- An isolated room (`app-infection-room`, one with 5 players, two from 6): `Enter` (`Enter isolated room 1`), `Close the door`
+  with 2 players in it, `Talk` for its private conversation (`Isolated room 1: alice, bob`), `Leave`, which opens the door. The
+  other pages read `Isolated room 1, closed` and its players only. Once out of it, the device of a player is confirmed by the page of
+  another one: its seat offers no contact meanwhile, wait for `Ask bob for a contact` enabled.
+- The match ends with its time, or once every player clicked `#end-match` (`End the match (0/5)`), the ones away left out. The pages open the
+  devices (`The match is over: the devices open…`), then tell the end step by step for 5 seconds: wait for the status `The match
+  is over.`. `#first` tells the first infected, `#winners` and `#standings` the end, the history what each contact did (`alice infects
+  bob`), the closed rooms included. A player gone for good makes the end wait 30 seconds.
+- The seats left free show before the match and once it is over only. Two scenarios last about 25
+  seconds, the one with a player gone about 50, 5 players connected.
 
 ### Cleanup after every browser test
 

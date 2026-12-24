@@ -12,6 +12,7 @@
       "fixedRoulette": "Roulette fixe",
       "gardenOfEden": "Éden",
       "home": "Accueil",
+      "infectionGame": "Infection",
       "minorityGame": "Minorité",
       "poker": "Poker",
       "roulette": "Roulette"
@@ -73,6 +74,11 @@
       "action": "Jouer",
       "description": "De 3 à 8 joueurs choisissent 13 fois une pomme d'or, d'argent ou rouge, en secret : tous gagnent seulement si tous se font confiance.",
       "title": "Jardin d'Éden"
+    },
+    "infectionGame": {
+      "action": "Jouer",
+      "description": "De 5 à 8 joueurs mettent leurs appareils en contact : chaque contact crée un vaccin ou propage l'infection, et personne ne sait qui la porte.",
+      "title": "Jeu de l'infection"
     },
     "intro": "Créez une salle, ou rejoignez l'une des salles ouvertes : les joueurs se connectent directement entre eux.",
     "minorityGame": {

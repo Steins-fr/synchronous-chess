@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, InjectionToken, input, linkedSignal, OnDestroy, output, Signal, untracked, WritableSignal } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { disabled, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { canRematchOf, pastResultsOf, watchMatch } from '@app/modules/commit-reveal/helpers/commit-reveal-table.helper';
@@ -15,9 +16,13 @@ import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.di
 import { TranslationScope } from '@app/services/language/enums/translation-scope.enum';
 import { scopedKey } from '@app/services/language/scoped-key';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
+import { OneShotSoundEffect } from '@app/services/sound/sound-files';
+import { SoundService } from '@app/services/sound/sound.service';
 import { TranslatableText } from '@app/types/translatable-text.type';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
+import { map, switchMap } from 'rxjs';
 import { DeviceReading } from '../../classes/checks/check-room';
 import { InfectionPayloads } from '../../classes/game-sessions/infection-messages';
 import { InfectionSession, InfectionSessionOptions } from '../../classes/game-sessions/infection-session';
@@ -31,6 +36,7 @@ import { Standing } from '../../classes/rules/standings';
 import { hallClock, secondsLeft } from '../../helpers/hall-clock';
 import { eventTexts, firstInfectedNames, firstInfectedText, matchTime, notebookText, stateText, victoryText } from '../../helpers/infection-texts.helper';
 import { stateReveal, StateReveal } from '../../helpers/state-reveal';
+import { HeardInfectionTable, tableSounds } from '../../helpers/table-sound.helper';
 import { CheckRoomState, InfectionCheckRoomComponent } from '../infection-check-room/infection-check-room.component';
 import { DeviceView, InfectionDeviceComponent } from '../infection-device/infection-device.component';
 import { InfectionNotebookComponent } from '../infection-notebook/infection-notebook.component';
@@ -108,6 +114,7 @@ export class InfectionTableComponent implements OnDestroy {
     /** The conversation the local player asks for, by its id: the panel of the room shows it */
     public readonly talk = output<string>();
     private readonly options: InfectionSessionOptions = inject(INFECTION_SESSION_OPTIONS);
+    private readonly soundService: SoundService = inject(SoundService);
 
     protected readonly session: Signal<InfectionSession> = computed((): InfectionSession => {
         const room: Room<InfectionPayloads> = this.room();
@@ -395,6 +402,50 @@ export class InfectionTableComponent implements OnDestroy {
                 ? { key: this.key(marker('table.pastClosed', undefined, 'infection')) }
                 : { key: this.key(marker('table.past', undefined, 'infection')), params: { count: winners.length, names: this.names(winners, players) } };
         });
+
+    // The table as the page last heard it, once its session applies live messages
+    private liveSession: InfectionSession | null = null;
+    private heard: Readonly<{ session: InfectionSession; game: InfectionGameState | null; table: Readonly<HeardInfectionTable> }> | null = null;
+    private readonly heardTable: Signal<Readonly<HeardInfectionTable>> = computed((): Readonly<HeardInfectionTable> => {
+        const game: InfectionGameState | null = this.game();
+        // Once the meetings are over, every page learns the contacts of the closed rooms
+        const isMeeting: boolean = game?.phase() === InfectionPhase.PLAYING;
+        return {
+            seatsTaken: this.session().tableSeats.seatsTaken(),
+            asked: isMeeting && this.me() !== null ? this.requests().filter(({ to }: ContactRequest) => to === this.me()) : [],
+            contacts: isMeeting ? this.knownEvents().filter(({ kind }: InfectionEvent) => kind === InfectionEventKind.CONTACT).length : 0,
+            stays: game?.rooms.stays().length ?? 0,
+            // None opens in a match nobody could open
+            opened: game?.result()?.world ? this.reveal.opened() : 0,
+            end: this.winners()?.tone ?? null,
+        };
+    });
+
+    // A session catches up with the history of the room before its first live message: the table hears the changes from there
+    private readonly catchingUp = toObservable(this.session).pipe(
+        switchMap((session: InfectionSession) => session.caughtUp.pipe(map(() => session))),
+        takeUntilDestroyed(),
+    ).subscribe((session: InfectionSession) => {
+        this.liveSession = session;
+        this.heard = { session, game: session.game(), table: this.heardTable() };
+    });
+
+    // A change of the table plays its sounds on every page, a hidden one included: a new match starts from an empty one
+    private readonly sounds = effect(() => {
+        const session: InfectionSession = this.session();
+        const game: InfectionGameState | null = this.game();
+        const table: Readonly<HeardInfectionTable> = this.heardTable();
+        const previous: typeof this.heard = this.heard;
+        this.heard = { session, game, table };
+        if (previous?.session !== session) {
+            this.soundService.preload([SoundEffect.SEAT_TAKEN, SoundEffect.DEVICE_ASKED, SoundEffect.DEVICE_BEEP, SoundEffect.DOOR_CLOSED]);
+        }
+        if (this.liveSession !== session || previous?.session !== session) {
+            return;
+        }
+        const before: Readonly<HeardInfectionTable> = previous.game === game ? previous.table : { ...previous.table, asked: [], contacts: 0, stays: 0, opened: 0, end: null };
+        untracked(() => tableSounds(before, table).forEach((sound: OneShotSoundEffect) => this.soundService.play(sound)));
+    });
 
     // The players away the local player told as it agreed to end the match: once others leave, its page tells them, for the
     // match to end without them

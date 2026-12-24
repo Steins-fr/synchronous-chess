@@ -13,7 +13,6 @@ export const minorityGamePath: string = 'minority-game';
 export const contrabandPath: string = 'contraband';
 export const gardenOfEdenPath: string = 'garden-of-eden';
 export const fixedRoulettePath: string = 'fixed-roulette';
-// Linked from nowhere yet: the isolated rooms of the game are to come
 export const infectionGamePath: string = 'infection-game';
 // Developer tooling, linked from nowhere: every sound of the games, to listen to them
 export const soundLabPath: string = 'sound-lab';

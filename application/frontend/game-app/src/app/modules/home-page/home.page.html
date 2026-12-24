@@ -90,6 +90,26 @@
             <p class="muted-note">{{ t('fixedRoulette.description') }}</p>
             <span class="game-card-action">{{ t('fixedRoulette.action') }} <mat-icon>arrow_forward</mat-icon></span>
         </a>
+        <a [routerLink]="infectionGamePath" class="game-card" id="game-card-infection-game">
+            <!-- A virus: its body, the spikes around it -->
+            <span aria-hidden="true" class="game-card-glyph">
+                <svg class="size-18" fill="currentColor" fill-rule="evenodd" viewBox="0 0 100 100">
+                    <path d="M22 50 a28 28 0 1 0 56 0 a28 28 0 1 0 -56 0 Z M34 43 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M55 49 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z M43 63 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z" />
+                    <path d="M74 52.5 L90 52.5 L90 47.5 L74 47.5 Z M65.2 68.7 L76.5 80.1 L80.1 76.5 L68.7 65.2 Z M47.5 74 L47.5 90 L52.5 90 L52.5 74 Z M31.3 65.2 L19.9 76.5 L23.5 80.1 L34.8 68.7 Z M26 47.5 L10 47.5 L10 52.5 L26 52.5 Z M34.8 31.3 L23.5 19.9 L19.9 23.5 L31.3 34.8 Z M52.5 26 L52.5 10 L47.5 10 L47.5 26 Z M68.7 34.8 L80.1 23.5 L76.5 19.9 L65.2 31.3 Z" />
+                    <circle cx="91" cy="50" r="6" />
+                    <circle cx="79" cy="79" r="6" />
+                    <circle cx="50" cy="91" r="6" />
+                    <circle cx="21" cy="79" r="6" />
+                    <circle cx="9" cy="50" r="6" />
+                    <circle cx="21" cy="21" r="6" />
+                    <circle cx="50" cy="9" r="6" />
+                    <circle cx="79" cy="21" r="6" />
+                </svg>
+            </span>
+            <h2 class="m-0 mat-title-large">{{ t('infectionGame.title') }}</h2>
+            <p class="muted-note">{{ t('infectionGame.description') }}</p>
+            <span class="game-card-action">{{ t('infectionGame.action') }} <mat-icon>arrow_forward</mat-icon></span>
+        </a>
         <a [routerLink]="chatPath" class="game-card" id="game-card-chat">
             <!-- Material sizes its icons out of any layer, above the utilities -->
             <span aria-hidden="true" class="game-card-visual bg-app-surface text-app-accent-text">

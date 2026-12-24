@@ -65,6 +65,12 @@ The roulette that does not spin of the manga *Liar Game*, for two players: a fix
 
 No one reads the ball before the punter bet, not even the server: the page of the croupier sends the hash of the ball with its bets, then reveals it once the punter bet, and a ball withheld loses the match. No one picks the first croupier: it is drawn from a sealed random part of each player. See [Fixed Roulette session](documentation/fixed-roulette-session.md).
 
+### Infection Game demo
+
+The Infection Game of the manga *Liar Game* for 5 to 8 players: each one holds a device, and one or two of them are infected in secret, without knowing it. A contact of two healthy players makes a vaccine each, once per pair; a contact with an infected one infects the healthy one, whose vaccine, if it has any, heals the infected one in exchange. Each player takes a seat with `Sit here`, the first one seated picks the time of the match and who wins it, and the match starts once every seated player clicks `Ready`. In the hall, everyone sees who touches whom; behind the closed door of an isolated room, only its 2 or 3 players know what they do and say. A player reads its own device once in a match, alone in the check room. In the end, the healthy players with enough vaccines win, else the first of the ranking.
+
+No page knows who is infected, not even the one of the player: the pages draw the first infected together, encrypted, and the state of each device is computed without ever being decrypted. It takes more than half of the players to read anything, and they do it only for a player in the check room, who alone reads the answer, and at the end, when every page checks every contact. See [Infection Game session](documentation/infection-game-session.md).
+
 ### Chat demo
 
 A simple chat demo with ping displayed between peers. For the moment, you have to click on the send button for sending the message. The `Enter` key is not supported.
@@ -116,14 +122,15 @@ The API is composed of 4 lambdas for managing websocket connection, disconnectio
 ### **Frontend**
 ---
 
-The synchronous chess board game, the Seventeen Poker, the 24-shot Russian roulette, the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette, with chat.
+The synchronous chess board game, the Seventeen Poker, the 24-shot Russian roulette, the Bid Poker, the Minority Game, the Contraband, the Garden of Eden, the Fixed Roulette and the Infection Game, with chat.
 
 The players exchange their moves and chat messages directly over WebRTC, through block chains ordered by the host,
 which the other participants watch for cheats. The moves stay hidden until both players are committed, the
 cards of the poker until their showdown, the bullets of the roulette until their chamber fires, the bids of the Bid
 Poker until their auction closes, the votes of the Minority Game until every player voted, the trunks of the
-Contraband until their inspector called, the apples of the Garden of Eden until every player picked one, and the ball of
-the Fixed Roulette until the punter bet; the private conversations of the Contraband are encrypted end to end.
+Contraband until their inspector called, the apples of the Garden of Eden until every player picked one, the ball of
+the Fixed Roulette until the punter bet, and the infected of the Infection Game until its end; the private conversations of
+the Contraband and of the Infection Game are encrypted end to end.
 See [Block chains and anti-cheat](documentation/blockchain-and-anti-cheat.md),
 [Chess game session](documentation/chess-game-session.md), [Mental poker](documentation/mental-poker.md),
 [Seventeen Poker session](documentation/seventeen-poker-session.md),
@@ -131,8 +138,9 @@ See [Block chains and anti-cheat](documentation/blockchain-and-anti-cheat.md),
 [Bid Poker session](documentation/bid-poker-session.md),
 [Minority Game session](documentation/minority-game-session.md),
 [Contraband session](documentation/contraband-session.md),
-[Garden of Eden session](documentation/garden-of-eden-session.md) and
-[Fixed Roulette session](documentation/fixed-roulette-session.md).
+[Garden of Eden session](documentation/garden-of-eden-session.md),
+[Fixed Roulette session](documentation/fixed-roulette-session.md) and
+[Infection Game session](documentation/infection-game-session.md).
 
 **Required**: Backend API (its websocket API and its HTTP API).
 
