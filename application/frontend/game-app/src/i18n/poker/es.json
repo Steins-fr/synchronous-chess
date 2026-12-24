@@ -27,6 +27,7 @@
       "deal": "Desde la segunda mano de una partida, el crupier tiene 45 segundos para repartir: agotado el tiempo, la mano se reparte en su lugar. La ausencia de un jugador da 30 segundos más, una sola vez: si sigue ausente al acabarse el tiempo, pierde la partida.",
       "exchange": "Cambio: cada jugador, por turno, descarta cartas y roba otras tantas; el segundo roba de las cartas que quedan.",
       "firstRound": "Primera ronda: pasar, apostar, subir, igualar o retirarse. Si los dos jugadores pasan, los antes van a la banca.",
+      "keys": "Las páginas de los jugadores barajan y dan las claves de las cartas por sí solas: el jugador cuya página no lo hace en 45 segundos, 30 más una sola vez mientras un jugador está ausente, pierde la partida, y el otro se lleva el bote.",
       "ready": "La primera mano de una partida se reparte cuando los dos jugadores están listos: después, los jugadores reparten por turnos.",
       "secondRound": "Segunda ronda: una apuesta es al menos la de la primera ronda, y de 30 fichas como máximo.",
       "showdown": "Enfrentamiento: la mejor mano se lleva el bote. Un jugador que se retira se lo deja al otro.",
@@ -82,8 +83,8 @@
     "pot": "Bote {pot}",
     "result": {
       "draw": "Empate: los dos jugadores terminan con {chips, plural, one {# ficha} other {# fichas}}.",
-      "forfeit": "Se acabó el tiempo en ausencia de {loser}: {winner} gana la partida.",
       "stopped": "Detenida: se hizo trampa con una baraja.",
+      "timeout": "Se acabó el tiempo de {loser}: {winner} gana la partida.",
       "win": "{winner} gana la partida con {chips, plural, one {# ficha} other {# fichas}}."
     },
     "seat": {

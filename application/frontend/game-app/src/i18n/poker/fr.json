@@ -27,6 +27,7 @@
       "deal": "À partir de la deuxième main d'une partie, le donneur a 45 secondes pour distribuer : le temps écoulé, la main est distribuée pour lui. L'absence d'un joueur donne 30 secondes de plus, une seule fois : toujours absent le temps écoulé, le joueur perd la partie.",
       "exchange": "Échange : chaque joueur à son tour défausse des cartes et en tire autant ; le second tire parmi les cartes restantes.",
       "firstRound": "Premier tour : chaque joueur parle, mise, relance, suit ou se couche. Si les deux joueurs parlent, les antes vont à la banque.",
+      "keys": "Les pages des joueurs mélangent le paquet et donnent les clés des cartes d'elles-mêmes : un joueur dont la page ne le fait pas en 45 secondes, 30 de plus une seule fois pendant l'absence d'un joueur, perd la partie, et l'autre remporte le pot.",
       "ready": "La première main d'une partie est distribuée dès que les deux joueurs sont prêts : ensuite, les joueurs distribuent à tour de rôle.",
       "secondRound": "Second tour : une mise vaut au moins celle du premier tour, et 30 jetons au plus.",
       "showdown": "Abattage : la meilleure main remporte le pot. Un joueur qui se couche le laisse à l'autre.",
@@ -82,8 +83,8 @@
     "pot": "Pot {pot}",
     "result": {
       "draw": "Égalité : les deux joueurs finissent avec {chips, plural, one {# jeton} other {# jetons}}.",
-      "forfeit": "Temps écoulé en l'absence de {loser} : {winner} gagne la partie.",
       "stopped": "Arrêtée : un paquet a été triché.",
+      "timeout": "Temps écoulé pour {loser} : {winner} gagne la partie.",
       "win": "{winner} gagne la partie avec {chips, plural, one {# jeton} other {# jetons}}."
     },
     "seat": {

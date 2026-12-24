@@ -27,6 +27,7 @@
       "deal": "Od drugiego rozdania partii krupier ma 45 sekund na rozdanie: po upływie czasu karty są rozdawane za niego. Gdy gracz jest nieobecny, czas raz wydłuża się o 30 sekund: gracz, który nie wrócił przed jego upływem, przegrywa partię.",
       "exchange": "Wymiana: każdy gracz po kolei odrzuca karty i dobiera tyle samo; drugi dobiera z pozostałych kart.",
       "firstRound": "Pierwsza runda licytacji: czekaj, postaw, przebij, sprawdź albo pas. Jeśli obaj gracze czekają, ante trafiają do banku.",
+      "keys": "Strony graczy same tasują talię i przekazują klucze kart: gracz, którego strona nie zrobi tego w 45 sekund, raz wydłużone o 30, gdy gracz jest nieobecny, przegrywa partię, a drugi zgarnia pulę.",
       "ready": "Pierwsze rozdanie partii następuje, gdy obaj gracze są gotowi: potem gracze rozdają na zmianę.",
       "secondRound": "Druga runda licytacji: stawka wynosi co najmniej tyle, co w pierwszej rundzie, i najwyżej 30 żetonów.",
       "showdown": "Odkrycie kart: najlepszy układ zgarnia pulę. Gracz, który pasuje, zostawia ją drugiemu.",
@@ -82,8 +83,8 @@
     "pot": "Pula {pot}",
     "result": {
       "draw": "Remis: obaj gracze kończą z {chips, plural, one {# żetonem} few {# żetonami} many {# żetonami} other {# żetonu}}.",
-      "forfeit": "Czas minął podczas nieobecności gracza {loser}: {winner} wygrywa partię.",
       "stopped": "Przerwana: w talii oszukano.",
+      "timeout": "Czas gracza {loser} minął: {winner} wygrywa partię.",
       "win": "{winner} wygrywa partię, mając {chips, plural, one {# żeton} few {# żetony} many {# żetonów} other {# żetonu}}."
     },
     "seat": {

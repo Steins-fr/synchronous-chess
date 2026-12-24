@@ -8,7 +8,7 @@ import { TestHelper } from '@testing/test.helper';
 import { TEST_GROUP } from '@testing/sra-test-group';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CardKey, CardKeysMessage, DeckStepMessage, mentalDeckBlockChains, MentalDeckMessageType, MentalDeckPayloads } from '../mental-deck-messages';
-import { DeckSecrets, DeckVerification, MentalDeck } from './mental-deck';
+import { DeckSecrets, DeckTimeoutError, DeckVerification, MentalDeck } from './mental-deck';
 import { MentalDeckTable } from './mental-deck-table';
 import { DeckPhase } from './mental-deck-state';
 import { SecretStore } from './secret-store';
@@ -66,7 +66,7 @@ describe('MentalDeck', () => {
 
     /** Deals the cards on every participant, as the game does when its message applies */
     function deal(positions: ReadonlyArray<number>, recipient: string, ofDecks: ReadonlyArray<MentalDeck> = decks): Promise<void[]> {
-        return Promise.all(ofDecks.map((of: MentalDeck) => of.deal(positions, recipient)));
+        return Promise.all(ofDecks.map((of: MentalDeck) => of.deal([{ positions, recipient }])));
     }
 
     function open(positions: ReadonlyArray<number>, ofDecks: ReadonlyArray<MentalDeck> = decks): Promise<ReadonlyArray<ReadonlyMap<number, number | undefined>>> {
@@ -102,6 +102,7 @@ describe('MentalDeck', () => {
             [MentalDeckMessageType.LOCK]: BlockChainName.CHESS,
             [MentalDeckMessageType.KEYS]: BlockChainName.CHESS,
             [MentalDeckMessageType.DISCLOSE]: BlockChainName.CHESS,
+            [MentalDeckMessageType.TIMEOUT]: BlockChainName.CHESS,
         });
     });
 
@@ -282,7 +283,7 @@ describe('MentalDeck', () => {
             const [a, , c] = table({ b: tampering(MentalDeckMessageType.SHUFFLE, (payload: DeckStepMessage) => ({ ...payload, cards: payload.cards.map(() => payload.cards[0]) })) });
 
             // When
-            const dealt: Promise<void> = c.deal(hand(0), 'a');
+            const dealt: Promise<void> = c.deal([{ positions: hand(0), recipient: 'a' }]);
 
             // Then
             await expect(dealt).rejects.toThrow('The deck game:1 is broken');
@@ -333,7 +334,7 @@ describe('MentalDeck', () => {
         test('should report malformed keys and disclosures, and take the next ones', async () => {
             // Given
             const [a, , c] = table();
-            const dealt: Promise<void[]> = Promise.all([c.deal(hand(0), 'a'), a.deal(hand(0), 'a')]);
+            const dealt: Promise<void[]> = Promise.all([c.deal([{ positions: hand(0), recipient: 'a' }]), a.deal([{ positions: hand(0), recipient: 'a' }])]);
             await ready(c);
 
             // When
@@ -350,7 +351,7 @@ describe('MentalDeck', () => {
             expect(hub.reported().filter((report: string) => report.startsWith('c'))).toEqual(Array.from({ length: 7 }, () => `c ${ CheatReason.INVALID_CARD_KEY } b`));
             // The keys of b come once b deals them too
             expect(c.waitingFor()).toEqual(['a', 'b']);
-            void decks[1].deal(hand(0), 'a');
+            void decks[1].deal([{ positions: hand(0), recipient: 'a' }]);
             await dealt;
             expect(a.cards().size).toEqual(5);
         });
@@ -378,10 +379,10 @@ describe('MentalDeck', () => {
     test('should take the keys given before the game of the participant asks for them, its game being late', async () => {
         // Given the games of b and c deal the cards of a, its game later
         const [a, b, c] = table();
-        await Promise.all([b.deal(hand(0), 'a'), c.deal(hand(0), 'a')]);
+        await Promise.all([b.deal([{ positions: hand(0), recipient: 'a' }]), c.deal([{ positions: hand(0), recipient: 'a' }])]);
 
         // When
-        await a.deal(hand(0), 'a');
+        await a.deal([{ positions: hand(0), recipient: 'a' }]);
 
         // Then
         expect(a.cards().size).toEqual(5);
@@ -450,8 +451,8 @@ describe('MentalDeck', () => {
         const [a] = table();
 
         // Then
-        expect(() => a.deal([0], 'c')).toThrow('c plays no deck');
-        expect(() => a.deal([SIZE], 'a')).toThrow(`No card at ${ SIZE }`);
+        expect(() => a.deal([{ positions: [0], recipient: 'c' }])).toThrow('c plays no deck');
+        expect(() => a.deal([{ positions: [SIZE], recipient: 'a' }])).toThrow(`No card at ${ SIZE }`);
         expect(() => a.open([0.5])).toThrow('No card at 0.5');
         expect(() => a.open([-1])).toThrow('No card at -1');
     });
@@ -474,12 +475,200 @@ describe('MentalDeck', () => {
         const [a, b] = ['a', 'b'].map((name: string) => page(name).deck({ id: ID, size: SIZE, players: ['a', 'b'] }));
 
         // When
-        await Promise.all([a, b].map((of: MentalDeck) => of.deal(hand(0), 'a')));
+        await Promise.all([a, b].map((of: MentalDeck) => of.deal([{ positions: hand(0), recipient: 'a' }])));
 
         // Then
         expect(a.cards().size).toEqual(5);
         expect((messagesOf(MentalDeckMessageType.SHUFFLE)[0].payload as DeckStepMessage).cards[0].length).toBeGreaterThan(500);
     }, 30_000);
+
+    describe('timeout', () => {
+        /** The keys of a player never reach the chain, its page connected */
+        const withheld = (): Tamper => (message: AppMessage) => message.type === MentalDeckMessageType.KEYS ? { ...message, type: 'withheld' } : message;
+
+        /** How each deal or opening ended: the players late, or none once settled */
+        function endOf(wait: Promise<unknown>): Promise<ReadonlyArray<string>> {
+            return wait.then(() => [], (error: unknown) => {
+                if (error instanceof DeckTimeoutError) {
+                    return error.late;
+                }
+                throw error;
+            });
+        }
+
+        /** Both hands dealt together, as a game does */
+        const dealHands = (of: MentalDeck): Promise<ReadonlyArray<string>> => endOf(of.deal([{ positions: hand(0), recipient: 'a' }, { positions: hand(5), recipient: 'b' }]));
+
+        /** The page of a spectator joining late: it receives the history of the room before its game creates the deck */
+        function joiningLate(name: string): MentalDeck {
+            const late: MentalDeckTable = page(name);
+            hub.replay(rooms.get(name) as Room<MentalDeckPayloads>);
+            return late.deck({ id: ID, size: SIZE, players: ['a', 'b'], cipher });
+        }
+
+        test.each([
+            { step: 'shuffle', waits: 0, progress: '1:1', phase: DeckPhase.SHUFFLING },
+            { step: 'lock', waits: 1, progress: '3:1', phase: DeckPhase.LOCKING },
+        ])('should end the deal waiting for the $step of a player, on every page alike', async ({ waits, progress, phase }) => {
+            // Given
+            hub.hold('b');
+            const [a, b, c] = table();
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(hub.held).toHaveLength(1));
+            if (waits > 0) {
+                hub.release();
+                hub.hold('b');
+                await vi.waitFor(() => expect(hub.held).toHaveLength(1));
+            }
+            expect(a.progress()).toEqual(progress);
+            expect(a.phase()).toEqual(phase);
+            expect(a.waitingFor()).toEqual(['b']);
+
+            // When
+            a.claimTimeout();
+
+            // Then
+            expect(await ends).toEqual([['b'], ['b'], ['b']]);
+
+            // When b is back, its step coming late
+            hub.release();
+            await ready(a, b, c);
+
+            // Then the deck goes on to be checked, and a page joining later finds the same player late
+            expect(await dealHands(joiningLate('d'))).toEqual(['b']);
+            expect(await disclose()).toEqual([DeckVerification.FAIR, DeckVerification.FAIR, DeckVerification.FAIR]);
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should end the deal waiting for the keys of a player, the ones coming late changing nothing', async () => {
+            // Given
+            const [a, b, c] = table({ b: withheld() });
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(a.waitingFor()).toEqual(['b']));
+
+            // When
+            a.claimTimeout();
+
+            // Then
+            expect(await ends).toEqual([['b'], ['b'], ['b']]);
+
+            // When b gives everything
+            expect(await disclose()).toEqual([DeckVerification.FAIR, DeckVerification.FAIR, DeckVerification.FAIR]);
+
+            // Then
+            expect(await dealHands(joiningLate('d'))).toEqual(['b']);
+            expect(hub.reports).toEqual([]);
+        });
+
+        test('should tell the timeout with its message, naming the opening waited for', async () => {
+            // Given
+            const [a, b, c] = table({ b: withheld() });
+            await deal(hand(5), 'b');
+            const opened = [b, c].map((of: MentalDeck) => endOf(of.open(hand(5))));
+            const own: Promise<unknown> = a.open(hand(5));
+            await vi.waitFor(() => expect(a.waitingFor()).toEqual(['b']));
+
+            // When
+            a.claimTimeout();
+
+            // Then
+            const [timeout] = messagesOf(MentalDeckMessageType.TIMEOUT);
+            expect(timeout).toEqual({ from: 'a', type: MentalDeckMessageType.TIMEOUT, payload: { deck: ID, step: 4, wait: 1 } });
+            await expect(own).rejects.toThrow('b ran out of time');
+            await expect(own).rejects.toHaveProperty('timeout', timeout);
+            expect(await Promise.all(opened)).toEqual([['b'], ['b']]);
+        });
+
+        test('should not put the timeout off once the keys come one by one, nor one not asked for', async () => {
+            // Given
+            const [a, b, c] = table({ b: withheld() });
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(a.waitingFor()).toEqual(['b']));
+            const progress: string = a.progress();
+
+            // When
+            hub.send({ from: 'b', type: MentalDeckMessageType.KEYS, payload: { deck: ID, keys: [{ position: 16, key: '1' }] } });
+            hub.send({ from: 'b', type: MentalDeckMessageType.KEYS, payload: { deck: ID, keys: [{ position: 0, key: '1' }] } });
+
+            // Then
+            expect(a.progress()).toEqual(progress);
+
+            // When
+            hub.send({ from: 'a', type: MentalDeckMessageType.TIMEOUT, payload: { deck: ID, step: 4, wait: 0 } });
+
+            // Then
+            expect(await ends).toEqual([['b'], ['b'], ['b']]);
+        });
+
+        test('should ignore a timeout crossing the last key, which ends no later deal either', async () => {
+            // Given
+            const [a, b, c] = table();
+            expect(await Promise.all([a, b, c].map(dealHands))).toEqual([[], [], []]);
+
+            // When the timeout of a comes right after the keys of b
+            a.claimTimeout();
+
+            // Then
+            expect(await Promise.all([a, b, c].map((of: MentalDeck) => endOf(of.deal([{ positions: [10], recipient: 'a' }]))))).toEqual([[], [], []]);
+            const d: MentalDeck = joiningLate('d');
+            expect(await dealHands(d)).toEqual([]);
+            expect(await endOf(d.deal([{ positions: [10], recipient: 'a' }]))).toEqual([]);
+        });
+
+        test('should ignore the timeout of the player late, of a spectator, or of a step made meanwhile', async () => {
+            // Given
+            hub.hold('b');
+            const [a, b, c] = table();
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(hub.held).toHaveLength(1));
+
+            // When
+            const timeout = (from: string, step: number): void => hub.send({ from, type: MentalDeckMessageType.TIMEOUT, payload: { deck: ID, step, wait: 0 } });
+            timeout('b', 1);
+            timeout('c', 1);
+            timeout('a', 0);
+            hub.release();
+
+            // Then
+            expect(await ends).toEqual([[], [], []]);
+        });
+
+        test('should ignore the timeout of a player waited for too, then take the first one of the other', async () => {
+            // Given neither player gives its keys
+            const [a, b, c] = table({ a: withheld(), b: withheld() });
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(c.waitingFor()).toEqual(['a', 'b']));
+
+            // When
+            a.claimTimeout();
+            void a.disclose();
+            await vi.waitFor(() => expect(c.waitingFor()).toEqual(['b']));
+            a.claimTimeout();
+
+            // Then a, its keys disclosed, waits for b only
+            expect(await ends).toEqual([['b'], ['b'], ['b']]);
+            expect(messagesOf(MentalDeckMessageType.TIMEOUT)).toHaveLength(2);
+            await expect(joiningLate('d').deal([{ positions: hand(5), recipient: 'b' }, { positions: hand(0), recipient: 'a' }]))
+                .rejects.toHaveProperty('timeout', messagesOf(MentalDeckMessageType.TIMEOUT)[1]);
+        });
+
+        test('should end the deal on the timeout, the deck broken right after', async () => {
+            // Given
+            hub.hold('b');
+            const [a, b, c] = table();
+            const ends = Promise.all([a, b, c].map(dealHands));
+            await vi.waitFor(() => expect(hub.held).toHaveLength(1));
+
+            // When
+            a.claimTimeout();
+            hub.send({ from: 'b', type: MentalDeckMessageType.SHUFFLE, payload: { deck: ID, cards: [] } });
+
+            // Then
+            expect(c.phase()).toEqual(DeckPhase.BROKEN);
+            expect(await ends).toEqual([['b'], ['b'], ['b']]);
+            expect(await dealHands(joiningLate('d'))).toEqual(['b']);
+        });
+    });
 
     describe('reload', () => {
         test('should make the same deck again after a reload, sent again after the chain and ignored', async () => {
@@ -492,7 +681,7 @@ describe('MentalDeck', () => {
             hub.hold('a');
             const a: MentalDeck = reload(0, 'a');
             await vi.waitFor(() => expect(hub.held).toHaveLength(1));
-            const dealt: Promise<void[]> = Promise.all([a.deal(hand(0), 'a'), a.deal(hand(5), 'b')]);
+            const dealt: Promise<void> = a.deal([{ positions: hand(0), recipient: 'a' }, { positions: hand(5), recipient: 'b' }]);
             hub.replay(rooms.get('a') as Room<MentalDeckPayloads>);
             hub.release();
             await dealt;
@@ -536,7 +725,7 @@ describe('MentalDeck', () => {
 
             // When the chain comes back before the page made its deck
             const a: MentalDeck = reload(0, 'a');
-            const dealt: Promise<void[]> = Promise.all([a.deal(hand(0), 'a'), a.deal(hand(5), 'b')]);
+            const dealt: Promise<void> = a.deal([{ positions: hand(0), recipient: 'a' }, { positions: hand(5), recipient: 'b' }]);
             hub.replay(rooms.get('a') as Room<MentalDeckPayloads>);
             await dealt;
 
@@ -576,7 +765,7 @@ describe('MentalDeck', () => {
 
             // When
             const a: MentalDeck = reload(0, 'a');
-            void a.deal(hand(0), 'b');
+            void a.deal([{ positions: hand(0), recipient: 'b' }]);
             hub.replay(rooms.get('a') as Room<MentalDeckPayloads>);
             void deal(hand(5), 'b');
 
@@ -621,7 +810,7 @@ describe('MentalDeck', () => {
 
             // When b reloads, not shuffling first: the chain comes back before its turn
             const b: MentalDeck = reload(1, 'b');
-            void b.deal(hand(0), 'a');
+            void b.deal([{ positions: hand(0), recipient: 'a' }]);
             hub.replay(rooms.get('b') as Room<MentalDeckPayloads>);
             const [, opened] = await open([0]);
 

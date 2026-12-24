@@ -460,4 +460,44 @@ describe('PokerMatch', () => {
         expect(match.startHand()).toBe(false);
         expect(match.forfeit(otherSeat(seat))).toBe(false);
     });
+
+    test.each([ONE, TWO])('should end the match of a player its deck waited for too long, whoever is to act (seat %s)', (seat: PokerSeat) => {
+        // Given: the first player drew its cards, the deck waiting for a key
+        const match: PokerMatch = new PokerMatch();
+        match.startHand();
+        match.bet(ONE, BetAction.BET, 10);
+        match.bet(TWO, BetAction.CALL);
+        match.exchange(ONE, 2);
+        expect(match.toAct()).toEqual(TWO);
+
+        // When
+        match.forfeitDeck(seat);
+
+        // Then
+        const winner: PokerSeat = otherSeat(seat);
+        expect(match.forfeited()).toEqual(seat);
+        expect(match.hand()?.outcome).toMatchObject({ end: HandEnd.FOLD, winner, pot: 30 });
+        expect(match.result()).toEqual({ winner, stacks: winner === ONE ? [165, 135] : [135, 165] });
+        expect(match.startHand()).toBe(false);
+    });
+
+    test('should give the pot of a showdown to the other player when the deck waited for the keys of one too long', () => {
+        // Given
+        const match: PokerMatch = new PokerMatch();
+        match.startHand();
+        match.bet(ONE, BetAction.BET, 10);
+        match.bet(TWO, BetAction.CALL);
+        match.exchange(ONE, 0);
+        match.exchange(TWO, 0);
+        match.bet(ONE, BetAction.CHECK);
+        match.bet(TWO, BetAction.CHECK);
+        expect(match.hand()?.phase).toEqual(HandPhase.SHOWDOWN);
+
+        // When
+        match.forfeitDeck(TWO);
+
+        // Then
+        expect(match.hand()?.phase).toEqual(HandPhase.OVER);
+        expect(match.result()).toEqual({ winner: ONE, stacks: [165, 135] });
+    });
 });

@@ -27,6 +27,7 @@
       "deal": "A partir da segunda mão de uma partida, o croupier tem 45 segundos para distribuir: esgotado o tempo, a mão é distribuída em seu lugar. A ausência de um jogador dá mais 30 segundos, uma única vez: ainda ausente no fim do tempo, o jogador perde a partida.",
       "exchange": "Troca: cada jogador, na sua vez, descarta cartas e tira outras tantas; o segundo tira das cartas que restam.",
       "firstRound": "Primeira ronda: passar, apostar, aumentar, pagar ou desistir. Se os dois jogadores passam, os antes vão para a banca.",
+      "keys": "As páginas dos jogadores baralham as cartas e dão as respetivas chaves por si próprias: o jogador cuja página não o faça em 45 segundos, mais 30 uma única vez enquanto um jogador está ausente, perde a partida, e o outro leva o pote.",
       "ready": "A primeira mão de uma partida é distribuída quando os dois jogadores estão prontos: depois, os jogadores distribuem à vez.",
       "secondRound": "Segunda ronda: uma aposta é pelo menos a da primeira ronda, e no máximo 30 fichas.",
       "showdown": "Mostrar as cartas: a melhor mão leva o pote. Um jogador que desiste deixa-o ao outro.",
@@ -82,8 +83,8 @@
     "pot": "Pote {pot}",
     "result": {
       "draw": "Empate: os dois jogadores terminam com {chips, plural, one {# ficha} other {# fichas}}.",
-      "forfeit": "O tempo esgotou-se com {loser} ausente: {winner} ganha a partida.",
       "stopped": "Interrompida: houve batota num baralho.",
+      "timeout": "O tempo de {loser} esgotou-se: {winner} ganha a partida.",
       "win": "{winner} ganha a partida com {chips, plural, one {# ficha} other {# fichas}}."
     },
     "seat": {

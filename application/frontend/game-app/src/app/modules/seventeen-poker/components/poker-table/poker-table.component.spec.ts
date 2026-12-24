@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { DeckVerification, MentalDeck } from '@app/modules/mental-poker/classes/mental-deck';
+import { DeckPhase } from '@app/modules/mental-poker/classes/mental-deck-state';
 import { SraCipher } from '@app/modules/mental-poker/classes/sra-cipher';
 import { MentalDeckMessageType } from '@app/modules/mental-poker/mental-deck-messages';
 import { Room } from '@app/services/room-manager/classes/room/room';
@@ -642,7 +643,7 @@ describe('PokerTableComponent', () => {
             await until(() => text('.badge') !== '');
 
             // Then
-            expect(text('.badge')).toEqual('bob was away when the time ran out: alice wins the match.');
+            expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
             expect(latestHand()).toEqual('Hand 1: bob folds, alice takes the pot of 10.');
             expect(hub.types().filter((type: string) => type === SPGameSessionType.TIMEOUT)).toHaveLength(1);
             // Bob loses his seat, Alice may start a new match once another participant takes it
@@ -860,7 +861,7 @@ describe('PokerTableComponent', () => {
             await until(() => text('.badge') !== '');
 
             // Then: no hand ends with the match
-            expect(text('.badge')).toEqual('bob was away when the time ran out: alice wins the match.');
+            expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
             expect(fixture.componentInstance.history()).toHaveLength(2);
             expect(hub.types().filter((type: string) => type === SPGameSessionType.TIMEOUT)).toHaveLength(1);
             expect(text('#seat-top')).toEqual('Free seat');
@@ -883,9 +884,217 @@ describe('PokerTableComponent', () => {
             await until(() => text('.badge') !== '');
 
             // Then
-            expect(text('.badge')).toEqual('bob was away when the time ran out: alice wins the match.');
+            expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
             expect(deals('alice')).toEqual(0);
             expect(hub.types().filter((type: string) => type === SPGameSessionType.TIMEOUT)).toHaveLength(1);
+        });
+    });
+
+    describe('the clock of the deck', () => {
+        /** The clock runs on fake timers, the room and the decks on real ones */
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        async function elapse(seconds: number): Promise<void> {
+            vi.advanceTimersByTime(seconds * 1000);
+            await fixture.whenStable();
+        }
+
+        /** The keys of a player never reach the chain once dropped, its page connected */
+        let dropKeys: boolean;
+        const dropping: Tamper = (message: AppMessage) => dropKeys && message.type === MentalDeckMessageType.KEYS ? { ...message, type: 'dropped' } : message;
+        const timeouts = (): AppMessage[] => hub.delivered.filter(({ type }: AppMessage) => type === MentalDeckMessageType.TIMEOUT);
+        const acting = (seat: string): boolean => element().querySelector(`${ seat } .seat`)?.classList.contains('acting') === true;
+
+        beforeEach(() => {
+            dropKeys = false;
+        });
+
+        /** Both players ready, the first deck waits for the shuffle of Bob */
+        async function shuffling(rules?: PokerMatchRules): Promise<SeventeenPokerSession> {
+            const bob: SeventeenPokerSession = await seated(rules);
+            await allReady(local(), bob);
+            hub.hold('bob');
+            await until(() => hub.held.length === 1 && status() === 'bob shuffles the deck…');
+            return bob;
+        }
+
+        test('should end the match of a player connected not shuffling the deck in time, its clock showing after a second', async () => {
+            // Given
+            await shuffling();
+
+            // Then: no clock for a step made at once
+            expect(text('#seat-top')).toEqual('bob145 chips');
+            expect(element().querySelector('app-card-deck .shuffling')).not.toBeNull();
+
+            // When
+            await elapse(1);
+
+            // Then
+            expect(text('#seat-top')).toEqual('bob145 chips44 s');
+            expect([acting('#seat-top'), acting('#seat-bottom')]).toEqual([true, false]);
+
+            // When
+            await elapse(43);
+            expect(timeouts()).toEqual([]);
+            await elapse(1);
+            await until(() => text('.badge') !== '');
+
+            // Then
+            expect(timeouts()).toHaveLength(1);
+            expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
+            expect(latestHand()).toEqual('Hand 1: bob folds, alice takes the pot of 10.');
+            expect(text('#seat-top')).toEqual('Free seat');
+            expect([button('Check'), button('Bet 1')]).toEqual([undefined, undefined]);
+            expect(element().querySelector('.turn-clock')).toBeNull();
+            expect(element().querySelector('app-card-deck .shuffling')).toBeNull();
+        });
+
+        test('should give 30 more seconds, once, to a player away while the deck is shuffled', async () => {
+            // Given
+            await shuffling();
+
+            // When
+            hub.leave(rooms.get('bob') as Room<PokerPayloads>);
+            await elapse(1);
+
+            // Then
+            expect(status()).toEqual('Waiting for bob to come back…');
+            expect(text('#seat-top')).toEqual('bob145 chips74 s');
+
+            // When
+            await elapse(73);
+            expect(timeouts()).toEqual([]);
+            await elapse(1);
+            await until(() => text('.badge') !== '');
+
+            // Then
+            expect(text('.badge')).toEqual('bob ran out of time: alice wins the match.');
+        });
+
+        test('should start the clock again at each step of the deck', async () => {
+            // Given
+            await shuffling();
+            await elapse(40);
+            expect(text('#seat-top')).toEqual('bob145 chips5 s');
+
+            // When: Bob shuffles, then Alice locks the deck, which waits for his lock
+            hub.release();
+            hub.hold('bob');
+            await until(() => hub.held.length === 1 && local().deck()?.phase() === DeckPhase.LOCKING);
+            await elapse(6);
+
+            // Then
+            expect(text('#seat-top')).toEqual('bob145 chips39 s');
+            expect(timeouts()).toEqual([]);
+        });
+
+        test('should name the player not giving its keys at the showdown, then end its match', async () => {
+            // Given
+            const bob: SeventeenPokerSession = await dealt(SEVENTEEN_POKER_RULES, dropping);
+            await click('Bet 1');
+            await until(() => status() === 'bob to speak.');
+            bob.bet(BetAction.CALL);
+            await until(() => status() === 'Select the cards to discard, then exchange them.');
+            await click('Keep my hand');
+            await until(() => status() === 'bob exchanges cards.');
+            bob.exchange([]);
+            await until(() => status() === 'Your turn.');
+            await click('Check');
+            await until(() => status() === 'bob to speak.');
+            dropKeys = true;
+            bob.bet(BetAction.CHECK);
+            await until(() => status() === 'The hands are shown…' && local().deckWaitsFor() === PokerSeat.TWO);
+
+            // When
+            await elapse(1);
+
+            // Then
+            expect(status()).toEqual('Waiting for the keys of bob…');
+            expect(text('#seat-top')).toEqual('bob144 chips44 s');
+
+            // When
+            await elapse(44);
+            await until(() => text('.badge') !== '');
+
+            // Then
+            expect(latestHand()).toEqual('Hand 1: bob folds, alice takes the pot of 12.');
+        });
+
+        test('should leave the claim to the other player when the deck waits for the local one', async () => {
+            // Given: the shuffle of Alice waits
+            const bob: SeventeenPokerSession = await seated();
+            await bothSeated(local(), bob);
+            hub.hold('alice');
+            bob.matchStart.toggle();
+            local().matchStart.toggle();
+            hub.release();
+            hub.hold('alice');
+            await until(() => hub.held.length === 1 && status() === 'alice shuffles the deck…');
+
+            // When
+            await elapse(45);
+
+            // Then: her clock stops at 0
+            expect(text('#seat-bottom')).toEqual('alice145 chips0 s');
+            expect(hub.held).toHaveLength(1);
+
+            // When
+            bob.claimDeckTimeout();
+            await until(() => text('.badge') !== '');
+
+            // Then
+            expect(text('.badge')).toEqual('alice ran out of time: bob wins the match.');
+        });
+
+        test('should run the clock of the deck for a spectator, without claiming', async () => {
+            // Given
+            await table('carol');
+            const alice: SeventeenPokerSession = participant('alice');
+            const bob: SeventeenPokerSession = participant('bob');
+            alice.takeSeat(PokerSeat.ONE);
+            bob.takeSeat(PokerSeat.TWO);
+            await allReady(alice, bob);
+            hub.hold('bob');
+            await until(() => hub.held.length === 1 && status() === 'bob shuffles the deck…');
+
+            // When
+            await elapse(50);
+
+            // Then
+            expect(text('#seat-top')).toEqual('bob145 chips0 s');
+            expect(timeouts()).toEqual([]);
+        });
+
+        test('should show no clock while the deck shows shuffled, which runs already', async () => {
+            // Given: a shuffle sounding longer than the test
+            await table('alice', SEVENTEEN_POKER_RULES, 60_000);
+            const bob: SeventeenPokerSession = participant('bob');
+            (element().querySelector('#seat-bottom button') as HTMLButtonElement).click();
+            bob.takeSeat(PokerSeat.TWO);
+            await until(() => status() === READY_PROMPT);
+            await allReady(local(), bob);
+            hub.hold('bob');
+            await until(() => hub.held.length === 1 && local().deckWaitsFor() === PokerSeat.TWO);
+
+            // When
+            await elapse(10);
+
+            // Then
+            expect(element().querySelector('.turn-clock')).toBeNull();
+            expect(acting('#seat-top')).toBe(false);
+
+            // When
+            await elapse(35);
+            await until(() => text('.badge') !== '');
+
+            // Then
+            expect(timeouts()).toHaveLength(1);
         });
     });
 
