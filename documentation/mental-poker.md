@@ -24,9 +24,9 @@ The code lives in `application/frontend/game-app/src/app/modules/mental-poker`.
 | Class | File | Role |
 |---|---|---|
 | `SraCipher` | `classes/sra-cipher.ts` | The cipher: keys, encryption, the encoding of the cards |
-| `MentalDeckState` | `classes/mental-deck-state.ts` | What the chain tells of a deck, the same for every participant: the steps, the keys asked for and given |
+| `MentalDeckState` | `classes/mental-deck-state.ts` | What the chain tells of a deck, the same for every participant: the steps, the keys asked for and given, the player late to a deal or an opening |
 | `MentalDeckTable` | `classes/mental-deck-table.ts` | The decks of a game: receives their messages from the start of the session, keeps the ones of a deck not created yet |
-| `MentalDeck` | `classes/mental-deck.ts` | A deck of a game: applies its messages, makes and sends the steps and the keys of the local player, reads its cards |
+| `MentalDeck` | `classes/mental-deck.ts` | A deck of a game: applies its messages, makes and sends the steps and the keys of the local player, reads its cards, tells the time of a player is over |
 | `verifyDeck` | `classes/deck-verification.ts` | Checks a deck once every player disclosed its keys |
 | `SecretStore` | `classes/secret-store.ts` | Keeps the secrets of the player across the reloads of the page, for a deck or a cylinder |
 | `KeptSecrets` | `classes/kept-secrets.ts` | The secrets of the player in a deck or a cylinder: read from the `SecretStore`, drawn and stored first, dropped once they are not the ones of the chain, lost once |
@@ -82,7 +82,7 @@ const table = new MentalDeckTable(room);
 const deck = table.deck({ id: `${ gameId }:${ hand }`, size: 17, players: [first, second] });
 
 // The game deals and opens as its own messages apply, on every participant
-await Promise.all([deck.deal([0, 1, 2, 3, 4], first), deck.deal([5, 6, 7, 8, 9], second)]);
+await deck.deal([{ positions: [0, 1, 2, 3, 4], recipient: first }, { positions: [5, 6, 7, 8, 9], recipient: second }]);
 deck.cards();                             // what the local participant reads: position → card
 const shown = await deck.open([0, 1, 2]); // position → card, the same for every participant
 const verification = await deck.disclose();
@@ -101,7 +101,8 @@ const verification = await deck.disclose();
 - **Waiting in order.** The game handles its messages one after the other, awaiting the promises of the
   deck: the deck applies its own messages meanwhile, so the game reaches the same state on every
   participant. A deal resolves once every key is in the chain, and the recipient read its cards: the
-  first player to read its cards learns nothing before the other one, the game waiting for both deals.
+  first player to read its cards learns nothing before the other one, the game waiting for both hands,
+  given in a single deal.
 - **The id** of a deck is unique in the room, and across the rooms of the same name: it holds a random
   part of **each** player, drawn for each game and given in the chain (the Seventeen Poker: a salt of
   each seat). A player could otherwise give the id of a former deck, and make another one use again the
@@ -109,6 +110,28 @@ const verification = await deck.disclose();
   know the new one.
 - **A broken deck.** A step that is not a deck breaks it (`phase` is `broken`): the promises of its
   deals and openings reject, its disclosure resolves `cheated`, the game decides what follows.
+
+### A player late
+
+The deck has no clock: the game runs one while `waitingFor` names a player, starting it again as `progress` changes (a
+step made, a deal or an opening asked for). Once its time is over, the page of another player calls `claimTimeout()`,
+which sends `MP_timeout`: the messages of the game wait for the promise of the deck, a message of the game could not end
+that wait. The chain gives the verdict, the same on every page, a page replaying it included:
+
+- The timeout names the **step** of the deck, the count of its shuffles and locks in the chain, and the **wait**, the
+  index of the call of `deal()` or `open()` awaited. Another step makes it void: the player made its own meanwhile. The
+  keys are no steps: a player giving them one by one would put off its time.
+- The players late are the author of the step not made, else the ones whose key of the wait was not in the chain
+  **before** the timeout. The first timeout naming the wait, from a player who is not late itself, rejects its promise with
+  a `DeckTimeoutError`: `late`, the names, and `timeout`, the message. With nobody late, it does nothing.
+- It names its wait, so a timeout crossing the last key of a deal never touches the next one. A single `deal()` holds
+  the cards of several recipients for the same reason: two waits at once could be ended by two timeouts crossing each
+  other.
+- The deck stays as it is: the late player back makes its steps and gives its keys, and the deck is disclosed and checked
+  as any other. Keys coming after the timeout do not change its verdict.
+
+The game decides what the player late loses: the Seventeen Poker, the match (see
+[The clock of the deck](seventeen-poker-session.md#the-clock-of-the-deck)).
 
 ## Messages
 
@@ -121,6 +144,7 @@ of their deck.
 | `MP_lock` | `{ deck, cards }`, the deck locked | each player in turn | every player shuffled it, then the previous player locked it |
 | `MP_keys` | `{ deck, keys: [{ position, key }] }` | a player | the game dealt or opened cards it holds a key of |
 | `MP_disclose` | `{ deck, shuffleKey, cardKeys }` | each player | the game asked for the disclosure |
+| `MP_timeout` | `{ deck, step, wait }`: the shuffles and locks in the chain, the index of the deal or opening awaited | a player | the time of another player the deck waits for is over, as the game tells |
 
 The first step of a player is final: a step out of its turn is ignored, as the one a reloaded page
 sends again. The first key of a player for a card is final too, as its first disclosure, whether the
@@ -141,7 +165,8 @@ its cards with its stored keys. It does not know which of its messages are in th
 - the keys it gives again are ignored the same way.
 
 Without session storage, the secrets are lost: the page does not read its cards nor give its keys, and
-the deck waits for it. It still reads the cards whose keys are all in the chain, as the open ones. A page
+the deck waits for it, until the game tells its time is over. It still reads
+the cards whose keys are all in the chain, as the open ones. A page
 drawing new secrets, the chain replaying a step it made with former ones,
 finds that its secrets do not make its step in the chain: it drops them, rather than give wrong keys.
 
@@ -178,8 +203,10 @@ wrong, and the disclosure tells it.
 - **No player chooses the order of the deck**: each one shuffles it without knowing the order the
   previous ones left. The last player to shuffle can stack the deck it receives, encrypted cards it can
   not read: the check at the end finds a deck not made from the previous one.
-- **A player withholding its keys** stops the deck: the others wait for it. The game decides what a
-  player not answering means; the deck waits as long as the player keeps its seat.
+- **A player withholding its keys** stops the deck: the others wait for it, until one of them tells its time is over
+  (see [A player late](#a-player-late)). The game decides what it loses.
+- **A timeout sent early** ends the wait all the same: the chain holds no time, and no page can tell how long another one
+  waited.
 - **A player never disclosing its keys** leaves the deck unchecked: `verification` stays `pending`.
 - **The cards are hidden for the length of a game**: the keys are disclosed at its end. A discrete
   logarithm of 2048 bits keeps them hidden far longer.

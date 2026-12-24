@@ -21,6 +21,7 @@ The code lives in `application/frontend/game-app/src/app/modules/seventeen-poker
 - [A new match](#a-new-match)
 - [The clock of a move](#the-clock-of-a-move)
 - [The clock of a deal](#the-clock-of-a-deal)
+- [The clock of the deck](#the-clock-of-the-deck)
 - [Reloading the page](#reloading-the-page)
 - [Messages](#messages)
 - [Interface](#interface)
@@ -34,13 +35,13 @@ The code lives in `application/frontend/game-app/src/app/modules/seventeen-poker
 | `SEVENTEEN_DECK` | `classes/rules/seventeen-deck.ts` | The card of each of the 17 positions a mental deck deals, of the ranks `SEVENTEEN_RANKS`: the jacks to the aces |
 | `evaluateHand`, `compareHands` | `modules/playing-cards/helpers/hand-evaluator.helper.ts` | The value of a hand, the joker standing for the card giving the best one, and their comparison, shared with the card games |
 | `BettingRound` | `classes/rules/betting-round.ts` | A betting round, as a value: check, bet, raise, call and fold within its bounds |
-| `PokerMatch` | `classes/rules/poker-match.ts` | The match without the cards, in signals: antes, rounds, exchange, showdown, the 10 hands, a match lost on time |
+| `PokerMatch` | `classes/rules/poker-match.ts` | The match without the cards, in signals: antes, rounds, exchange, showdown, the 10 hands, a match lost on time, on a move or on the deck |
 | `SeventeenPokerSession` | `classes/game-sessions/seventeen-poker-session.ts` | The matches in a room: seats, decks, cards, cheat reports, a new match once one is over |
 | `TableSeats` | `modules/game-table/classes/table-seats.ts` | The seats of a table, two here, shared with the Russian roulette: the requests of the participants, the salts, a seat freed, what the local participant may do |
 | `MatchStart` | `modules/game-table/classes/match-start.ts` | The players ready before a match, shared by the games: the last one deals the first hand |
 | `MatchSetupComponent` | `modules/game-table/components/match-setup` | The band of the table before a match: the button `Ready` and the count of the players ready |
-| `PokerTableComponent` | `components/poker-table` | Shows the session, turns the clicks into seat requests and actions, and runs the clock of each move and of each deal |
-| `PokerSeatComponent` | `components/poker-seat` | A seat: its player and its chips, a ring and the clock while the table waits for its player (a move, a deal), what it won in the hand over |
+| `PokerTableComponent` | `components/poker-table` | Shows the session, turns the clicks into seat requests and actions, and runs the clock of each move, of each deal and of each step of the deck |
+| `PokerSeatComponent` | `components/poker-seat` | A seat: its player and its chips, a ring and the clock while the table waits for its player (a move, a deal, a step of the deck), what it won in the hand over |
 | `PokerRulesComponent` | `components/poker-rules` | The rules, on the page |
 
 The cards and the chips themselves (`PlayingCardComponent`, `CardHandComponent`, `CardDeckComponent`,
@@ -69,6 +70,9 @@ aces only, and its hands never are a flush, a straight flush nor a high card.
   [The clock of a deal](#the-clock-of-a-deal)): once over, the hand is dealt for it. A player away gives the deal 30
   more seconds, once: still away once the time is up, it loses the match. The first hand of a match is dealt once both
   players are ready (see [The start of a match](#the-start-of-a-match)).
+- The pages shuffle the deck and give the keys of the cards by themselves. A player whose page does not within the time of a
+  move, 30 more seconds once while a seated player is away, loses the hand, as on a fold, and the match, whether it is away
+  or not, from the first hand (see [The clock of the deck](#the-clock-of-the-deck)).
 - The player speaking first alternates, the other one deals the hand. The match ends after 10 hands, or once a player can not pay the
   ante; the player with the most chips wins.
 
@@ -98,7 +102,8 @@ flowchart LR
   subscribes to its own message types.
 - The messages of the game apply **one after the other**: each one awaits the deck it acts on (a deal,
   the showdown) before the next one applies. The messages of the decks apply meanwhile, so every
-  participant reaches the same state.
+  participant reaches the same state. A message of the game can not end such a wait, being behind it: the timeout of a
+  player the deck waits for is a message of the deck (`MP_timeout`).
 - The session plays the matches of the room one after the other: `match` is the match in progress, else the latest, a
   new `PokerMatch` for each one (see [A new match](#a-new-match)).
 
@@ -119,7 +124,8 @@ The seats open once the match is over in the chain, the same message for every p
 of its decks, which ends on each page at its own time, out of the chain, and never while a player is away.
 
 A player leaving the room keeps its seat, but loses it with a match lost on time (see
-[The clock of a move](#the-clock-of-a-move)). While the seats are open, a seated player also frees the seat of the
+[The clock of a move](#the-clock-of-a-move) and [The clock of the deck](#the-clock-of-the-deck)).
+While the seats are open, a seated player also frees the seat of the
 other one, away from the room, with `Free the seat` (`SP_unseat`), shown on that seat: no page can tell when the other
 one was away, as for a timeout, so the chain applies the request whatever the presence of the player. The request names
 the player freed: applied once another participant took the seat, it frees nothing. The host frees the seat of a player
@@ -171,7 +177,11 @@ clears the table first (see [A new match](#a-new-match)).
 5. At the showdown, every participant opens both hands: the deck asks the keys of both players, and the
    match settles the pot with the cards opened. A folded hand stays hidden.
 
-A deck that breaks (a step that is not a deck, a hand that does not open) stops the match, without a result: the
+Each time the deck waits for a player (steps 2, 4 and 5), a clock runs for it (see
+[The clock of the deck](#the-clock-of-the-deck)).
+
+A deck that breaks (a step that is not a deck, a hand that does not open) stops the match, without a result, where a player
+late to answer the deck loses it: the
 table tells it, and no hand is dealt anymore. The session then ignores the moves of the match (`SP_deal`, `SP_bet`,
 `SP_exchange`, `SP_timeout`) but applies the seats (`SP_seat`, `SP_unseat`) and a new match (`SP_rematch`), `over`
 being true: the seats open, and a seated player may start a new match, as after a match over. Every deck of the match
@@ -246,6 +256,28 @@ two hands, without a hand to settle), the dealer or the other player alike, and 
 with the deal, the first one counts. No hand ends with such a match: the session counts it apart (`forfeits` of
 `LiveTable`), for the table to play the end of the match only.
 
+## The clock of the deck
+
+The deck waits for a player to shuffle it, to lock it, or to give its keys (the deal, the cards drawn in the exchange, the
+showdown): its page does it by itself, at once. The table runs a third clock meanwhile, from when its page sees the deck
+wait for a single player (`deckWaitsFor` of the session): the time of a move (`turnTime`), 30 more seconds once while a
+seated player is away. It starts again at each step of the deck, at each deal or opening, and once the deck waits for the
+other player. The seat of the player awaited shows the ring and the seconds once the deck has waited for a second
+(`DECK_CLOCK_DELAY`), so nothing blinks while the pages answer, and not while the table shows the deck shuffled
+(`SHUFFLE_HOLD`): the clock runs already. The status names the player awaited, at the showdown too once its clock shows.
+
+When the clock runs out, the page of the **other** player ends the match (`claimDeckTimeout()` of the session), the player
+awaited away or connected: nothing can be played for it, its page alone holding its keys. The page of the player awaited
+claims nothing, its clock stopping at 0, nor does a spectator. The session looks again at who the deck waits for as it
+claims: a late tick, the key given meanwhile, sends nothing.
+
+The claim is a message of the deck, `MP_timeout`, not `SP_timeout`: the messages of the game wait for the deck, so a
+message of the game would wait behind the deal it should end. The chain orders it with the steps and the keys of the
+deck, and the first one counts (see [A player late](mental-poker.md#a-player-late)). The deal or the opening then rejects
+on every page with the player late, and the session applies the loss (`forfeitDeck()` of the match): the hand is lost
+as on a fold, whoever is to act, the pot taken by the other player, then the match, and the seat is freed. A late player
+coming back changes nothing, but its page still finishes the deck and discloses it, for the check of the decks.
+
 ## Reloading the page
 
 The page joins its room again by itself, from its URL and the session of its tab, as the chess does (see
@@ -253,7 +285,8 @@ The page joins its room again by itself, from its URL and the session of its tab
 confirm. The chain replays every message to a reloaded page: the session plays the match again, creates the
 decks again, and the `SecretStore` gives back the secrets of the player (through `KeptSecrets`, shared with the cylinders
 of the Russian roulette), so it reads its cards and
-gives its keys again: the ids of the decks are the same, the salts being read back from the chain. A player leaving the room keeps its seat: the hand waits for it to come back.
+gives its keys again: the ids of the decks are the same, the salts being read back from the chain. A player leaving the room keeps its seat: the hand
+waits for it to come back, until its time is over.
 
 A page reloaded during a new match plays the former matches again, then the match in progress, the decks of the former
 ones checked again from the keys disclosed in the chain.
@@ -272,12 +305,12 @@ All the messages go through the `poker` chain, with the messages of the decks (`
 | `SP_timeout` | `{ match, hand, move }`: the index of the match in the room, the one of the hand, the actions played in the hand before the move over, the ones of the hand over before a deal; the player away loses its seat too | a player | the time of the move of the other player over, while it is away, or the time of the deal, either player away |
 | `SP_rematch` | `{ match }`: the index of the new match in the room | a player | once the match is over or stopped, both seats taken |
 | `SP_unseat` | `{ seat, name }`: the seat freed, and its player | a player, or the host | while the seats are open, the player of the seat away |
-| `MP_*` | see [Mental poker](mental-poker.md#messages) | the players, by themselves | as the session deals and opens |
+| `MP_*` | see [Mental poker](mental-poker.md#messages) | the players, by themselves | as the session deals and opens, `MP_timeout` once the time of the other player the deck waits for is over |
 
 ## Interface
 
 - The seats, at the top and the bottom of the table: the player, its chips, as piles and as a count, and
-  a ring around the one to act, with the seconds left to its move and a bar emptying over them (in the color of an
+  a ring around the one to act, or the one the deck waits for, with the seconds left to it and a bar emptying over them (in the color of an
   error from 5 seconds left, second by second under `prefers-reduced-motion`).
 - The hands, in fans: the cards of the local player face up, the others face down until the showdown.
   During the exchange, the cards of the player are buttons selecting the ones to discard. At the
@@ -339,22 +372,22 @@ as for every game (`gameEndSound()` of `services/sound/game-sounds.ts`). The car
 
 ## Limits
 
-- A player leaving for good while the deck waits for its keys (a deal, the cards drawn in the exchange) blocks the match:
-  no move is awaited, so no clock runs. On its move, the other player wins once its time is over. A player the host
-  removes from the room while the deck waits for its keys stalls the match alike. So does a player disappearing right
-  after the last `Ready`, while the first deck is shuffled: the seats are closed already.
+- The page of a player having lost its secrets (no session storage) gives no key anymore: it loses the match on the
+  clock of the deck. When the deck waits for both players, as at the showdown, no clock runs: with the page of one of them
+  having lost its secrets and the other player gone for good, nobody can end the match.
 - A connected player who never clicks `Ready` blocks its table, no page freeing its seat: the host may remove it from
   the room, then its seat may be freed. When it is the host itself, the others open another room.
 - The clock runs on the page of each player, and no page can tell when the other one was away: a page changed not to
   play the move once its time is over keeps the other player waiting while connected, and a page changed to send
-  `SP_timeout` early ends the match of the other player, and a page changed to send `SP_unseat` frees the seat of the
+  `SP_timeout` or `MP_timeout` early ends the match of the other player, and a page changed to send `SP_unseat` frees the seat of the
   other player between two matches: it takes it back with `Sit here`, unless another participant, an accomplice, takes
   it first. Once the match is over, its decks are checked
   once the player away is back, its keys disclosed: never if it does not come back, the next match not waiting for it.
 - A page hidden for long plays the move late: the browser runs its timers once a minute after 5 minutes hidden
-  (Chrome), and none on a frozen page (a phone putting it in the background), until it is shown again. As its deck
-  waits for its keys meanwhile, the other player waits for it either way.
-- A reloaded page starts the clock of the move in progress again, at 45 seconds.
+  (Chrome), and none on a frozen page (a phone putting it in the background), until it is shown again. A frozen page gives no key
+  either: its player loses the match on the clock of the deck, though still connected. Shown again, it may claim the time
+  of the other player at once, on the clock it left: void once the step it names is in the chain.
+- A reloaded page starts the clock in progress again, at 45 seconds.
 - The timing of the messages may tell something: the chain shows when each player acted.
 - The sequencer can delay the messages, as in every game of a room, and is watched for it by the
   anti-cheat.
@@ -367,13 +400,15 @@ as for every game (`gameEndSound()` of `services/sound/game-sounds.ts`). The car
 - The session: `seventeen-poker-session.spec.ts`, with a `RoomHub` and a small prime
   (`@testing/sra-test-group`): seats, the players ready, deals, bets, exchanges, showdowns, the end of the match, a new
   match (the seats open again, fresh deck ids, the check of the former decks ending later, a page reloaded during it),
-  the seat freed of a player away, by the other player or the host, a new match after a broken deck, a reloaded page
-  and the cheats.
+  the seat freed of a player away, by the other player or the host, a new match after a broken deck, a player late to
+  answer the deck (the shuffle, the deal, the exchange, the showdown), a reloaded page and the cheats.
 - The players ready: `match-start.spec.ts` of `modules/game-table`, shared by the games.
 - The table: `poker-table.component.spec.ts`, the session options given through `POKER_SESSION_OPTIONS`, the clock of
-  the moves on fake timers (`setInterval` and `performance` only: the decks run on real ones).
+  the moves and of the deck on fake timers (`setInterval` and `performance` only: the decks run on real ones). A player
+  leaving the hub keeps sending: hold its messages (`hub.hold()`) for the deck to wait for it.
 - End to end: `e2e/seventeen-poker.e2e.ts`, a hand to the showdown, a fold, a player reloading the
   page, a second match once the first one is over (all in until a hand takes every chip), a spectator taking the seat of
   a player, the moves played once their time is over (a check, then a fold against a bet, `SLOW`), and the match of a player
-  leaving the room ended once the time of its move is over, a spectator taking its seat for a new match (`SLOW`), and
+  leaving the room ended once the time of its move is over, a spectator taking its seat for a new match (`SLOW`), the one
+  of a player leaving while the first deck waits for it (`SLOW`, `withholdDeck()` keeping its page from answering), and
   the host, a spectator, freeing the seat of a lone player away.

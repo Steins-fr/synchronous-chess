@@ -138,7 +138,7 @@ run by the CI.
 - Run one scenario with `npx playwright test -g "<part of its name>"`.
 - Two suites: `npm run e2e:fast` runs the quick scenarios, `npm run e2e:slow` the ones tagged `SLOW` (`@slow`,
   `e2e/test-room.ts`), which wait for a delay of the room: the joins refused for 20 seconds, a negotiation timing
-  out after 15 seconds, the room handed over, the moves of a poker hand or its next deal timing out after 45 seconds, 30
+  out after 15 seconds, the room handed over, the moves of a poker hand, its next deal or its deck timing out after 45 seconds, 30
   more for a player away, the whole catalogue of the Bid Poker auctioned, a vote of the Minority Game timing out after 30 seconds, its score variant played over 10
   rounds, a trunk of the Contraband not revealed, claimed after 15 seconds and 15 more for a player away, its matches
   of 10 games and its four calls, each trunk revealed holding the table, the 13 rounds of the Garden of
@@ -263,6 +263,10 @@ Common to the eight games, before each match (`MatchStart` and `app-match-setup`
   speaking first. The dealer of each next hand clicks `Deal`, by turns, the first seat for the second hand: its seat
   shows a clock of 45 seconds, then its page deals by itself. The table shows the local player at its bottom, a spectator the
   free seat it may take, else the first seat. See `documentation/seventeen-poker-session.md`.
+- While the deck waits for a page (`bob shuffles the deck…`, `Waiting for the keys of bob…`), the seat of its player shows a
+  clock after a second: 45 seconds, 30 more once for a player away, then it loses the match, connected or not (`bob ran out
+  of time: alice wins the match.`), its seat freed. `withholdDeck()` of `e2e/room-participant.ts` keeps a page from
+  answering its decks.
 - The actions are buttons named by their text (`Check`, `Bet 6`, `Call 6`, `Raise to 13`, `Fold`, `Bet more`, `Min`,
   `Max`, `Keep my hand`, `Exchange 2 cards`); the cards of the player are buttons during the exchange, `aria-pressed`
   once selected. A card is an image named by its card (`Ace of spades`, `Face-down card`), and the `status` role
