@@ -20,6 +20,7 @@ The code lives in `application/frontend/game-app/src/app/modules/mental-poker`.
 - [Checking the deck](#checking-the-deck)
 - [Trust model and limits](#trust-model-and-limits)
 - [The exponential ElGamal](#the-exponential-elgamal)
+- [A draw nobody knows](#a-draw-nobody-knows)
 
 | Class | File | Role |
 |---|---|---|
@@ -33,6 +34,11 @@ The code lives in `application/frontend/game-app/src/app/modules/mental-poker`.
 | `StepRunner` | `classes/step-runner.ts` | Makes the steps of the player in a deck or a cylinder one at a time, again when the chain changed meanwhile, a step failing logged |
 | `ExponentialElGamal` | `classes/exponential-elgamal.ts` | Another cipher of the same group, a count hidden in each cipher text (see [The exponential ElGamal](#the-exponential-elgamal)) |
 | `zk-proofs` | `classes/zk-proofs.ts` | The proofs of the exponential ElGamal: equal logarithms (Schnorr, Chaum-Pedersen), a bit |
+| `ThresholdKey`, `KeyDeal` | `classes/threshold-key.ts` | A key shared between N players, a majority of them decrypting (see [A draw nobody knows](#a-draw-nobody-knows)) |
+| `ListRotation` | `classes/list-rotation.ts` | Rotates a list of cipher texts by a secret offset, with its proof |
+| `blinded-reading` | `classes/blinded-reading.ts` | A cipher text read by a single player, with the shares of the others given before everyone |
+| `DerivedSecrets` | `classes/derived-secrets.ts` | Every secret of a player in a game, derived from one seed |
+| `FixedBasePowers`, `MultiPowers` | `classes/fast-powers.ts` | The powers of a value raised many times, the product of several powers |
 
 ## The cipher
 
@@ -238,3 +244,86 @@ travels as its challenges and its responses, the verifier rebuilding the commitm
 
 The roulette also proves the bullets of a load with `proveEqualLogs`: the product of its cipher texts, divided by g³,
 is an encryption of 0, a player loading neither more nor fewer bullets than the rules.
+
+## A draw nobody knows
+
+The Infection Game (#261) draws its first infected players without any participant knowing them, then lets a single player
+read its own state. Its bricks know nothing of the game, and are not used by another one yet.
+
+### A key shared by a majority
+
+The roulette needs the share of **both** players for each decryption. With 5 to 8 players, a single one leaving would end
+the game: `ThresholdKey` lets any majority of them decrypt (`thresholdOf()`: 3 of 5, 5 of 8), and tells nothing to fewer.
+
+1. Each player draws a polynomial of `threshold` coefficients, its secret the first one (`KeyDeal`), and publishes g to
+   the power of each: the commitments (Feldman). It proves it knows its secret (`prove()`), without which a player
+   could make its own from the ones of the others, and hold the whole key.
+2. It gives each player j the value of its polynomial at j + 1, masked by the key both share, `g^(e₁ × e₂)`
+   (`maskShare()`). The recipient checks it against the commitments (`isDealtShare()`). A wrong one is shown to everyone:
+   the recipient publishes the key of the pair with `proveEqualLogs()`, and every page judges the dealer. That key shows
+   the values dealt both ways, so the deal starts again with new keys, and it hides nothing else in the game.
+3. The public key is the product of the first commitments. The share of a player is the sum of the values it received;
+   g to that share comes from the commitments alone, so every page checks a share of a decryption
+   (`proveShare()` / `verifyShare()`, Chaum-Pedersen).
+4. `combine()` gives `value^key` from `threshold` shares (Lagrange, in the exponent), whichever players gave them.
+
+### A list rotated in secret
+
+The draw is a list of cipher texts, one per outcome, one of them hiding 1 and the others 0. Every page starts from the
+same list, not hidden yet (`ListRotation.start()`). Then players in turn rotate it by an offset of their own and
+re-randomize it: the outcome is unknown as long as one of them keeps its offset secret. As a majority decrypts anyway,
+`threshold` players rotating are enough.
+
+**Each rotation is proven at once**, unlike the spins of the cylinder, checked once the keys are disclosed. The
+cylinder hides counts nobody knows. Here, every page knows the list holds a single 1: the last player could send a new
+list whose 1 it placed itself, which is a rotation of any other one once decrypted, and know the outcome for the whole game.
+
+The proof, for a list of M cipher texts:
+
+- the output divided by the input rotated by d hides only 0 when d is the offset;
+- these quotients, raised to random weights of 128 bits drawn from both lists then multiplied together, give one cipher
+  text for each d: hiding 0 for the true one, and for another one with a chance of 1 in 2^128 only;
+- the player proves one of the M hides 0, without telling which, as `proveBit` does for two.
+
+The offset and the randomness serve a single list: rotating two of them alike, the quotient of both outputs would tell the
+offset. The game derives them from the digest of the list received.
+
+### A value read by one player
+
+The players giving their shares of a cipher text before everyone, each page would read it. The reader blinds it first
+(`blind()`): it publishes `c1 × g^t`, the others give their shares of that value, and the reader alone removes `h^t`
+(`readBlinded()`). It never gives its own share.
+
+- **The proof of t is checked before giving a share** (`verifyBlinding()`). Without it, a player could blind the cipher
+  text of another one, or a value blinded before, and have the others decrypt it. The proof binds the cipher text, the
+  blinded value and the context, which names the reader: copied by another player, it proves nothing.
+- **A value that is not a square is refused**: a share of it would tell the parity of the share of the key of its player.
+- **A t is used once.** The quotient of two readings under the same t would tell everyone the difference of their
+  counts: the game derives it from the cipher text read.
+
+### The secrets of a player
+
+`DerivedSecrets` derives every secret of a player in a game from a seed of 256 bits (HMAC-SHA-256 of a label): the seed
+only is kept in the tab, and a page reloaded makes the same steps again. The label of a step made from what the others
+sent holds the digest of it. The nonces of the proofs are not derived: a nonce
+used for two challenges gives the secret away.
+
+### What it costs
+
+Measured in Chromium on a computer, for 8 players and 28 outcomes, with its processor as is and slowed 4 times:
+
+| Step | As is | Slowed 4 times |
+|---|---|---|
+| Dealing a part of the key, checking the ones of the others | 0.1 s | 0.4 s |
+| A rotation with its proof (45 000 characters) | 0.2 s | 0.8 s |
+| Checking a rotation | 0.16 s | 0.65 s |
+| A share with its proof, checked | 0.03 s | 0.1 s |
+
+`FixedBasePowers` holds the powers of g and h in tables, and `MultiPowers` shares the squarings of a product of powers:
+a rotation with its proof would take an estimated 3 seconds without them.
+
+### Limits
+
+- A majority of the players, colluding with modified pages, decrypts everything.
+- A player can prove what it read to the others by publishing its t.
+- With fewer players left than the threshold, nothing can be decrypted anymore.
