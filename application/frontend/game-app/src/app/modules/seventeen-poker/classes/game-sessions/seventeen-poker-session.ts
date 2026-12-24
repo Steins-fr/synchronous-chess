@@ -1,6 +1,6 @@
 import { computed, Signal, signal, WritableSignal } from '@angular/core';
 import { logHandlingFailure } from '@app/helpers/received-message-failure.helper';
-import { MentalDeck, DeckVerification } from '@app/modules/mental-poker/classes/mental-deck';
+import { DeckTimeoutError, MentalDeck, DeckVerification } from '@app/modules/mental-poker/classes/mental-deck';
 import { MentalDeckTable } from '@app/modules/mental-poker/classes/mental-deck-table';
 import { DeckPhase } from '@app/modules/mental-poker/classes/mental-deck-state';
 import { SraCipher } from '@app/modules/mental-poker/classes/sra-cipher';
@@ -151,7 +151,8 @@ const MATCH_MOVES: ReadonlySet<SPGameSessionType> = new Set<SPGameSessionType>([
  *
  * Every participant applies the messages of the game in the order of the chain, one after the other, awaiting the deck
  * of the hand: a hand deals its cards with a new mental deck, the betting opening once both hands are read, so the first
- * player reading its cards learns nothing before the other one. The showdown opens the hands of both players, a folded
+ * player reading its cards learns nothing before the other one. A deck waiting for a player until its time is over ends the
+ * match, its timeout ordered with the messages of the deck, out of the queue of the game which waits. The showdown opens the hands of both players, a folded
  * hand stays hidden. Once the match is over, the players disclose the keys of every deck, and each participant checks
  * them all, out of the chain: the next match does not wait for it.
  *
@@ -216,6 +217,12 @@ export class SeventeenPokerSession {
     private readonly _dealing = signal<boolean>(false);
     /** Cards are being dealt: the game waits for every player to read them */
     public readonly dealing: Signal<boolean> = this._dealing.asReadonly();
+    /** The seat of the only player the deck of the hand waits for: its shuffle, or its keys. None while it waits for both */
+    public readonly deckWaitsFor: Signal<PokerSeat | null> = computed((): PokerSeat | null => {
+        const waiting: boolean = this._dealing() || this.match().hand()?.phase === HandPhase.SHOWDOWN;
+        const names: ReadonlyArray<string> = waiting && !this._broken() ? (this._deck() as MentalDeck).waitingFor() : [];
+        return names.length === 1 ? this.seatOf(names[0]) : null;
+    });
     private readonly _broken = signal<boolean>(false);
     /** A deck was cheated: the match stops, without a result */
     public readonly broken: Signal<boolean> = this._broken.asReadonly();
@@ -278,10 +285,7 @@ export class SeventeenPokerSession {
         this.table = new MentalDeckTable(room);
         this.subscription = merge(...Object.values(SPGameSessionType).map((type: SPGameSessionType) => room.messenger(type))).subscribe((message: PokerGameMessage) => {
             this.queue = this.queue.then(async () => {
-                if (!this.historyOver && !room.isHistory(message)) {
-                    this.historyOver = true;
-                    this._caughtUp.next();
-                }
+                this.catchUp(message);
                 await logHandlingFailure(message, this.apply(message));
                 this.matchStart.follow(this.tableSeats.seats());
             });
@@ -325,6 +329,18 @@ export class SeventeenPokerSession {
         this.room.transmitMessage(SPGameSessionType.TIMEOUT, { match: this._pastMatches().length, hand: hand?.index ?? 0, move: hand?.moves ?? 0 });
     }
 
+    /**
+     * The time of the player the deck waits for is over, away or not: it loses the match. The deck may wait for it no
+     * more since the page told it: nothing is sent then. No action of the player, which waits for the chain
+     */
+    public claimDeckTimeout(): void {
+        const late: PokerSeat | null = this.deckWaitsFor();
+
+        if (late !== null && this.mySeat() === otherSeat(late)) {
+            (this._deck() as MentalDeck).claimTimeout();
+        }
+    }
+
     /** A seated player starts a new match, once the former one is over */
     public rematch(): void {
         this._sending.set(true);
@@ -341,11 +357,19 @@ export class SeventeenPokerSession {
         return this.tableSeats.seatOf(name);
     }
 
+    /** The first live message ends the history of the room, right before it applies */
+    private catchUp(message: AppMessage): void {
+        if (!this.historyOver && !this.room.isHistory(message)) {
+            this.historyOver = true;
+            this._caughtUp.next();
+        }
+    }
+
     /**
      * A change of the table applied live, out of the history of the room: counted, the table hears it. Counted with the
      * change, before any wait: the page never shows one without the other
      */
-    private countLive(message: PokerGameMessage, change: (live: Readonly<LiveTable>) => Readonly<LiveTable>): void {
+    private countLive(message: AppMessage, change: (live: Readonly<LiveTable>) => Readonly<LiveTable>): void {
         if (!this.room.isHistory(message)) {
             this._live.update(change);
         }
@@ -422,7 +446,10 @@ export class SeventeenPokerSession {
         this._positions.set(positions);
         // The deck shuffled, the antes paid
         this.countLive(message, (live: Readonly<LiveTable>) => ({ ...live, deals: live.deals + 1, chips: live.chips + 1 }));
-        await this.dealt(Promise.all([deck.deal(positions[PokerSeat.ONE], one.name), deck.deal(positions[PokerSeat.TWO], two.name)]));
+        await this.dealt(deck.deal([
+            { positions: positions[PokerSeat.ONE], recipient: one.name },
+            { positions: positions[PokerSeat.TWO], recipient: two.name },
+        ]));
     }
 
     private async onBet(message: AppMessage<SPGameSessionType.BET, PokerBetMessage>): Promise<void> {
@@ -450,8 +477,8 @@ export class SeventeenPokerSession {
             await this.showdown();
         }
 
-        // The hand over: a fold, a no contest, or the hands shown
-        if (this.match().outcomes().length > outcomes) {
+        // The hand over: a fold, a no contest, or the hands shown. Lost at the showdown, its timeout counted it
+        if (this.match().outcomes().length > outcomes && this.match().forfeited() === null) {
             this.countLive(message, (live: Readonly<LiveTable>) => ({ ...live, outcomes: live.outcomes + 1 }));
         }
 
@@ -486,7 +513,7 @@ export class SeventeenPokerSession {
 
         if (draws.length > 0) {
             this.countLive(message, (live: Readonly<LiveTable>) => ({ ...live, draws: withSeat(live.draws, seat, live.draws[seat] + draws.length) }));
-            await this.dealt(deck.deal(draws, this.seats()[seat] as string));
+            await this.dealt(deck.deal([{ positions: draws, recipient: this.seats()[seat] as string }]));
         }
     }
 
@@ -510,6 +537,29 @@ export class SeventeenPokerSession {
         this.countLive(message, (live: Readonly<LiveTable>) => between ? { ...live, forfeits: live.forfeits + 1 } : { ...live, outcomes: live.outcomes + 1 });
         // The player away loses its seat too: it may not come back, and a spectator may take it for the next match
         this.tableSeats.free(otherSeat(seat));
+        this.verifyOnceOver();
+    }
+
+    /** A deck no card comes from: a player late loses the match, a broken deck stops it */
+    private onDeckFailure(error: unknown): void {
+        if (error instanceof DeckTimeoutError) {
+            this.onDeckTimeout(error);
+        } else {
+            this.stop();
+        }
+    }
+
+    /**
+     * The deck waited for a player until its time was over: it loses the match and its seat, as on a move. The timeout
+     * applies here, not in the queue of the messages of the game: it may be the first live message
+     */
+    private onDeckTimeout({ late, timeout }: DeckTimeoutError): void {
+        // The other player told it: a single one is late
+        const seat: PokerSeat = this.seatOf(late[0]) as PokerSeat;
+        this.catchUp(timeout);
+        this.match().forfeitDeck(seat);
+        this.countLive(timeout, (live: Readonly<LiveTable>) => ({ ...live, outcomes: live.outcomes + 1 }));
+        this.tableSeats.free(seat);
         this.verifyOnceOver();
     }
 
@@ -541,14 +591,14 @@ export class SeventeenPokerSession {
         this.decks.forEach((deck: MentalDeck) => void deck.disclose());
     }
 
-    /** Waits for the cards dealt: a broken deck stops the match */
+    /** Waits for the cards dealt: a player late loses the match, a broken deck stops it */
     private async dealt(dealing: Promise<unknown>): Promise<void> {
         this._dealing.set(true);
 
         try {
             await dealing;
-        } catch {
-            this.stop();
+        } catch (error: unknown) {
+            this.onDeckFailure(error);
         } finally {
             this._dealing.set(false);
         }
@@ -562,8 +612,8 @@ export class SeventeenPokerSession {
 
         try {
             opened = await deck.open([...positions[PokerSeat.ONE], ...positions[PokerSeat.TWO]]);
-        } catch {
-            this.stop();
+        } catch (error: unknown) {
+            this.onDeckFailure(error);
             return;
         }
 

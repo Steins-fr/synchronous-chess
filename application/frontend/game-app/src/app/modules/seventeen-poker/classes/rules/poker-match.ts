@@ -20,7 +20,9 @@ export interface PokerMatchRules {
     readonly turnTime: number;
     /**
      * The seconds a move or a deal gains, once, while a seated player is away: the player to act, or a player away between
-     * two hands, still away once its time is over loses the match
+     * two hands, still away once its time is over loses the match. The steps the pages of the players make by themselves
+     * for the deck (its shuffle, its keys) have as long: a player loses the match once the time of its page is over, away
+     * or not
      */
     readonly awayTime: number;
 }
@@ -105,7 +107,7 @@ export class PokerMatch {
     /** The outcome of each hand played */
     public readonly outcomes = this._outcomes.asReadonly();
     private readonly _forfeited = signal<PokerSeat | null>(null);
-    /** The player who lost the match on time, away from the table */
+    /** The player who lost the match on time: away from the table, or its page not making its step for the deck */
     public readonly forfeited = this._forfeited.asReadonly();
 
     public readonly result: Signal<MatchResult | null> = computed((): MatchResult | null => {
@@ -264,11 +266,17 @@ export class PokerMatch {
             return false;
         }
 
-        const winner: PokerSeat = otherSeat(seat);
-        this._forfeited.set(seat);
-        this.settle(hand, { end: HandEnd.FOLD, winner, pot: hand.pot, gains: withSeat([0, 0], winner, hand.pot), hands: null });
-
+        this.loseOnTime(hand, seat);
         return true;
+    }
+
+    /**
+     * The deck of the hand in progress waited for a player until its time was over, whoever is to act: the player loses
+     * the hand and the match, as on a move
+     */
+    public forfeitDeck(seat: PokerSeat): void {
+        // The deck of a hand waits for a player while the hand is played only
+        this.loseOnTime(this._hand() as PokerHand, seat);
     }
 
     /** Settles the pot with the cards of each player */
@@ -290,6 +298,12 @@ export class PokerMatch {
         }
 
         return true;
+    }
+
+    private loseOnTime(hand: PokerHand, seat: PokerSeat): void {
+        const winner: PokerSeat = otherSeat(seat);
+        this._forfeited.set(seat);
+        this.settle(hand, { end: HandEnd.FOLD, winner, pot: hand.pot, gains: withSeat([0, 0], winner, hand.pot), hands: null });
     }
 
     /**

@@ -11,6 +11,8 @@ export enum MentalDeckMessageType {
     KEYS = 'MP_keys',
     /** A player gives all its keys, once the game is over, for every participant to check the deck */
     DISCLOSE = 'MP_disclose',
+    /** A player tells the time of the player the deck waits for is over */
+    TIMEOUT = 'MP_timeout',
 }
 
 /** The deck as a player leaves it, its cards in hexadecimal */
@@ -38,11 +40,21 @@ export interface DiscloseMessage {
     cardKeys: ReadonlyArray<string>;
 }
 
+/** What the deck waited for once the time was over: a timeout crossing the step, or the next wait, is void */
+export interface DeckTimeoutMessage {
+    deck: string;
+    /** The shuffles and the locks of the deck in the chain */
+    step: number;
+    /** The index of the deal or of the opening waiting for the keys */
+    wait: number;
+}
+
 export interface MentalDeckPayloads {
     [MentalDeckMessageType.SHUFFLE]: DeckStepMessage;
     [MentalDeckMessageType.LOCK]: DeckStepMessage;
     [MentalDeckMessageType.KEYS]: CardKeysMessage;
     [MentalDeckMessageType.DISCLOSE]: DiscloseMessage;
+    [MentalDeckMessageType.TIMEOUT]: DeckTimeoutMessage;
 }
 
 export type MentalDeckMessage = AppMessagesOf<MentalDeckPayloads>;
@@ -56,5 +68,6 @@ export function mentalDeckBlockChains(chain: BlockChainName): BlockChainRouting<
         [MentalDeckMessageType.LOCK]: chain,
         [MentalDeckMessageType.KEYS]: chain,
         [MentalDeckMessageType.DISCLOSE]: chain,
+        [MentalDeckMessageType.TIMEOUT]: chain,
     };
 }

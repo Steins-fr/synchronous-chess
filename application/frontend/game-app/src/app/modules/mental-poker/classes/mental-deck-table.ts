@@ -20,6 +20,7 @@ export class MentalDeckTable {
             room.messenger(MentalDeckMessageType.LOCK),
             room.messenger(MentalDeckMessageType.KEYS),
             room.messenger(MentalDeckMessageType.DISCLOSE),
+            room.messenger(MentalDeckMessageType.TIMEOUT),
         ).subscribe((message: MentalDeckMessage) => this.dispatch(message));
     }
 

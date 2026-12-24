@@ -6,7 +6,7 @@ import { Room } from '@app/services/room-manager/classes/room/room';
 import { CheatReason } from '@app/services/room-manager/classes/room/block-room/anti-cheat/cheat-report';
 import { MentalDeckMessage, MentalDeckMessageType, MentalDeckPayloads } from '../mental-deck-messages';
 import { verifyDeck } from './deck-verification';
-import { DeckCheat, DeckPhase, DeckStep, MentalDeckState, PublishedKey } from './mental-deck-state';
+import { CardDeal, DeckCheat, DeckLateness, DeckPhase, DeckStep, DeckWait, MentalDeckState, PublishedKey } from './mental-deck-state';
 import { KeptSecrets } from './kept-secrets';
 import { SecretStore } from './secret-store';
 import { SraCipher } from './sra-cipher';
@@ -54,8 +54,21 @@ interface Secrets {
     cardUnlockKeys: ReadonlyArray<bigint>;
 }
 
+/** A deal or an opening ended by a timeout: these players did not make their step, or give their keys, in time */
+export class DeckTimeoutError extends Error {
+    public readonly late: ReadonlyArray<string>;
+    /** The timeout, in the chain */
+    public readonly timeout: MentalDeckMessage;
+
+    public constructor({ late, message }: DeckLateness) {
+        super(`${ late.join(', ') } ran out of time`);
+        this.late = late;
+        this.timeout = message;
+    }
+}
+
 interface Waiter {
-    positions: ReadonlyArray<number>;
+    wait: DeckWait;
     resolve: () => void;
     reject: (reason: Error) => void;
 }
@@ -87,6 +100,9 @@ export class MentalDeck {
     });
     /** The players the deck waits for */
     public readonly waitingFor: Signal<ReadonlyArray<string>> = this._waitingFor.asReadonly();
+    private readonly _progress = signal<string>('');
+    /** What the deck waits for, as a timeout names it: another value is another step, or another deal or opening */
+    public readonly progress: Signal<string> = this._progress.asReadonly();
     private readonly _cards = signal<ReadonlyMap<number, number>>(new Map<number, number>());
     /** The cards the local participant reads, by position: the ones dealt to it and the open ones, every card once disclosed */
     public readonly cards: Signal<ReadonlyMap<number, number>> = this._cards.asReadonly();
@@ -142,21 +158,22 @@ export class MentalDeck {
     }
 
     /**
-     * Gives these cards to a player: the others give their keys, the recipient reads them
-     * @returns resolves once every key is in the chain, and the recipient read the cards; rejects for a broken deck
+     * Gives cards to players: the others give their keys, each recipient reads its own. The cards dealt together are
+     * waited for together: a timeout ends the whole deal
+     * @returns resolves once every key is in the chain, and the recipients read the cards; rejects for a broken deck, or
+     * with a DeckTimeoutError
      */
-    public deal(positions: ReadonlyArray<number>, recipient: string): Promise<void> {
-        this.state.deal(positions, recipient);
-        return this.waitFor(positions);
+    public deal(deals: ReadonlyArray<CardDeal>): Promise<void> {
+        return this.waitFor(this.state.deal(deals));
     }
 
     /**
      * Shows these cards to everyone: every player gives its key
-     * @returns the cards once every participant can read them, undefined for a key not giving any; rejects for a broken deck
+     * @returns the cards once every participant can read them, undefined for a key not giving any; rejects for a broken deck,
+     * or with a DeckTimeoutError
      */
     public open(positions: ReadonlyArray<number>): Promise<ReadonlyMap<number, number | undefined>> {
-        this.state.open(positions);
-        return this.waitFor(positions).then(() => new Map(positions.map((position: number) => [position, this.decrypted.get(position)])));
+        return this.waitFor(this.state.open(positions)).then(() => new Map(positions.map((position: number) => [position, this.decrypted.get(position)])));
     }
 
     /**
@@ -169,12 +186,20 @@ export class MentalDeck {
         return this.verified;
     }
 
+    /**
+     * Tells the time of the players the deck waits for is over: the deal or the opening in progress rejects on every
+     * page, unless their step or their keys came first in the chain
+     */
+    public claimTimeout(): void {
+        this.room.transmitMessage(MentalDeckMessageType.TIMEOUT, { deck: this.id, step: this.state.step, wait: this.state.waits - 1 });
+    }
+
     public destroy(): void {
         this.steps.stop();
     }
 
-    private waitFor(positions: ReadonlyArray<number>): Promise<void> {
-        const settled = new Promise<void>((resolve, reject) => this.waiters.push({ positions, resolve, reject }));
+    private waitFor(wait: DeckWait): Promise<void> {
+        const settled = new Promise<void>((resolve, reject) => this.waiters.push({ wait, resolve, reject }));
         this.changed();
         return settled;
     }
@@ -207,6 +232,7 @@ export class MentalDeck {
 
         this._phase.set(this.state.phase);
         this._waitingFor.set(this.state.waitingFor);
+        this._progress.set(`${ this.state.step }:${ this.state.waits }`);
         this.settleWaiters();
         void this.steps.run();
     }
@@ -415,8 +441,21 @@ export class MentalDeck {
         }
     }
 
-    /** Resolves the deals and the openings once their keys are in the chain, and the local participant read them */
+    /**
+     * Resolves the deals and the openings once their keys are in the chain, and the local participant read them. The
+     * timeouts come first: a deck broken, or a key given, after one changes nothing to it, on a page applying them at once too
+     */
     private settleWaiters(): void {
+        this.waiters = this.waiters.filter((waiter: Waiter) => {
+            const lateness: DeckLateness | undefined = this.state.latenessOf(waiter.wait);
+
+            if (lateness) {
+                waiter.reject(new DeckTimeoutError(lateness));
+            }
+
+            return !lateness;
+        });
+
         if (this.state.phase === DeckPhase.BROKEN) {
             this.waiters.forEach((waiter: Waiter) => waiter.reject(new Error(`The deck ${ this.id } is broken`)));
             this.waiters = [];
@@ -425,7 +464,7 @@ export class MentalDeck {
         }
 
         this.waiters = this.waiters.filter((waiter: Waiter) => {
-            const settled: boolean = waiter.positions.every((position: number) => this.state.isSettled(position)
+            const settled: boolean = waiter.wait.keys.every(({ position }) => this.state.isSettled(position)
                 && (this.decrypted.has(position) || this.readingKeys(position) === undefined));
 
             if (settled) {
