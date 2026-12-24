@@ -35,6 +35,8 @@ export interface MatchSessionConfig<Types extends MatchTypes, Payloads, Rules, S
     readonly types: Types;
     /** The types of every message of the game: the shared ones and its own moves */
     readonly messages: ReadonlyArray<keyof Payloads & string>;
+    /** The types of the messages a page sends by itself: a move of its player may still be on its way */
+    readonly automatic?: ReadonlyArray<string>;
     /** A game of the room, by its index, or a new attempt of its opening */
     readonly played: (index: number, attempt: number) => Played;
 }
@@ -143,6 +145,8 @@ export abstract class MatchSession<
     /** Emits once, right before the first live message applies: the table shows the history at once */
     public readonly caughtUp: Observable<void> = this._caughtUp.asObservable();
 
+    /** The time of the chain the message in progress comes at, in milliseconds */
+    protected now: number = 0;
     /** The time of the chain the phase in progress opened at */
     private openedAt: number = 0;
     private readonly subscription: Subscription;
@@ -156,9 +160,9 @@ export abstract class MatchSession<
     private readonly rematchRoom: Room<Record<Types['rematch'], RematchMessage>> = this.room;
 
     protected constructor(protected readonly room: Room<Payloads>, protected readonly config: MatchSessionConfig<Types, Payloads, Rules, Setup, Played>) {
-        // What the players tell of the seats and of the start leaves their moves on their way
+        // What the players tell of the seats and of the start, or their pages by themselves, leaves their moves on their way
         const { seat, setup, ready }: Types = config.types;
-        const moveless: ReadonlySet<string | undefined> = new Set([seat, setup, ready]);
+        const moveless: ReadonlySet<string | undefined> = new Set([seat, setup, ready, ...(config.automatic ?? [])]);
         this.subscription = merge(...config.messages.map((type: keyof Payloads & string) => room.messenger(type)))
             .subscribe((message: AppMessagesOf<Payloads>) => {
                 this.pending++;
@@ -173,10 +177,11 @@ export abstract class MatchSession<
                     if (message.from === room.localPlayer.name && !moveless.has(message.type)) {
                         this._sending.set(false);
                     }
-                    await logHandlingFailure(message, this.apply(message));
+                    this.now = room.sequencedAt(message) ?? 0;
+                    await logHandlingFailure(message, this.handle(message));
                     this.matchStart.follow(this.tableSeats.seats());
                     if (this.stepKey() !== step) {
-                        this.openedAt = room.sequencedAt(message) ?? 0;
+                        this.openedAt = this.now;
                     }
                     // Once the messages received are applied, as a reloaded page catching up: the page acts on the chain
                     if (--this.pending === 0) {
@@ -222,6 +227,11 @@ export abstract class MatchSession<
     /** Applies a message of the chain: the game calls the handlers of the session for the messages the games share */
     protected abstract apply(message: AppMessagesOf<Payloads>): Promise<void>;
 
+    /** A message comes, before it applies: a game played in real time closes what is over at the time of the chain, `now` */
+    protected elapse(): void {
+        // Most games close their phases on a claim only
+    }
+
     /** The seated players are enough to start the game */
     protected abstract enough(): boolean;
 
@@ -234,8 +244,8 @@ export abstract class MatchSession<
     /** The time of a phase of the game is over, before the game closes it */
     protected abstract onPhaseLate(game: Game): void;
 
-    /** The time of the opening is over, before the players late lose their seats */
-    protected abstract onOpeningLate(): void;
+    /** The opening in progress is given up, for a new attempt */
+    protected abstract onReopened(): void;
 
     /** The table is cleared for a new game */
     protected abstract onCleared(): void;
@@ -304,8 +314,13 @@ export abstract class MatchSession<
             return;
         }
 
-        this.onOpeningLate();
-        this.awaited().forEach((late: string) => this.tableSeats.free(this.tableSeats.seatOf(late) as number));
+        this.reopen(this.awaited());
+    }
+
+    /** The opening starts again, for a new attempt, without some players: they lose their seats, the seats open again */
+    protected reopen(without: ReadonlyArray<string>): void {
+        this.onReopened();
+        without.forEach((name: string) => this.tableSeats.free(this.tableSeats.seatOf(name) as number));
         this._played.set(this.config.played(this._played().index, this._played().attempt + 1));
     }
 
@@ -321,6 +336,12 @@ export abstract class MatchSession<
         this._pastGames.update((games: ReadonlyArray<Readonly<Played>>) => [...games, this._played()]);
         this._played.set(this.config.played(game, 0));
         this.onCleared();
+    }
+
+    /** The time of the message counts before what it tells */
+    private async handle(message: AppMessagesOf<Payloads>): Promise<void> {
+        this.elapse();
+        await this.apply(message);
     }
 
     private stepKey(): string {

@@ -14,6 +14,8 @@ export enum BlockChainName {
     EDEN = 'eden',
     /** The Fixed Roulette */
     FIXED_ROULETTE = 'fixed',
+    /** The Infection Game */
+    INFECTION = 'infection',
     /** The private conversations of a game, encrypted to their members */
     PRIVATE = 'private',
 }

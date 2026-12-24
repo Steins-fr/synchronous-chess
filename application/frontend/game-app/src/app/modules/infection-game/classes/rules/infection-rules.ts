@@ -30,6 +30,8 @@ export interface InfectionRules {
     readonly defaultVictory: VictoryRule;
     readonly thresholds: ReadonlyArray<number>;
     readonly defaultThreshold: number;
+    /** Each step of the draw of the first infected: the keys, the deals, the verdicts, then each rotation */
+    readonly drawTime: number;
     /** A contact asked waits for its answer */
     readonly askTime: number;
     /** A contact refused may be asked again by the same player after it */
@@ -56,6 +58,7 @@ export const INFECTION_RULES: InfectionRules = {
     defaultVictory: VictoryRule.THRESHOLD,
     thresholds: [2, 3, 4],
     defaultThreshold: 2,
+    drawTime: 45,
     askTime: 20,
     refusalTime: 10,
     contactTime: 10,
