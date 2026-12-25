@@ -57,7 +57,7 @@ The code lives in `application/frontend/game-app/src/app/modules/infection-game`
 | `MatchEnding`, `KeyRing`, `MatchAudit` | `classes/ending` | The journals disclosed and the draw opened; the keys disclosed; the check of the whole match |
 | `InfectionSession` | `classes/game-sessions/infection-session.ts` | The matches of the room, built on `MatchSession`: the seats, the settings, the draw, the moves, the private conversations |
 | `MatchSession` | `modules/game-table/classes/match-session.ts` | The matches of a room, shared with the games built on `CommitRevealSession`: the messages applied in the order of the chain, the seats, the settings and the players ready, the claims of a timeout, a new match |
-| `hallClock` | `helpers/hall-clock.ts` | The time of the chain, read each second; claims the end of the match, or of a closed room |
+| `hallClock` | `helpers/hall-clock.ts` | The time of the chain, read each second (`realTimeClock` of `modules/game-table/helpers`); claims the end of the match, or of a closed room |
 | `stateReveal`, `STATE_REVEAL` | `helpers/state-reveal.ts` | The devices opened one by one at the end, through `heldReveal`; its times |
 | `InfectionTableComponent` | `components/infection-table` | Shows the session, turns the clicks into moves |
 | `InfectionSeatComponent`, `InfectionCheckRoomComponent`, `InfectionRoomComponent`, `InfectionDeviceComponent`, `InfectionNotebookComponent` | `components` | A seat and its contact, the check room, an isolated room, the device of the local player, its notebook |
