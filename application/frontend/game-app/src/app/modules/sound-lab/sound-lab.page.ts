@@ -107,6 +107,19 @@ const GROUPS: ReadonlyArray<Readonly<LabGroup>> = [
         ],
     },
     {
+        title: 'The Three Taboos',
+        sounds: [
+            sound(SoundEffect.VAULT_DOOR, 'Doors of the vault', 'A turn starting, the doors parting on the vault of its defender'),
+            sound(SoundEffect.TABOO_SEALED, 'Wax pressed', 'The card of the defender given, whatever is true in its envelope'),
+            sound(SoundEffect.TRUNK_OPENED, 'Trunk opened', 'The attacker opening a trunk, what it holds known'),
+            sound(SoundEffect.TRUNK_SHUT, 'Trunk shut', 'The attacker closing a trunk'),
+            sound(SoundEffect.BANKNOTES, 'Banknotes moved', 'Money taken from a trunk, given back to it, or paid by a player out'),
+            sound(SoundEffect.TABOO_DOUBT, 'Doubt', 'A taboo broken without alarm'),
+            sound(SoundEffect.TABOO_UNSEALED, 'Wax broken', 'The envelope of the true taboo opening'),
+            sound(SoundEffect.TABOO_ALARM, 'Alarm', 'A player out'),
+        ],
+    },
+    {
         title: 'Every game',
         sounds: [
             sound(SoundEffect.SEAT_TAKEN, 'Seat taken', 'A participant taking a seat, on every page'),
