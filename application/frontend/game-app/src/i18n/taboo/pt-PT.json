@@ -215,12 +215,14 @@
     "card": "Carta dos tabus",
     "defend": "As suas malas estão em mãos inimigas: só lhe resta o chat.",
     "history": "Ataques da partida",
+    "hurry": "Restam {seconds} segundos",
     "info": {
       "suddenDeath": "Morte súbita",
       "terms": "{attacks, plural, one {# ataque} other {# ataques}} para cada um · {unit, select, minutes {{count} min} other {{count} s}} por ataque",
       "turn": "Ataque {number} de {count}"
     },
     "match": "Partida {number}:",
+    "out": "Out",
     "pastMatches": "Partidas jogadas",
     "result": "{end, select, outs {{winner} ganha: segundo out de {loser}} other {{winner} ganha, {won, plural, one {# milhão} other {# milhões}} contra {kept, plural, one {# milhão} other {# milhões}}}}",
     "spectators": "{count, plural, one {# espetador} other {# espetadores}}",

@@ -15,7 +15,8 @@
       "infectionGame": "Infektion",
       "minorityGame": "Minderheit",
       "poker": "Poker",
-      "roulette": "Roulette"
+      "roulette": "Roulette",
+      "threeTaboos": "Tabus"
     },
     "sound": {
       "menu": "Soundeffekte",
@@ -95,6 +96,11 @@
       "action": "Spielen",
       "description": "Ein Duell mit einem Revolver mit 24 Kammern, in den jeder Spieler seine eigenen Kugeln lädt: abdrücken oder zahlen, um zu passen.",
       "title": "Russisches Roulette"
+    },
+    "threeTaboos": {
+      "action": "Spielen",
+      "description": "Zwei Spieler plündern abwechselnd die Koffer des anderen: Wer das einzige echte der drei Tabus bricht, mit einer Tat oder einem Wort, ist out.",
+      "title": "Die drei Tabus"
     },
     "title": "Wähle ein Spiel"
   },

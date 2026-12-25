@@ -15,3 +15,59 @@
 .vault-red {
     --wall: var(--app-vault-red);
 }
+
+// An out shakes its walls, once
+.shaken {
+    animation: shaken var(--app-motion-medium) ease-in-out;
+}
+
+// The cards dealt one after the other
+.dealt {
+    animation: dealt var(--app-motion-medium) cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--card) * var(--app-motion-stagger)) backwards;
+}
+
+// The lower half of a card, cut, falling
+.cut {
+    opacity: 0;
+    clip-path: polygon(0 48%, 22% 56%, 41% 46%, 63% 55%, 82% 45%, 100% 52%, 100% 100%, 0 100%);
+    animation: cut 1200ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--app-motion-slow) backwards;
+}
+
+@keyframes shaken {
+    15%,
+    55% {
+        translate: -6px 2px;
+    }
+
+    35%,
+    75% {
+        translate: 6px -2px;
+    }
+}
+
+@keyframes dealt {
+    from {
+        opacity: 0;
+        rotate: -7deg;
+        translate: 3rem -3rem;
+    }
+}
+
+@keyframes cut {
+    0%,
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        rotate: 14deg;
+        translate: 0 5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cut {
+        display: none;
+    }
+}

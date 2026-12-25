@@ -15,7 +15,8 @@
       "infectionGame": "Infezione",
       "minorityGame": "Minoranza",
       "poker": "Poker",
-      "roulette": "Roulette"
+      "roulette": "Roulette",
+      "threeTaboos": "Tabù"
     },
     "sound": {
       "menu": "Effetti sonori",
@@ -95,6 +96,11 @@
       "action": "Gioca",
       "description": "Un duello con un revolver da 24 camere, dove ogni giocatore carica i propri proiettili: spara, o paga per passare.",
       "title": "Roulette russa"
+    },
+    "threeTaboos": {
+      "action": "Gioca",
+      "description": "Due giocatori saccheggiano a turno le valigie dell’altro: chi infrange l’unico tabù vero dei tre, con un gesto o una parola, è out.",
+      "title": "I Tre Tabù"
     },
     "title": "Scegli un gioco"
   },

@@ -15,7 +15,8 @@
       "infectionGame": "Enfeksiyon",
       "minorityGame": "Azınlık",
       "poker": "Poker",
-      "roulette": "Rulet"
+      "roulette": "Rulet",
+      "threeTaboos": "Tabu"
     },
     "sound": {
       "menu": "Ses efektleri",
@@ -95,6 +96,11 @@
       "action": "Oyna",
       "description": "Her oyuncunun kendi mermilerini doldurduğu 24 hazneli bir altıpatlarla düello: ateş edin ya da pas geçmek için ödeyin.",
       "title": "Rus ruleti"
+    },
+    "threeTaboos": {
+      "action": "Oyna",
+      "description": "İki oyuncu sırayla birbirinin bavullarını soyar: üç tabudan tek gerçek olanı bir hareketle ya da sözle bozan out olur.",
+      "title": "Üç Tabu"
     },
     "title": "Bir oyun seçin"
   },

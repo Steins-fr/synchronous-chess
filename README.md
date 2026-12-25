@@ -71,6 +71,12 @@ The Infection Game of the manga *Liar Game* for 5 to 8 players: each one holds a
 
 No page knows who is infected, not even the one of the player: the pages draw the first infected together, encrypted, and the state of each device is computed without ever being decrypted. It takes more than half of the players to read anything, and they do it only for a player in the check room, who alone reads the answer, and at the end, when every page checks every contact. See [Infection Game session](documentation/infection-game-session.md).
 
+### The Three Taboos demo
+
+A duel of thieves for two players, from the Taboo Game of the drama *Liar Game*: 100 million each, and by turns one player empties the two trunks of the other one, whose card forbids three acts. One of these taboos at most is true, and only the defender knows which one: the attacker breaking it is out, and pays 100 million. Each player takes a seat with `Sit here`, the first one seated picks the attacks of each player and their time, and the match starts once both click `Ready`. The defender composes its card in a catalogue (opening a trunk, taking too much at once, closing one, finishing too early, writing a word...), makes one of its taboos true, or none, and splits its money between its trunks in secret; the attacker then opens, takes and finishes, against the clock. The taboos on words bind both players: the chat is where they make each other slip. A second out costs everything, and ends the match; else the more money wins.
+
+No referee calls the outs, and no one reads the true taboo before it is broken, or the attack over, not even the server: the page of the defender sends its hash with the card, then reveals it, and every page checks the acts and the words in the same order. The first act breaking the true taboo is the out, and nothing done after it counts. See [The Three Taboos session](documentation/three-taboos-session.md).
+
 ### Chat demo
 
 A simple chat demo with ping displayed between peers. For the moment, you have to click on the send button for sending the message. The `Enter` key is not supported.
@@ -122,15 +128,15 @@ The API is composed of 4 lambdas for managing websocket connection, disconnectio
 ### **Frontend**
 ---
 
-The synchronous chess board game, the Seventeen Poker, the 24-shot Russian roulette, the Bid Poker, the Minority Game, the Contraband, the Garden of Eden, the Fixed Roulette and the Infection Game, with chat.
+The synchronous chess board game, the Seventeen Poker, the 24-shot Russian roulette, the Bid Poker, the Minority Game, the Contraband, the Garden of Eden, the Fixed Roulette, the Infection Game and The Three Taboos, with chat.
 
 The players exchange their moves and chat messages directly over WebRTC, through block chains ordered by the host,
 which the other participants watch for cheats. The moves stay hidden until both players are committed, the
 cards of the poker until their showdown, the bullets of the roulette until their chamber fires, the bids of the Bid
 Poker until their auction closes, the votes of the Minority Game until every player voted, the trunks of the
 Contraband until their inspector called, the apples of the Garden of Eden until every player picked one, the ball of
-the Fixed Roulette until the punter bet, and the infected of the Infection Game until its end; the private conversations of
-the Contraband and of the Infection Game are encrypted end to end.
+the Fixed Roulette until the punter bet, the infected of the Infection Game until its end, and the true taboo of The Three
+Taboos until it is broken, or the attack over; the private conversations of the Contraband and of the Infection Game are encrypted end to end.
 See [Block chains and anti-cheat](documentation/blockchain-and-anti-cheat.md),
 [Chess game session](documentation/chess-game-session.md), [Mental poker](documentation/mental-poker.md),
 [Seventeen Poker session](documentation/seventeen-poker-session.md),
@@ -139,8 +145,9 @@ See [Block chains and anti-cheat](documentation/blockchain-and-anti-cheat.md),
 [Minority Game session](documentation/minority-game-session.md),
 [Contraband session](documentation/contraband-session.md),
 [Garden of Eden session](documentation/garden-of-eden-session.md),
-[Fixed Roulette session](documentation/fixed-roulette-session.md) and
-[Infection Game session](documentation/infection-game-session.md).
+[Fixed Roulette session](documentation/fixed-roulette-session.md),
+[Infection Game session](documentation/infection-game-session.md) and
+[The Three Taboos session](documentation/three-taboos-session.md).
 
 **Required**: Backend API (its websocket API and its HTTP API).
 

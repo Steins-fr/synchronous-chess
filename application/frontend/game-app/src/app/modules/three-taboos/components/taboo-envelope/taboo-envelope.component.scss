@@ -32,6 +32,11 @@
     transition: transform var(--app-motion-medium) ease-in, opacity var(--app-motion-medium) ease-in;
 }
 
+// The wax pressed on the envelope, once the cards are dealt
+:host(.sealed) .wax {
+    animation: pressed var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1) var(--app-motion-medium) backwards;
+}
+
 .half-left {
     clip-path: polygon(0 0, 52% 0, 44% 35%, 56% 65%, 48% 100%, 0 100%);
 }
@@ -58,5 +63,17 @@
     .half-right {
         opacity: 0;
         transform: translate(0.9rem, 0.9rem) rotate(25deg);
+    }
+}
+
+@keyframes pressed {
+    from {
+        opacity: 0;
+        scale: 2;
+    }
+
+    70% {
+        opacity: 1;
+        scale: 0.88;
     }
 }

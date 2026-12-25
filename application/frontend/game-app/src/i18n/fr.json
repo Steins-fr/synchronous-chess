@@ -15,7 +15,8 @@
       "infectionGame": "Infection",
       "minorityGame": "Minorité",
       "poker": "Poker",
-      "roulette": "Roulette"
+      "roulette": "Roulette",
+      "threeTaboos": "Tabous"
     },
     "sound": {
       "menu": "Effets sonores",
@@ -95,6 +96,11 @@
       "action": "Jouer",
       "description": "Un duel avec un revolver de 24 chambres, où chaque joueur charge ses propres balles : tirer, ou payer pour passer.",
       "title": "Roulette russe"
+    },
+    "threeTaboos": {
+      "action": "Jouer",
+      "description": "Deux joueurs pillent tour à tour les malles de l’autre : qui brise le seul vrai tabou des trois, d’un geste ou d’un mot, est out.",
+      "title": "Les Trois Tabous"
     },
     "title": "Choisissez un jeu"
   },

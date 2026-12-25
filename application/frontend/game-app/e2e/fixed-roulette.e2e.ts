@@ -1,5 +1,6 @@
 import { expect, Locator } from '@playwright/test';
 import { pickSettings, startMatch } from './match-start';
+import { overflowing } from './page-overflow';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -131,24 +132,6 @@ async function expectNoBall(participant: RoomParticipant): Promise<void> {
     for (const label of await pocketLabels(participant)) {
         expect(label, participant.name).not.toMatch(/ball/i);
     }
-}
-
-/** The elements of the table running out of the window, or their contents out of their boxes, sideways */
-async function overflowing(participant: RoomParticipant): Promise<string[]> {
-    return participant.page.evaluate(() => {
-        const width: number = document.documentElement.clientWidth;
-        const elements: Element[] = [...document.querySelectorAll('app-fixed-table, app-fixed-table *')];
-        const out: string[] = elements
-            .filter((element: Element) => {
-                const box: DOMRect = element.getBoundingClientRect();
-                // The notch of an outlined field holds its label floated: the label at rest runs over it by design
-                const spilling: boolean = getComputedStyle(element).overflowX === 'visible' && element.closest('.mdc-notched-outline') === null
-                    && element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1;
-                return box.width > 0 && (box.right > width + 1 || box.left < -1 || spilling);
-            })
-            .map((element: Element) => `${ element.tagName.toLowerCase() }${ element.id === '' ? '' : '#' + element.id }: ${ (element.textContent ?? '').trim().slice(0, 40) }`);
-        return document.documentElement.scrollWidth > width ? ['the page', ...out] : out;
-    });
 }
 
 test.describe('Fixed Roulette', () => {
@@ -306,7 +289,7 @@ test.describe('Fixed Roulette', () => {
         await Promise.all(everyone.map((participant: RoomParticipant) => participant.narrow(360, 740)));
         const expectInWindow = async (): Promise<void> => {
             for (const participant of everyone) {
-                expect(await overflowing(participant), participant.name).toEqual([]);
+                expect(await overflowing(participant, 'app-fixed-table'), participant.name).toEqual([]);
             }
         };
 

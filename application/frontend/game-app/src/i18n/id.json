@@ -15,7 +15,8 @@
       "infectionGame": "Infeksi",
       "minorityGame": "Minoritas",
       "poker": "Poker",
-      "roulette": "Rulet"
+      "roulette": "Rulet",
+      "threeTaboos": "Tabu"
     },
     "sound": {
       "menu": "Efek suara",
@@ -95,6 +96,11 @@
       "action": "Main",
       "description": "Duel dengan revolver 24 kamar, tempat setiap pemain mengisi pelurunya sendiri: tembak, atau bayar untuk melewati.",
       "title": "Rulet Rusia"
+    },
+    "threeTaboos": {
+      "action": "Main",
+      "description": "Dua pemain bergiliran menjarah koper lawannya: siapa yang melanggar satu-satunya tabu asli dari tiga, dengan tindakan atau kata, langsung out.",
+      "title": "Tiga Tabu"
     },
     "title": "Pilih permainan"
   },

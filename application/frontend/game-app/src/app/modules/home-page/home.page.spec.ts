@@ -20,6 +20,7 @@ describe('HomePage', () => {
                 { path: 'garden-of-eden', component: GamePage },
                 { path: 'fixed-roulette', component: GamePage },
                 { path: 'infection-game', component: GamePage },
+                { path: 'three-taboos', component: GamePage },
                 { path: 'simple-chat', component: GamePage },
             ])],
         });
@@ -38,6 +39,7 @@ describe('HomePage', () => {
         ['garden-of-eden', 'Garden of Eden', 'Play', '/garden-of-eden'],
         ['fixed-roulette', 'Fixed roulette', 'Play', '/fixed-roulette'],
         ['infection-game', 'Infection game', 'Play', '/infection-game'],
+        ['three-taboos', 'The Three Taboos', 'Play', '/three-taboos'],
         ['chat', 'Chat', 'Chat', '/simple-chat'],
     ])('should present the %s in a card leading to its page', async (game: string, title: string, action: string, path: string) => {
         // Given

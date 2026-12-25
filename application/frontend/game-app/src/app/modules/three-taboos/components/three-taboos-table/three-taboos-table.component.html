@@ -1,4 +1,4 @@
-<section *transloco="let t; prefix: 'taboo.table'" class="relative flex flex-col gap-3 py-4">
+<section #tableSection *transloco="let t; prefix: 'taboo.table'" class="relative flex flex-col gap-3 py-4">
     @let currentSession = session();
     @let seats = currentSession.tableSeats;
     @let ready = currentSession.matchStart.ready();
@@ -28,24 +28,30 @@
 
     @if (turn(); as current) {
     <!-- The vault of the defender, painted in its color -->
-    <div id="vault" appSteadyHeight class="vault felt-buttons relative flex min-h-130 flex-col @3xl:min-h-110 items-center gap-3 overflow-hidden rounded-3xl p-3 text-app-on-color shadow-md sm:p-4"
-        [class.vault-red]="current.defender === sides.ONE">
-        <p id="vault-name" class="m-0 rounded-full bg-app-felt-inset px-3 text-center text-sm font-medium">{{ t('vault', { name: currentSession.players()[current.defender] }) }}</p>
+    <div id="vault" appSteadyHeight class="vault felt-buttons relative isolate flex min-h-130 flex-col @3xl:min-h-110 items-center gap-3 overflow-hidden rounded-3xl p-3 text-app-on-color shadow-md sm:p-4"
+        [class.vault-red]="current.defender === sides.ONE" [class.shaken]="outName() !== null">
+        <app-vault-alarm [doubts]="doubts()" [tense]="tense()" [out]="outName()" />
+        <app-vault-doors [shutting]="leaving()" [sudden]="sudden()" [won]="celebrating()" />
+        <p id="vault-name" class="mx-8 my-0 rounded-full bg-app-felt-inset px-3 text-center text-sm font-medium">{{ t('vault', { name: currentSession.players()[current.defender] }) }}</p>
         @if (composing()) {
         <app-taboo-composer [context]="game()!.cardContext()" [size]="blanks().length" [spent]="game()!.spent()[current.defender]" [isOffensive]="isOffensive()" [closing]="closing()" (seal)="compose($event)" />
         } @else {
         <div class="flex w-full items-center gap-2 @3xl:justify-center @3xl:gap-3">
-            <ol id="card" class="m-0 grid min-w-0 flex-1 list-none gap-2 p-0 @3xl:auto-cols-fr @3xl:grid-flow-col" [attr.aria-label]="t('card')">
+            <ol id="card" class="relative m-0 grid min-w-0 flex-1 list-none gap-2 p-0 @3xl:auto-cols-fr @3xl:grid-flow-col" [attr.aria-label]="t('card')">
                 @for (taboo of current.taboos; track $index) {
-                <li class="min-w-0"><app-taboo-card class="@3xl:h-full" [number]="$index + 1" [view]="taboo" /></li>
+                <li class="min-w-0" animate.enter="dealt" [style.--card]="$index"><app-taboo-card class="@3xl:h-full" [number]="$index + 1" [view]="taboo" /></li>
                 } @empty {
                 @for (number of blanks(); track number) {
                 <li class="grid min-h-13 place-items-center rounded-md border-2 border-dashed border-app-on-color/40 font-serif text-xl opacity-60 @3xl:min-h-32" aria-hidden="true">{{ number }}</li>
                 }
+                @if (cut()) {
+                <!-- The taboo lost by a time run out: its half of card falls over the last place, holding none -->
+                <li class="cut absolute inset-x-0 bottom-0 h-13 rounded-md bg-app-card-face @3xl:left-1/2 @3xl:h-32" aria-hidden="true"></li>
+                }
                 }
             </ol>
             <!-- The envelope keeps its place until the card is given, smaller on a phone -->
-            <span class="block h-15 w-22.5 shrink-0 @3xl:h-20 @3xl:w-30" [class.invisible]="current.taboos.length === 0"><app-taboo-envelope class="origin-top-left scale-75 @3xl:scale-100" [slip]="current.slip" /></span>
+            <span class="block h-15 w-22.5 shrink-0 @3xl:h-20 @3xl:w-30" [class.invisible]="current.taboos.length === 0"><app-taboo-envelope class="origin-top-left scale-75 @3xl:scale-100" [sealed]="current.taboos.length > 0" [slip]="current.slip" /></span>
         </div>
 
         <!-- What the card shows of the taboos broken, told to a screen reader -->
@@ -100,6 +106,13 @@
         [canTake]="!held && seats.canTake(bottom.seat)" [canLeave]="!held && seats.mySeat() === bottom.seat && seats.canLeave()" [canRelease]="!held && seats.canRelease(bottom.seat)"
         (take)="takeSeat(bottom.seat)" (leave)="leaveSeat()" (release)="release(bottom.seat)" />
 
+    <!-- The last seconds of the attack, told to a screen reader: its clock is not -->
+    <p id="hurry" class="sr-only" aria-live="polite">
+        @if (hurry(); as seconds) {
+        {{ t('hurry', { seconds }) }}
+        }
+    </p>
+
     <!-- The settings of the next match, and the players ready -->
     @if (!currentSession.started()) {
     <app-match-setup [start]="currentSession.matchStart">
@@ -107,4 +120,9 @@
         <app-choice-field [field]="setupForm.attackTime" [label]="t('start.attackTime')" [options]="attackTimes()" (picked)="configure()" />
     </app-match-setup>
     }
+
+    <!-- The money moved, flying over the table -->
+    <app-chip-flights #moneyFlights>
+        <ng-template #money let-amount><app-banknotes class="scale-250" [amount]="amount" /></ng-template>
+    </app-chip-flights>
 </section>

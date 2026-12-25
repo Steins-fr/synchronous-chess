@@ -86,6 +86,31 @@ export const SOUND_RECIPES: Readonly<Record<SynthesizedSoundEffect, ReadonlyArra
         noise({ filter: 'lowpass', frequency: 500, q: 1, duration: 0.1, gain: 0.5, attack: 0.002 }),
         ...snap(0.16, 0.35),
     ],
+    // The bolts drawn, then the steel rolling away
+    [SoundEffect.VAULT_DOOR]: [
+        ...snap(0, 0.5), ...snap(0.12, 0.4),
+        tone({ wave: 'sine', frequency: 80, to: 45, at: 0.25, duration: 0.55, gain: 0.7, attack: 0.08 }),
+        noise({ filter: 'lowpass', frequency: 260, to: 120, q: 1, at: 0.25, duration: 0.6, gain: 0.5, attack: 0.1 }),
+    ],
+    // Two latches, then the lid lifted
+    [SoundEffect.TRUNK_OPENED]: [...snap(0, 0.5), ...snap(0.06, 0.5), noise({ filter: 'bandpass', frequency: 900, to: 1900, q: 1.5, at: 0.1, duration: 0.16, gain: 0.2, attack: 0.05 })],
+    [SoundEffect.TRUNK_SHUT]: [...knock(120, 0.8), ...snap(0.07, 0.4)],
+    // Notes counted by a thumb
+    [SoundEffect.BANKNOTES]: [0, 1, 2, 3, 4, 5].map((index: number) =>
+        noise({ filter: 'highpass', frequency: 4000, q: 0.7, at: index * 0.035, duration: 0.03, gain: 0.2 + (index % 2) * 0.08, attack: 0.002 })),
+    // A stamp in soft wax, then the wax cracking
+    [SoundEffect.TABOO_SEALED]: [
+        tone({ wave: 'sine', frequency: 140, to: 90, duration: 0.16, gain: 0.6, attack: 0.004 }),
+        noise({ filter: 'lowpass', frequency: 600, q: 1, duration: 0.1, gain: 0.25, attack: 0.01 }),
+    ],
+    [SoundEffect.TABOO_UNSEALED]: [...snap(0, 0.5), ...snap(0.05, 0.3), ...snap(0.13, 0.4)],
+    // A low hum swelling, its two tones beating: nothing happens
+    [SoundEffect.TABOO_DOUBT]: [220, 233].map((frequency: number) => tone({ wave: 'sine', frequency, duration: 0.7, gain: 0.22, attack: 0.35 })),
+    // Two tones by turns, twice, on a deep one
+    [SoundEffect.TABOO_ALARM]: [
+        ...[740, 554, 740, 554].map((frequency: number, index: number) => note(frequency, index * 0.22, 0.24, 0.35)),
+        tone({ wave: 'sine', frequency: 70, duration: 0.9, gain: 0.5, attack: 0.01 }),
+    ],
     // A soft pop, rising
     [SoundEffect.SEAT_TAKEN]: [
         tone({ wave: 'sine', frequency: 440, to: 660, duration: 0.12, gain: 0.3, attack: 0.005 }),

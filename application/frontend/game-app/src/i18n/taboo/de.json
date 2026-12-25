@@ -215,12 +215,14 @@
     "card": "Tabu-Karte",
     "defend": "Deine Koffer sind in fremden Händen: Dir bleibt nur der Chat.",
     "history": "Angriffe der Partie",
+    "hurry": "Noch {seconds} Sekunden",
     "info": {
       "suddenDeath": "Sudden Death",
       "terms": "{attacks, plural, one {Je # Angriff} other {Je # Angriffe}} · {unit, select, minutes {{count} Min.} other {{count} s}} pro Angriff",
       "turn": "Angriff {number} von {count}"
     },
     "match": "Partie {number}:",
+    "out": "Out",
     "pastMatches": "Gespielte Partien",
     "result": "{end, select, outs {{winner} gewinnt: {loser} ist zum zweiten Mal out} other {{winner} gewinnt, {won, plural, one {# Million} other {# Millionen}} zu {kept, plural, one {# Million} other {# Millionen}}}}",
     "spectators": "{count, plural, one {# Zuschauer} other {# Zuschauer}}",

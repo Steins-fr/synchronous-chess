@@ -1,7 +1,15 @@
 <ng-container *transloco="let t; prefix: 'taboo.trunk'">
     @let trunk = view();
     <!-- The trunk scaled down on a phone, where two of them lie side by side -->
-    <span class="block h-26 w-35 @xl:h-38 @xl:w-52"><app-trunk class="origin-top-left scale-68 @xl:scale-100" [open]="trunk.open" [amount]="shown()" [bundle]="bundle()" /></span>
+    <span class="case relative block h-26 w-35 @xl:h-38 @xl:w-52">
+        <app-trunk class="origin-top-left scale-68 @xl:scale-100" [open]="trunk.open" [amount]="shown()" [bundle]="bundle()" />
+        @if (trunk.open && trunk.bare) {
+        <!-- A bluff: some dust out of it, nothing else -->
+        <span class="dust absolute bottom-8 left-1/2" aria-hidden="true"></span>
+        <span class="dust dust-left absolute bottom-8 left-1/2" aria-hidden="true"></span>
+        <span class="dust dust-right absolute bottom-8 left-1/2" aria-hidden="true"></span>
+        }
+    </span>
     <span class="text-sm">{{ t('name', { trunk: trunk.trunk }) }}</span>
     <span class="holds min-h-lh text-center font-bold tabular-nums">{{ trunk.amount === null ? '?' : t('amount', { amount: trunk.amount }) }}</span>
     @if (trunk.secret) {

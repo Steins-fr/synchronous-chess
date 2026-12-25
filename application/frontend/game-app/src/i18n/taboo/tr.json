@@ -215,12 +215,14 @@
     "card": "Tabu kartı",
     "defend": "Bavullarınız rakibinizin elinde: size kalan tek şey sohbet.",
     "history": "Maçın saldırıları",
+    "hurry": "{seconds} saniye kaldı",
     "info": {
       "suddenDeath": "Ani ölüm",
       "terms": "Oyuncu başına {attacks, plural, one {# saldırı} other {# saldırı}} · saldırı başına {unit, select, minutes {{count} dk} other {{count} sn}}",
       "turn": "Saldırı {number} / {count}"
     },
     "match": "Maç {number}:",
+    "out": "Out",
     "pastMatches": "Oynanan maçlar",
     "result": "{end, select, outs {{winner} kazanır: {loser} iki kez out olur} other {{winner} kazanır: {won, plural, one {# milyon} other {# milyon}}, rakibinde {kept, plural, one {# milyon} other {# milyon}}}}",
     "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",

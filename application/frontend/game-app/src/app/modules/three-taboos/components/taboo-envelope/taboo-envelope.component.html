@@ -1,6 +1,6 @@
 <ng-container *transloco="let t; prefix: 'taboo.envelope'">
     <span class="back absolute inset-0 rounded-md" aria-hidden="true"></span>
-    <span class="slip absolute inset-x-2 top-2 h-15 rounded-sm bg-app-stamp-paper text-center text-app-stamp" aria-live="polite">
+    <span class="slip absolute inset-x-2 top-2 h-18 rounded-sm bg-app-stamp-paper text-center text-app-stamp" aria-live="polite">
         @if (slip(); as told) {
         <span class="mark block font-serif text-3xl leading-9 font-bold" aria-hidden="true">{{ told.mark }}</span>
         <span class="sr-only">{{ told.text.key | transloco: told.text.params }}</span>

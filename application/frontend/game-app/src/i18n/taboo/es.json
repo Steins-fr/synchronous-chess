@@ -215,12 +215,14 @@
     "card": "Carta de los tabúes",
     "defend": "Tus maletas están en sus manos: solo te queda el chat.",
     "history": "Ataques de la partida",
+    "hurry": "Quedan {seconds} segundos",
     "info": {
       "suddenDeath": "Muerte súbita",
       "terms": "{attacks, plural, one {# ataque} other {# ataques}} cada uno · {unit, select, minutes {{count} min} other {{count} s}} por ataque",
       "turn": "Ataque {number} de {count}"
     },
     "match": "Partida {number}:",
+    "out": "Out",
     "pastMatches": "Partidas jugadas",
     "result": "{end, select, outs {{winner} gana: segundo out de {loser}} other {{winner} gana, {won, plural, one {# millón} other {# millones}} contra {kept, plural, one {# millón} other {# millones}}}}",
     "spectators": "{count, plural, one {# espectador} other {# espectadores}}",

@@ -15,7 +15,8 @@
       "infectionGame": "Infekcja",
       "minorityGame": "Mniejszość",
       "poker": "Poker",
-      "roulette": "Ruletka"
+      "roulette": "Ruletka",
+      "threeTaboos": "Tabu"
     },
     "sound": {
       "menu": "Efekty dźwiękowe",
@@ -95,6 +96,11 @@
       "action": "Graj",
       "description": "Pojedynek rewolwerem o 24 komorach, do którego każdy gracz ładuje własne kule: strzel albo zapłać, by spasować.",
       "title": "Rosyjska ruletka"
+    },
+    "threeTaboos": {
+      "action": "Graj",
+      "description": "Dwaj gracze na zmianę opróżniają walizki przeciwnika: kto złamie jedyne prawdziwe tabu z trzech, czynem lub słowem, ten jest out.",
+      "title": "Trzy Tabu"
     },
     "title": "Wybierz grę"
   },

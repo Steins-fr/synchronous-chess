@@ -8,8 +8,8 @@ import { TakeBarComponent, Taking } from './take-bar.component';
 /** Both trunks, the money left in each one, null for the ones not told yet */
 function trunks(left: number | null, right: number | null, open: ReadonlyArray<Trunk>): ReadonlyArray<TrunkView> {
     return [
-        { trunk: Trunk.LEFT, open: open.includes(Trunk.LEFT), amount: left, secret: false },
-        { trunk: Trunk.RIGHT, open: open.includes(Trunk.RIGHT), amount: right, secret: false },
+        { trunk: Trunk.LEFT, open: open.includes(Trunk.LEFT), amount: left, secret: false, forced: false, bare: false },
+        { trunk: Trunk.RIGHT, open: open.includes(Trunk.RIGHT), amount: right, secret: false, forced: false, bare: false },
     ];
 }
 

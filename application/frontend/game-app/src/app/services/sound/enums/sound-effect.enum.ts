@@ -34,6 +34,17 @@ export enum SoundEffect {
     DEVICE_BEEP = 'device-beep',
     // The door of an isolated room closing
     DOOR_CLOSED = 'door-closed',
+    // The Three Taboos: the armored doors of the vault parting on a turn, a trunk opened, a trunk shut, banknotes moved
+    VAULT_DOOR = 'vault-door',
+    TRUNK_OPENED = 'trunk-opened',
+    TRUNK_SHUT = 'trunk-shut',
+    BANKNOTES = 'banknotes',
+    // The wax pressed on the envelope of the true taboo, then broken
+    TABOO_SEALED = 'taboo-sealed',
+    TABOO_UNSEALED = 'taboo-unsealed',
+    // A taboo broken without alarm, then the alarm of the true one
+    TABOO_DOUBT = 'taboo-doubt',
+    TABOO_ALARM = 'taboo-alarm',
     // A participant taking a seat, at every game
     SEAT_TAKEN = 'seat-taken',
     // Chips moving on a table: a bet, a pass, a pot, the chips of the table taken

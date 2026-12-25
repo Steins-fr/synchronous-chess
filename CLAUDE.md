@@ -144,7 +144,8 @@ run by the CI.
   of 10 games and its four calls, each trunk revealed holding the table, the 13 rounds of the Garden of
   Eden, an apple missed after 30 seconds, a punter of the Fixed Roulette not betting in 30 seconds, a ball not revealed,
   claimed after 15 seconds and 15 more for a player away, its match of 10 games, the ball revealed staying a second in
-  its pocket each game, the matches of the Infection Game. Tag a new scenario lasting 20 seconds or more. `npm run e2e` runs both.
+  its pocket each game, the matches of the Infection Game, a player of The Three Taboos out twice, its matches played to the
+  end, its attack out of time and its defender gone. Tag a new scenario lasting 20 seconds or more. `npm run e2e` runs both.
 - Starting the servers takes Playwright several minutes: to run the suites more than once, start the local API and
   the game app apart (`npm run serve:local` in each), then stop them.
 
@@ -213,7 +214,7 @@ run by the CI.
 
 ### Starting a match
 
-Common to the nine games, before each match (`MatchStart` and `app-match-setup` of `modules/game-table`):
+Common to the ten games, before each match (`MatchStart` and `app-match-setup` of `modules/game-table`):
 
 - Every seated player clicks `Ready` (`#ready`, `aria-pressed` once ready, a second click withdraws) in the band
   `#setup` of the table: the match starts by itself with the last one, enough players seated, and the band leaves the
@@ -235,7 +236,7 @@ Common to the nine games, before each match (`MatchStart` and `app-match-setup` 
 - The chess page is `/synchronous-chess`, the chat page `/simple-chat`, the Seventeen Poker page `/seventeen-poker`,
   the Russian roulette page `/russian-roulette`, the Bid Poker page `/bid-poker`, the Minority Game page `/minority-game`,
   the Contraband page `/contraband`, the Garden of Eden page `/garden-of-eden`, the Fixed Roulette page `/fixed-roulette`,
-  the Infection Game page `/infection-game`:
+  the Infection Game page `/infection-game`, The Three Taboos page `/three-taboos`:
   the home page only links to them. The sound lab `/sound-lab` plays every sound effect of the games, linked from nowhere.
 - Each participant, the host included, takes a seat with the single button below the board (`#seat-bottom`):
   `Play white`, or `Play black` once white is taken. Two tabs are enough. No piece moves before both players are ready.
@@ -469,6 +470,34 @@ Common to the nine games, before each match (`MatchStart` and `app-match-setup` 
   bob`), the closed rooms included. A player gone for good makes the end wait 30 seconds.
 - The seats left free show before the match and once it is over only. Two scenarios last about 25
   seconds, the one with a player gone about 50, 5 players connected.
+
+### Testing The Three Taboos
+
+- The table has 2 seats, `#seat-top` and `#seat-bottom` of `app-three-taboos-table`: each participant takes one with `Sit
+  here`, on the free seat at the bottom of the table only, as at poker. The settings: the attacks of each player (`2 attacks`
+  to `4 attacks`) and the time of an attack (`1 min` to `5 min`). Once both players are ready, the pages draw the first
+  attacker by themselves, then the players swap their roles each attack. See `documentation/three-taboos-session.md`.
+- The defender is drawn: read it from the status of a spectator (`alice composes a card…`) once `#turn` shows the attack
+  (`Attack 1 of 6`); the seats show `Attacks` and `Defends`, the vault its owner (`#vault-name`, `Vault of alice`).
+- The defender composes its card in `#composer`, which starts with a card drawn at random: a taboo of `Taboos of your card`,
+  then its family (`Families of taboos`), its kind (`Taboos of the family`), what it is about (`What the taboo is about`), or the
+  textbox `Forbidden word`. A choice refused is `aria-disabled` and tells why once clicked (`#hint`): the random card may hold a
+  taboo to pick already, see `composed()` of `e2e/three-taboos.e2e.ts`. Then `Taboo 1 is true` or `None, a bluff`, one of them
+  required, `All left`, `All right` or the slider `Money of the left trunk`, and `Seal the card`.
+- The attack opens 5 seconds after the card (`Read the card: the attack opens in a moment…`): nothing counts before. The
+  attacker clicks `Open the left trunk`, then waits for `Close the left trunk` enabled (the page of the defender tells the
+  split), fills `Take (millions)` and `Take`, then `Finish` and `End my attack`. A sentence of a player in the chat of the room is
+  an act too, a spectator's is not.
+- `#card app-taboo-card` holds the taboos: `Broken, no alarm` while the attack goes on, `True` or `False` once the envelope
+  opens; the page of the defender reads `True, only you see it`, no other page may. `#trunks .holds` tells the money of the
+  trunks (`?` while the split is secret), `.money` of a seat the one of its player, `#last` what happened last (`Out! alice breaks
+  the true taboo and pays 100 million to bob`), as the history of the room, `#result` the end (`alice wins, 110 million to 90
+  million`, `alice wins: bob is out twice`).
+- An attack over holds the table for 5 seconds, on every page: 0.9 second of suspense (`The attack is over: the envelope
+  opens…`), 1.5 for the envelope and its stamps, 2.6 to read the out. The next card shows after it: wait on the status. A page
+  asking for no motion shows the out at once, for 2.6 seconds.
+- A card waits 120 seconds, its composer sealing it by itself 3 seconds before the end; the reveals 15 seconds, a player away
+  15 more once. An attack out of time gives its player a card of 2 taboos (`#reduced`).
 
 ### Cleanup after every browser test
 

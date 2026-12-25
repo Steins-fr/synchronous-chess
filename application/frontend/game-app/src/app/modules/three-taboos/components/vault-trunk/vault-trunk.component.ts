@@ -10,11 +10,13 @@ import { TrunkView } from '../../helpers/turn-view';
 @Component({
     selector: 'app-vault-trunk',
     templateUrl: './vault-trunk.component.html',
+    styleUrl: './vault-trunk.component.scss',
     imports: [TrunkComponent, TranslocoDirective],
     host: {
         class: 'relative flex min-w-0 flex-col items-center gap-1',
         '[attr.data-place]': 'view().trunk',
         '[attr.data-open]': 'view().open',
+        '[class.forced]': 'view().forced',
     },
 })
 export class VaultTrunkComponent {

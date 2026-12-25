@@ -215,12 +215,14 @@
     "card": "Card of the taboos",
     "defend": "Your trunks are in their hands: all you have left is the chat.",
     "history": "Attacks of the match",
+    "hurry": "{seconds} seconds left",
     "info": {
       "suddenDeath": "Sudden death",
       "terms": "{attacks, plural, one {# attack each} other {# attacks each}} · {unit, select, minutes {{count} min} other {{count} s}} per attack",
       "turn": "Attack {number} of {count}"
     },
     "match": "Match {number}:",
+    "out": "Out",
     "pastMatches": "Matches played",
     "result": "{end, select, outs {{winner} wins: {loser} is out twice} other {{winner} wins, {won, plural, one {# million} other {# million}} to {kept, plural, one {# million} other {# million}}}}",
     "spectators": "{count, plural, one {# spectator} other {# spectators}}",

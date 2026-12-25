@@ -1,0 +1,19 @@
+@if (out(); as name) {
+<span class="flash absolute inset-0 bg-app-on-color"></span>
+<span class="beam absolute top-6 left-6"></span>
+<span class="beam-right absolute top-6 right-6 w-184"><span class="beam block"></span></span>
+<span class="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center px-4">
+    <span class="stamped max-w-full rounded-lg border-6 border-app-stamp bg-app-stamp-paper px-6 py-2 text-center text-app-stamp">
+        <b class="block text-6xl leading-none uppercase">{{ 'taboo.table.out' | transloco }}</b>
+        <span class="name block truncate font-bold">{{ name }}</span>
+    </span>
+</span>
+}
+<!-- Each taboo broken lights the beacons again, its light a new element -->
+@for (doubt of [doubts()]; track doubt) {
+@if (doubt > 0) {
+<span class="doubt absolute inset-0"></span>
+}
+}
+<span class="beacon absolute top-3.5 left-4 size-5 rounded-t-full rounded-b-xs"></span>
+<span class="beacon absolute top-3.5 right-4 size-5 rounded-t-full rounded-b-xs"></span>

@@ -1,0 +1,64 @@
+// Its lock forced, the trunk strains until the defender tells what it holds
+:host(.forced) .case {
+    animation: strain 1100ms ease-in-out infinite;
+}
+
+.dust {
+    width: 3rem;
+    height: 3rem;
+    margin-left: -1.5rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--app-shine), transparent 70%);
+    opacity: 0;
+    animation: puff 1000ms ease-out var(--app-motion-fast);
+}
+
+.dust-left {
+    --drift: -3.5rem;
+}
+
+.dust-right {
+    --drift: 3.5rem;
+}
+
+@keyframes strain {
+    10%,
+    30% {
+        rotate: -1.2deg;
+        translate: 0 -2px;
+    }
+
+    20%,
+    40% {
+        rotate: 1.2deg;
+        translate: 2px 0;
+    }
+
+    50% {
+        rotate: 0deg;
+        translate: 0;
+    }
+}
+
+@keyframes puff {
+    0% {
+        opacity: 1;
+        scale: 0.3;
+    }
+
+    100% {
+        opacity: 0;
+        scale: 1.8;
+        translate: var(--drift, 0) -3.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host(.forced) .case {
+        animation: none;
+    }
+
+    .dust {
+        display: none;
+    }
+}
