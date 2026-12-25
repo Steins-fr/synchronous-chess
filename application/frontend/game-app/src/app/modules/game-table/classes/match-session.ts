@@ -345,9 +345,16 @@ export abstract class MatchSession<
         this.onCleared();
     }
 
-    /** The time of the message counts before what it tells */
+    /**
+     * The time of the message counts before what it tells: a phase it opens lasts from it, or the message, a claim naming
+     * that phase, would count the time of the one before
+     */
     private async handle(message: AppMessagesOf<Payloads>): Promise<void> {
+        const step: string = this.stepKey();
         this.elapse();
+        if (this.stepKey() !== step) {
+            this.openedAt = this.now;
+        }
         await this.apply(message);
     }
 
