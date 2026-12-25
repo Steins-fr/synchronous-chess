@@ -15,7 +15,8 @@
       "infectionGame": "Infecção",
       "minorityGame": "Minoria",
       "poker": "Pôquer",
-      "roulette": "Roleta"
+      "roulette": "Roleta",
+      "threeTaboos": "Tabus"
     },
     "sound": {
       "menu": "Efeitos sonoros",
@@ -95,6 +96,11 @@
       "action": "Jogar",
       "description": "Um duelo com um revólver de 24 câmaras, em que cada jogador carrega as próprias balas: atirar, ou pagar para passar.",
       "title": "Roleta-russa"
+    },
+    "threeTaboos": {
+      "action": "Jogar",
+      "description": "Dois jogadores saqueiam em turnos as malas um do outro: quem quebra o único tabu verdadeiro dos três, com um gesto ou uma palavra, está out.",
+      "title": "Os Três Tabus"
     },
     "title": "Escolha um jogo"
   },

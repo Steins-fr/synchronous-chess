@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { bidPokerPath, chatPath, chessPath, contrabandPath, fixedRoulettePath, gardenOfEdenPath, infectionGamePath, minorityGamePath, pokerPath, roulettePath } from '@app/app.routes';
+import { bidPokerPath, chatPath, chessPath, contrabandPath, fixedRoulettePath, gardenOfEdenPath, infectionGamePath, minorityGamePath, pokerPath, roulettePath, threeTaboosPath } from '@app/app.routes';
 
 /** The landing page: a card per game, linking to its page */
 @Component({
@@ -20,5 +20,6 @@ export class HomePage {
     protected readonly gardenOfEdenPath: string = `/${ gardenOfEdenPath }`;
     protected readonly fixedRoulettePath: string = `/${ fixedRoulettePath }`;
     protected readonly infectionGamePath: string = `/${ infectionGamePath }`;
+    protected readonly threeTaboosPath: string = `/${ threeTaboosPath }`;
     protected readonly chatPath: string = `/${ chatPath }`;
 }

@@ -15,7 +15,8 @@
       "infectionGame": "Infection",
       "minorityGame": "Minority",
       "poker": "Poker",
-      "roulette": "Roulette"
+      "roulette": "Roulette",
+      "threeTaboos": "Taboos"
     },
     "sound": {
       "menu": "Sound effects",
@@ -95,6 +96,11 @@
       "action": "Play",
       "description": "A duel with a revolver of 24 chambers, where each player loads its own bullets: shoot, or pay to pass.",
       "title": "Russian roulette"
+    },
+    "threeTaboos": {
+      "action": "Play",
+      "description": "Two players rob each other’s trunks by turns: break the one true taboo of the three, by an act or by a word, and you are out.",
+      "title": "The Three Taboos"
     },
     "title": "Choose a game"
   },

@@ -110,6 +110,21 @@
             <p class="muted-note">{{ t('infectionGame.description') }}</p>
             <span class="game-card-action">{{ t('infectionGame.action') }} <mat-icon>arrow_forward</mat-icon></span>
         </a>
+        <a [routerLink]="threeTaboosPath" class="game-card" id="game-card-three-taboos">
+            <!-- Three cards in a fan, the seal of wax on the true one -->
+            <span aria-hidden="true" class="game-card-glyph">
+                <svg class="size-18" fill="currentColor" fill-rule="evenodd" viewBox="0 0 100 100">
+                    <rect x="12" y="24" width="32" height="50" rx="4" transform="rotate(-16 28 49)" />
+                    <rect x="56" y="24" width="32" height="50" rx="4" transform="rotate(16 72 49)" />
+                    <path class="stroke-app-board-light" stroke-width="3" d="M38 14 H62 a6 6 0 0 1 6 6 V72 a6 6 0 0 1 -6 6 H38 a6 6 0 0 1 -6 -6 V20 a6 6 0 0 1 6 -6 Z" />
+                    <circle class="fill-app-wax stroke-app-board-light" stroke-width="3" cx="50" cy="78" r="13" />
+                    <path class="stroke-app-board-light" fill="none" stroke-width="5" d="M42 34 L58 50 M58 34 L42 50" />
+                </svg>
+            </span>
+            <h2 class="m-0 mat-title-large">{{ t('threeTaboos.title') }}</h2>
+            <p class="muted-note">{{ t('threeTaboos.description') }}</p>
+            <span class="game-card-action">{{ t('threeTaboos.action') }} <mat-icon>arrow_forward</mat-icon></span>
+        </a>
         <a [routerLink]="chatPath" class="game-card" id="game-card-chat">
             <!-- Material sizes its icons out of any layer, above the utilities -->
             <span aria-hidden="true" class="game-card-visual bg-app-surface text-app-accent-text">
