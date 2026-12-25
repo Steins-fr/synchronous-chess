@@ -63,6 +63,13 @@ describe('realTimeClock', () => {
         tick(21_000);
         expect(claimTimeout).not.toHaveBeenCalled();
     });
+
+    test('should claim nothing once the phase is over, its clock not stopped yet', () => {
+        running.set(false);
+        time = 10_000;
+        vi.advanceTimersByTime(1000);
+        expect(claimTimeout).not.toHaveBeenCalled();
+    });
 });
 
 describe('secondsLeft', () => {

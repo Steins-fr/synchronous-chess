@@ -225,7 +225,7 @@ export class ContrabandTableComponent implements OnDestroy {
         validate(path.amount, ({ value }) => Number.isInteger(value())
             ? undefined
             : { kind: 'integer', message: this.key(marker('table.pack.integer', undefined, 'contraband')) });
-    }, { name: 'trunk' });
+    }, { name: 'contraband-trunk' });
     /** The amount the inspector doubts, empty for each game */
     private readonly doubtModel: WritableSignal<Readonly<{ amount: number | null }>> = linkedSignal({ source: () => this.clock.roundKey(), computation: () => ({ amount: null }) });
     protected readonly doubtForm = form(this.doubtModel, (path) => {
