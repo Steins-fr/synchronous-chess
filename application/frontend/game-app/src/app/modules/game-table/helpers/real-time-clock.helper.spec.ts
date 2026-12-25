@@ -9,6 +9,8 @@ describe('realTimeClock', () => {
     let end: WritableSignal<number | null>;
     let me: WritableSignal<number | null>;
     let now: Signal<number>;
+    /** What happens as the clock reads the time */
+    let read: () => void;
     const claimTimeout = vi.fn();
 
     /** The clock ticks once the time of the chain is there */
@@ -22,10 +24,15 @@ describe('realTimeClock', () => {
         vi.useFakeTimers();
         claimTimeout.mockClear();
         time = 1000;
+        read = () => undefined;
         running = signal(true);
         end = signal<number | null>(10_000);
         me = signal<number | null>(0);
-        const session = signal<RealTimeSession>({ clock: { now: () => time }, myIndex: me, claimTimeout });
+        const chainTime = (): number => {
+            read();
+            return time;
+        };
+        const session = signal<RealTimeSession>({ clock: { now: chainTime }, myIndex: me, claimTimeout });
         now = TestBed.runInInjectionContext(() => realTimeClock(session, { running: () => running(), end: () => end() }));
         TestBed.tick();
     });
@@ -65,9 +72,10 @@ describe('realTimeClock', () => {
     });
 
     test('should claim nothing once the phase is over, its clock not stopped yet', () => {
-        running.set(false);
-        time = 10_000;
-        vi.advanceTimersByTime(1000);
+        // Within the tick: set before it, the effect may stop the clock first
+        read = () => running.set(false);
+        tick(10_000);
+        expect(now()).toBe(10_000);
         expect(claimTimeout).not.toHaveBeenCalled();
     });
 });
