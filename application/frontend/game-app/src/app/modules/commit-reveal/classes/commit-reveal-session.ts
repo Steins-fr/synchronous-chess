@@ -73,6 +73,11 @@ export abstract class CommitRevealSession<
     /** The round of the values the phase of the game reveals, none out of a reveal */
     protected abstract revealKey(game: Game): Key | null;
 
+    /** Whether the local player reveals the value of the phase: the players it waits for do, unless the game tells otherwise */
+    protected owesReveal(game: Game, me: number): boolean {
+        return game.awaited().includes(me);
+    }
+
     /** The local player reveals a value it sealed */
     protected abstract transmitReveal(game: Game, seal: Readonly<Seal>): void;
 
@@ -202,7 +207,7 @@ export abstract class CommitRevealSession<
         }
 
         const key: Key | null = this.revealKey(game);
-        if (key !== null && game.awaited().includes(me)) {
+        if (key !== null && this.owesReveal(game, me)) {
             const seal: Readonly<Seal> | undefined = this._seals().get(key);
             const sent: string = `${ played.id() }:${ key }`;
             if (seal !== undefined && !this.sent.has(sent)) {
