@@ -273,7 +273,7 @@ export class ChatComponent {
         return this.isHeldBack() ? { key: scopedKey(TranslationScope.CHAT, marker('composer.unsent', undefined, 'chat')) } : undefined;
     });
     /** The players whose messages the local player hides */
-    protected readonly hiddenAuthors = signal<ReadonlySet<string>>(new Set());
+    public readonly hiddenAuthors = signal<ReadonlySet<string>>(new Set());
     // The messages of the others received while the chat was closed, or scrolled up
     private readonly unreadIds = signal<ReadonlySet<number>>(new Set());
     /** The messages of the others received while the chat was closed, or scrolled up, not read yet: the ones shown */

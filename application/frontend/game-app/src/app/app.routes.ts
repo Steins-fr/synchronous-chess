@@ -14,6 +14,8 @@ export const contrabandPath: string = 'contraband';
 export const gardenOfEdenPath: string = 'garden-of-eden';
 export const fixedRoulettePath: string = 'fixed-roulette';
 export const infectionGamePath: string = 'infection-game';
+// Linked from nowhere yet: the animations of the game are to come
+export const threeTaboosPath: string = 'three-taboos';
 // Developer tooling, linked from nowhere: every sound of the games, to listen to them
 export const soundLabPath: string = 'sound-lab';
 
@@ -99,6 +101,13 @@ export const routes: Routes = [
         canDeactivate: [leaveMatchGuard],
         providers: [provideTranslocoScope('infection', 'chat')],
         loadComponent: () => import('@app/modules/infection-game/pages/infection-game/infection-game').then((page) => page.InfectionGame),
+    },
+    {
+        path: threeTaboosPath,
+        canActivate: [translationScopesGuard],
+        canDeactivate: [leaveMatchGuard],
+        providers: [provideTranslocoScope('taboo', 'chat')],
+        loadComponent: () => import('@app/modules/three-taboos/pages/three-taboos/three-taboos').then((page) => page.ThreeTaboos),
     },
     {
         path: soundLabPath,

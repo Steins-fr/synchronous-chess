@@ -1,0 +1,62 @@
+.back {
+    background: var(--app-card-edge);
+    box-shadow: 0 0.2rem 0.5rem var(--app-case-shadow);
+}
+
+// The pocket in front of the slip, open on a notch
+.front {
+    z-index: 2;
+    background: linear-gradient(var(--app-card-face), var(--app-stamp-paper));
+    clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+}
+
+// Its flap, turned over once open: behind the slip then
+.flap {
+    z-index: 3;
+    background: linear-gradient(var(--app-stamp-paper), var(--app-card-edge));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top;
+    transition: transform var(--app-motion-medium) ease-in-out, z-index 0s var(--app-motion-fast);
+}
+
+.slip {
+    z-index: 1;
+    transition: translate var(--app-motion-slow) cubic-bezier(0.2, 0.8, 0.2, 1) var(--app-motion-fast);
+}
+
+// The seal, in two halves: whole while they touch
+.wax {
+    background: radial-gradient(circle at 38% 32%, var(--app-wax-light), var(--app-wax) 62%);
+    z-index: 4;
+    box-shadow: 0 1px 3px var(--app-case-shadow);
+    transition: transform var(--app-motion-medium) ease-in, opacity var(--app-motion-medium) ease-in;
+}
+
+.half-left {
+    clip-path: polygon(0 0, 52% 0, 44% 35%, 56% 65%, 48% 100%, 0 100%);
+}
+
+.half-right {
+    clip-path: polygon(52% 0, 100% 0, 100% 100%, 48% 100%, 56% 65%, 44% 35%);
+}
+
+:host(.open) {
+    .flap {
+        z-index: 0;
+        transform: rotateX(180deg);
+    }
+
+    .slip {
+        translate: 0 -1.9rem;
+    }
+
+    .half-left {
+        opacity: 0;
+        transform: translate(-0.9rem, 0.9rem) rotate(-25deg);
+    }
+
+    .half-right {
+        opacity: 0;
+        transform: translate(0.9rem, 0.9rem) rotate(25deg);
+    }
+}

@@ -1,0 +1,41 @@
+<ng-container *transloco="let t; prefix: 'taboo.seat'">
+    <span class="shape shrink-0" [class.diamond]="side() === seats.ONE" aria-hidden="true"></span>
+    <!-- As high as the buttons beside it: the seat keeps its height as they come and go -->
+    <span class="min-w-0 truncate leading-10 font-medium">{{ name() ?? t('free') }}</span>
+    @if (role(); as part) {
+    <span class="role badge badge-draw">{{ t('role', { role: part }) }}</span>
+    }
+    @if (ready()) {
+    <!-- On the border of the seat: it moves nothing as the player gets ready or withdraws -->
+    <span class="ready ready-badge">{{ 'rooms.start.ready' | transloco }}</span>
+    }
+    @if (canTake()) {
+    <button class="action-pulse ml-auto" mat-flat-button type="button" (click)="take.emit()">{{ t('take') }}</button>
+    }
+    @if (canLeave()) {
+    <button class="ml-auto" mat-stroked-button type="button" (click)="leave.emit()">{{ t('leave') }}</button>
+    }
+    @if (canRelease()) {
+    <button class="ml-auto" mat-stroked-button type="button" (click)="release.emit()">{{ t('release') }}</button>
+    }
+    @let held = money();
+    @if (held !== null) {
+    <!-- Beside the player on a wide table, under it on a narrow one -->
+    <span class="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm @3xl:w-auto @3xl:flex-1" data-place="money">
+        <app-banknotes [amount]="held" />
+        <span class="money font-bold tabular-nums">{{ t('money', { amount: held }) }}</span>
+        <span class="outs inline-flex items-center gap-1" role="img" [attr.aria-label]="t('outs', { count: outs() })">
+            @for (pip of outPips; track pip) {
+            <span class="pip size-3 rounded-full border-2 border-app-loss" [class.bg-app-loss]="pip <= outs()"></span>
+            }
+        </span>
+        @let moved = gain();
+        @if (moved !== null) {
+        <span class="gain badge" [class.badge-win]="moved > 0" [class.badge-loss]="moved < 0" animate.enter="gain-shown">{{ t('gain', { sign: moved > 0 ? 'plus' : 'minus', amount: moved > 0 ? moved : -moved }) }}</span>
+        } @else if (said(); as sentence) {
+        <!-- A single line, in the place left: the chat holds the whole of it -->
+        <span class="min-w-0 flex-1 basis-0 text-right" aria-hidden="true"><span class="said inline-block max-w-full truncate rounded-2xl rounded-br-none bg-app-chat-bubble px-3 py-0.5 align-middle">{{ sentence }}</span></span>
+        }
+    </span>
+    }
+</ng-container>

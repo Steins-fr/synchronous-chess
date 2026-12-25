@@ -1,0 +1,78 @@
+// A card of paper: a rule under its text, the edge telling what became of it
+:host {
+    border-left: 0.35rem solid var(--app-card-edge);
+    transition: opacity var(--app-motion-medium) ease-out, border-color var(--app-motion-fast) ease-out;
+}
+
+:host(.broken) {
+    border-left-color: var(--app-siren);
+
+    // A crack in the corner of the paper, away from its text
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 3rem;
+        height: 2.2rem;
+        background: var(--app-card-ink);
+        clip-path: polygon(18% 0, 30% 34%, 24% 40%, 52% 58%, 48% 66%, 78% 80%, 74% 86%, 100% 100%, 100% 96%, 80% 82%, 86% 76%, 54% 60%, 60% 52%, 30% 36%, 38% 30%, 22% 0);
+        opacity: 0.55;
+    }
+}
+
+:host(.true) {
+    border-left-color: var(--app-wax);
+    outline: 3px solid var(--app-wax);
+}
+
+:host(.dummy) {
+    opacity: 0.78;
+
+    .number {
+        text-decoration: line-through;
+    }
+}
+
+.wax {
+    background: radial-gradient(circle at 35% 30%, var(--app-wax-light), var(--app-wax) 60%);
+    box-shadow: 0 1px 2px var(--app-case-shadow);
+}
+
+.stamp {
+    position: absolute;
+    top: -0.35rem;
+    right: 0.25rem;
+    rotate: 6deg;
+    padding: 0.1rem 0.6rem;
+    border: 3px solid currentcolor;
+    border-radius: 0.375rem;
+    background: var(--app-stamp-paper);
+    color: var(--app-stamp);
+    font-weight: 700;
+    text-transform: uppercase;
+
+    // The strips of a narrow table: out of the corner, off their text
+    @container (width < 48rem) {
+        top: -0.65rem;
+        right: -0.6rem;
+        padding: 0 0.35rem;
+        border-width: 2px;
+        font-size: 0.75rem;
+    }
+}
+
+:host(.dummy) .stamp {
+    color: var(--app-iron-front);
+}
+
+.stamp-pressed {
+    animation: stamp-pressed var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
+}
+
+@keyframes stamp-pressed {
+    from {
+        opacity: 0;
+        scale: 2.2;
+    }
+}

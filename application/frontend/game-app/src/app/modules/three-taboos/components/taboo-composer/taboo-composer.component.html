@@ -1,0 +1,78 @@
+<form *transloco="let t; prefix: 'taboo.composer'" id="composer" class="grid gap-3 @3xl:grid-cols-2 @3xl:gap-x-5" (submit)="$event.preventDefault(); send()" novalidate>
+    <h2 class="m-0 text-center mat-title-medium @3xl:col-span-2">{{ t('title', { count: size() }) }}</h2>
+    @if (context().reduced) {
+    <p id="reduced" class="m-0 text-center text-sm text-app-loss @3xl:col-span-2">{{ t('reduced') }}</p>
+    }
+
+    <!-- The card: a click on a taboo changes it below -->
+    <fieldset class="m-0 grid min-w-0 auto-cols-fr grid-flow-col gap-2 border-0 p-0 @3xl:col-span-2" [attr.aria-label]="t('taboos')">
+        @for (slot of slots(); track $index) {
+        <button class="slot relative flex min-h-24 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-md border-0 bg-app-card-face px-1.5 py-2 text-center text-xs text-app-card-ink shadow-md sm:text-sm" type="button"
+            [attr.aria-pressed]="slot.active" (click)="active.set($index)">
+            <span class="grid size-6 shrink-0 place-items-center rounded-full border-2 border-app-card-ink font-serif font-bold">{{ $index + 1 }}</span>
+            <span class="min-w-0 max-w-full leading-tight wrap-anywhere">{{ slot.text.key | transloco: slot.text.params }}</span>
+            @if (slot.true) {
+            <span class="wax absolute -top-1.5 -right-1.5 grid size-7 place-items-center rounded-full text-app-on-color" animate.enter="wax-pressed"><span class="sr-only">{{ t('true') }}</span><span aria-hidden="true">✓</span></span>
+            }
+        </button>
+        }
+    </fieldset>
+
+    <div id="choices" class="flex min-h-48 flex-col gap-2 rounded-xl bg-app-surface p-2">
+        <fieldset class="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0" [attr.aria-label]="t('families')">
+            @for (option of families; track option) {
+            @let label = familyLabel(option);
+            <button class="pick-chip" type="button" [attr.aria-pressed]="family() === option" (click)="family.set(option)">{{ label.key | transloco: label.params }}</button>
+            }
+        </fieldset>
+        <fieldset class="m-0 flex min-w-0 flex-wrap gap-1 border-0 border-t border-solid border-app-border p-0 pt-2" [attr.aria-label]="t('kinds')">
+            @for (kind of kinds(); track kind.value) {
+            <button class="pick-chip" type="button" [attr.aria-pressed]="kind.picked" [attr.aria-disabled]="kind.refused || null" (click)="pickKind(kind.value)">{{ kind.text.key | transloco: kind.text.params }}</button>
+            }
+        </fieldset>
+        @if (params().length > 0) {
+        <fieldset id="params" class="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0" [attr.aria-label]="t('params')">
+            @for (param of params(); track param.value.param) {
+            <button class="pick-chip" type="button" [attr.aria-pressed]="param.picked" [attr.aria-disabled]="param.refused || null" (click)="pickParam(param.value)">{{ param.text.key | transloco: param.text.params }}</button>
+            }
+        </fieldset>
+        }
+        @if (isWord()) {
+        <app-text-field [field]="cardForm.word" [label]="t('word.label')" />
+        }
+        <!-- Why a choice was refused, else whom the taboo binds -->
+        <p id="hint" class="m-0 mt-auto min-h-lh text-sm" aria-live="polite">
+            @if (refused(); as reason) {
+            <span class="font-medium text-app-loss">{{ reason.key | transloco: reason.params }}</span>
+            } @else {
+            {{ bindsBoth() ? t('both') : t('attacker') }}
+            }
+        </p>
+    </div>
+
+    <!-- The secrets of the card -->
+    <div class="flex min-w-0 flex-col gap-3">
+        <fieldset id="truth" class="m-0 flex min-w-0 flex-wrap items-center gap-1 border-0 p-0" [attr.aria-label]="t('truth')">
+            <span class="mr-2 text-sm font-medium" aria-hidden="true">{{ t('truth') }}</span>
+            @for (allowed of truths(); track $index) {
+            <button class="pick-chip min-w-10" type="button" [attr.aria-pressed]="truth() === $index" [attr.aria-disabled]="!allowed || null" [attr.aria-label]="t('truthNumber', { number: $index + 1 })" (click)="pickTruth($index)">{{ $index + 1 }}</button>
+            }
+            <button class="pick-chip" type="button" [attr.aria-pressed]="truth() === null" (click)="pickTruth(null)">{{ t('none') }}</button>
+        </fieldset>
+
+        <div id="split" class="flex flex-col gap-1">
+            <span class="text-sm font-medium">{{ t('split', { amount: context().money }) }}</span>
+            <div class="flex items-center gap-3">
+                <button class="pick-chip" type="button" (click)="split(context().money)">{{ t('allLeft') }}</button>
+                <app-range-field class="min-w-0 flex-1" [field]="cardForm.left" [label]="t('left')" [valueText]="t('splitValue', money())" />
+                <button class="pick-chip" type="button" (click)="split(0)">{{ t('allRight') }}</button>
+            </div>
+            <div class="flex min-h-8 items-end justify-between gap-3 text-sm font-bold tabular-nums">
+                <span class="flex items-end gap-2">{{ t('inLeft', { amount: money().left }) }} <app-banknotes class="hidden! sm:inline-flex!" [amount]="money().left" /></span>
+                <span class="flex items-end gap-2"><app-banknotes class="hidden! sm:inline-flex!" [amount]="money().right" /> {{ t('inRight', { amount: money().right }) }}</span>
+            </div>
+        </div>
+
+        <button class="action-pulse mt-auto self-center" mat-flat-button type="submit">{{ t('seal') }}</button>
+    </div>
+</form>

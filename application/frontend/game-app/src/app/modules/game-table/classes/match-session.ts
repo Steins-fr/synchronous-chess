@@ -148,7 +148,7 @@ export abstract class MatchSession<
     /** The time of the chain the message in progress comes at, in milliseconds */
     protected now: number = 0;
     /** The time of the chain the phase in progress opened at */
-    private openedAt: number = 0;
+    protected openedAt: number = 0;
     private readonly subscription: Subscription;
     /** The types of the messages which are no move of the player */
     private readonly moveless: ReadonlySet<string | undefined>;

@@ -1,0 +1,24 @@
+// The shape of the player, beside its color: a disk, or a diamond
+.shape {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    background: var(--app-side-blue);
+
+    &.diamond {
+        border-radius: 0.1rem;
+        rotate: 45deg;
+        background: var(--app-side-red);
+    }
+}
+
+.gain-shown {
+    animation: gain-shown var(--app-motion-medium) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes gain-shown {
+    from {
+        opacity: 0;
+        scale: 0.4;
+    }
+}

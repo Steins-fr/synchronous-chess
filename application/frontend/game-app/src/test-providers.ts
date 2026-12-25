@@ -132,6 +132,17 @@ import trInfectionTranslation from './i18n/infection/tr.json';
 import idInfectionTranslation from './i18n/infection/id.json';
 import plInfectionTranslation from './i18n/infection/pl.json';
 import itInfectionTranslation from './i18n/infection/it.json';
+import enTabooTranslation from './i18n/taboo/en.json';
+import frTabooTranslation from './i18n/taboo/fr.json';
+import esTabooTranslation from './i18n/taboo/es.json';
+import ptBRTabooTranslation from './i18n/taboo/pt-BR.json';
+import ptPTTabooTranslation from './i18n/taboo/pt-PT.json';
+import deTabooTranslation from './i18n/taboo/de.json';
+import ruTabooTranslation from './i18n/taboo/ru.json';
+import trTabooTranslation from './i18n/taboo/tr.json';
+import idTabooTranslation from './i18n/taboo/id.json';
+import plTabooTranslation from './i18n/taboo/pl.json';
+import itTabooTranslation from './i18n/taboo/it.json';
 import enCardsTranslation from './i18n/cards/en.json';
 import frCardsTranslation from './i18n/cards/fr.json';
 import esCardsTranslation from './i18n/cards/es.json';
@@ -267,6 +278,17 @@ const translations: Readonly<Record<TranslationPath, Translation>> = {
     'infection/id': idInfectionTranslation,
     'infection/pl': plInfectionTranslation,
     'infection/it': itInfectionTranslation,
+    'taboo/en': enTabooTranslation,
+    'taboo/fr': frTabooTranslation,
+    'taboo/es': esTabooTranslation,
+    'taboo/pt-BR': ptBRTabooTranslation,
+    'taboo/pt-PT': ptPTTabooTranslation,
+    'taboo/de': deTabooTranslation,
+    'taboo/ru': ruTabooTranslation,
+    'taboo/tr': trTabooTranslation,
+    'taboo/id': idTabooTranslation,
+    'taboo/pl': plTabooTranslation,
+    'taboo/it': itTabooTranslation,
     'cards/en': enCardsTranslation,
     'cards/fr': frCardsTranslation,
     'cards/es': esCardsTranslation,

@@ -1,0 +1,30 @@
+<form *transloco="let t; prefix: 'taboo.take'" id="take-form" class="flex w-full flex-col items-center gap-2" (submit)="$event.preventDefault(); send()" novalidate>
+    <!-- The trunk taken from, or why the amount is refused: the line keeps its place -->
+    <p class="m-0 flex min-h-[2lh] items-center text-center text-sm" aria-live="polite">
+        @if (error(); as refused) {
+        <span class="form-error badge badge-loss">{{ refused.key | transloco: refused.params }}</span>
+        } @else if (picked(); as trunk) {
+        {{ held() === null ? '' : t('from', { trunk, amount: left() }) }}
+        } @else {
+        {{ t('none') }}
+        }
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        @if (opened().length > 1) {
+        <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('trunk')">
+            @for (view of trunks(); track view.trunk) {
+            <button class="quick-amount px-3 aria-pressed:bg-app-card-face aria-pressed:text-app-card-ink" type="button" [attr.aria-pressed]="picked() === view.trunk" (click)="picked.set(view.trunk)">{{ t('side', { trunk: view.trunk }) }}</button>
+            }
+        </fieldset>
+        }
+        <app-stake-field [field]="takeForm.amount" [label]="t('label')" [step]="1" />
+        <fieldset class="m-0 flex min-w-0 gap-1 border-0 p-0" [attr.aria-label]="t('label')">
+            @for (amount of quickAmounts; track amount) {
+            <button class="quick-amount" type="button" [disabled]="!canAct() || left() === 0" (click)="add(amount)">+{{ amount }}</button>
+            }
+            <button class="quick-amount" type="button" [disabled]="!canAct() || left() === 0" (click)="add(left())">{{ t('all') }}</button>
+        </fieldset>
+        <!-- It keeps the focus while the take is on its way -->
+        <button mat-flat-button type="submit" disabledInteractive [disabled]="!canAct() || left() === 0">{{ t('submit') }}</button>
+    </div>
+</form>

@@ -1,0 +1,16 @@
+<ng-container *transloco="let t; prefix: 'taboo.envelope'">
+    <span class="back absolute inset-0 rounded-md" aria-hidden="true"></span>
+    <span class="slip absolute inset-x-2 top-2 h-15 rounded-sm bg-app-stamp-paper text-center text-app-stamp" aria-live="polite">
+        @if (slip(); as told) {
+        <span class="mark block font-serif text-3xl leading-9 font-bold" aria-hidden="true">{{ told.mark }}</span>
+        <span class="sr-only">{{ told.text.key | transloco: told.text.params }}</span>
+        }
+    </span>
+    <span class="front absolute inset-0 rounded-md" aria-hidden="true"></span>
+    <span class="flap absolute inset-x-0 top-0 h-11" aria-hidden="true"></span>
+    <span class="wax half-left absolute top-7 left-1/2 size-8 -translate-x-1/2 rounded-full" aria-hidden="true"></span>
+    <span class="wax half-right absolute top-7 left-1/2 size-8 -translate-x-1/2 rounded-full" aria-hidden="true"></span>
+    @if (slip() === null) {
+    <span class="sr-only">{{ t('sealed') }}</span>
+    }
+</ng-container>

@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "İki oyuncuyu da bağlar",
+    "broken": "Çiğnendi, alarm yok",
+    "dummy": "Sahte",
+    "mine": "Gerçek: sırrınız",
+    "number": "Tabu {number}:",
+    "true": "Gerçek"
+  },
+  "composer": {
+    "allLeft": "Hepsi sola",
+    "allRight": "Hepsi sağa",
+    "attacker": "Yalnızca saldıranı bağlar.",
+    "both": "İki oyuncuyu da bağlar: sohbette sizi de.",
+    "families": "Tabu aileleri",
+    "inLeft": "Sol: {amount, plural, one {# milyon} other {# milyon}}",
+    "inRight": "Sağ: {amount, plural, one {# milyon} other {# milyon}}",
+    "kinds": "Ailenin tabuları",
+    "left": "Sol bavuldaki para",
+    "none": "Hiçbiri, blöf",
+    "params": "Tabunun ayrıntısı",
+    "reduced": "Son saldırınızda süre doldu: bu kartta yalnızca 2 tabu var.",
+    "seal": "Kartı mühürle",
+    "split": "{amount, plural, one {# milyonunuzu} other {# milyonunuzu}} iki bavulunuz arasında gizlice bölüştürün",
+    "splitValue": "Solda {left, plural, one {# milyon} other {# milyon}}, sağda {right, plural, one {# milyon} other {# milyon}}",
+    "taboos": "Kartınızın tabuları",
+    "title": "Kartınız: {count, plural, one {# tabu} other {# tabu}}, biri gerçek ya da hiçbiri",
+    "true": "Gerçek",
+    "truth": "Hangisi gerçek?",
+    "truthNumber": "Tabu {number} gerçek",
+    "word": {
+      "label": "Yasak kelime",
+      "letters": "3 ila 20 harfli tek bir kelime",
+      "offensive": "Sohbet bu kelimeyi gizliyor: başka bir kelime seçin"
+    }
+  },
+  "envelope": {
+    "sealed": "Mühürlü zarf: hangi tabunun gerçek olduğunu söyler"
+  },
+  "family": {
+    "duty": "Görev",
+    "end": "Bitiş",
+    "guard": "Koruma",
+    "talk": "Sözler",
+    "way": "Tarz"
+  },
+  "finish": {
+    "ask": "Bitir",
+    "cancel": "İptal",
+    "confirm": "Saldırımı bitir",
+    "waiting": "Saldırınızın bittiğini onaylamak için tekrar tıklayın."
+  },
+  "kind": {
+    "close": "Kapatmak",
+    "early": "Erken bitirmek",
+    "emptyHanded": "Çok az almak",
+    "finish": "Bitir'e tıklamak",
+    "leaveOpen": "Açık bırakmak",
+    "number": "Rakam",
+    "open": "Açmak",
+    "question": "Soru işareti",
+    "skip": "Açmamak",
+    "takeOver": "Tek seferde çok almak",
+    "takes": "Çok sık almak",
+    "timeOut": "Süreyi doldurmak",
+    "totalOver": "Toplamda çok almak",
+    "word": "Kelime"
+  },
+  "move": {
+    "card": "Saldırı {number}: {name} bu kartla savunur",
+    "close": "{name} {trunk, select, left {sol} other {sağ}} bavulu kapatır",
+    "finish": "{name} saldırıyı bitirir",
+    "open": "{name} {trunk, select, left {sol} other {sağ}} bavulu açar",
+    "returned": "Tabu çiğnendikten sonra alınan {amount, plural, one {# milyon} other {# milyon}} {name} oyuncusuna geri döner",
+    "split": "{name} oyuncusunun bavullarında solda {left, plural, one {# milyon} other {# milyon}}, sağda {right, plural, one {# milyon} other {# milyon}} vardı",
+    "take": "{name} {trunk, select, left {sol} other {sağ}} bavuldan {amount, plural, one {# milyon} other {# milyon}} alır",
+    "timeUp": "{name} için süre dolar"
+  },
+  "notice": {
+    "taboos": "Kartın tabuları"
+  },
+  "out": {
+    "broke": "Out! {name} gerçek tabuyu çiğner ve {other} oyuncusuna {amount, plural, one {# milyon} other {# milyon}} öder",
+    "cheated": "Out! {name} mühürlenenden farklı bir şey açıklar ve {other} oyuncusuna {amount, plural, one {# milyon} other {# milyon}} öder",
+    "missed": "Out! {name} kartını zamanında vermez ve {other} oyuncusuna {amount, plural, one {# milyon} other {# milyon}} öder",
+    "none": "{name} hiçbir gerçek tabuyu çiğnemez ve {amount, plural, one {# milyonla} other {# milyonla}} ayrılır",
+    "split": "Out! {name} paranın bölüşümünü açıklamaz ve {other} oyuncusuna {amount, plural, one {# milyon} other {# milyon}} öder",
+    "withheld": "Out! {name} gerçek tabuyu zamanında açıklamaz ve {other} oyuncusuna {amount, plural, one {# milyon} other {# milyon}} öder"
+  },
+  "param": {
+    "takes": "{value, plural, one {# kez} other {# kez}}",
+    "trunk": "{value, select, left {Sol} right {Sağ} other {Herhangi biri}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "Saldıran bavulları açar, parayı alır ve süre dolmadan, gerçek tabuyu çiğnemeden saldırıyı bitirir.",
+      "card": "Savunan 3 tabulu bir kart verir: yalnızca biri gerçektir ya da hiçbiri, ve hangisi olduğunu başka kimse bilmez.",
+      "out": "Gerçek tabuyu çiğnemek bir out'tur: 100 milyon ödenir. İkinci out her şeye mal olur ve maçı bitirir.",
+      "talk": "Sohbette yazılan her şey sayılır: bazı tabular iki oyuncuya da bir kelimeyi, soru işaretini ya da rakamı yasaklar."
+    },
+    "rooms": "Başkalarıyla oynamak için bir oda oluşturun ya da bir odaya katılın.",
+    "summary": "Liar Game serisinden bir hırsızlar düellosu: oyuncular sırayla birbirinin iki bavulunu boşaltır; bavulların sahibinin üç tabusu bazı hareketleri yasaklar. En fazla biri gerçektir ve savunan dilediği kadar yalan söyler.",
+    "tagline": "Üç hareket yasak. Yalnızca biri tuzak.",
+    "title": "Üç Tabu"
+  },
+  "refusal": {
+    "bothEnds": "Bitir ile sürenin dolması aynı anda tabu olamaz: saldırı hiç sona eremezdi.",
+    "reduced": "2 tabulu bir kartta bir koruma ile bir görev bir arada olmaz.",
+    "spent": "Bu aile size zaten gerçek bir tabu verdi: bir sonraki out'a kadar yalnızca sahte tabu verebilir.",
+    "truth": "Gerçek tabuyu seçin ya da hiçbirini.",
+    "twice": "Kartınız bunu ya da bir kısmını zaten yasaklıyor.",
+    "unavoidable": "Bavullarınızda çok az para var: kimse bu tabudan kaçınamazdı.",
+    "unbreakable": "Paranızla ve bu saldırı süresiyle kimse bu tabuyu çiğneyemezdi."
+  },
+  "rules": {
+    "aim": {
+      "money": "Her oyuncu 100 milyonla başlar. Maçın sonunda daha çok parası olan kazanır.",
+      "title": "Amaç",
+      "turns": "Oyuncular sırayla saldırır, maçtan önce seçilen ayara göre her biri 2 ila 4 kez. İlk saldıran kurayla belirlenir."
+    },
+    "attack": {
+      "acts": "Saldıran 5 saniye boyunca kartı okur, sonra bavulları açıp kapatır, istediği miktarı istediği kadar sık alır ve Bitir'e tıklar. Aldığı para anında onun olur.",
+      "end": "Saldırı Bitir ile, sürenin dolmasıyla ya da bir out ile sona erer.",
+      "timeOut": "Süreyi dolduran saldıran, gerçek tabu bu değilse out olmaz: bir sonraki kartında yalnızca 2 tabu olur, koruma ile görev asla bir arada bulunmaz.",
+      "title": "Saldırı",
+      "words": "İki oyuncu da odanın sohbetinde konuşur ve yalan söyleyebilir. Sözlerle ilgili tabular ikisini de bağlar: kendi tabusunu çiğneyen savunan out olur."
+    },
+    "card": {
+      "family": "Gerçek bir tabu veren aile, bir sonraki out'a kadar aynı oyuncuya başka gerçek tabu vermez. Yine de sahte bir tabu verebilir.",
+      "refused": "Kart, biri diğerini içeren iki tabuyu, kimsenin çiğneyemeyeceği ya da kaçınamayacağı bir tabuyu ve Bitir ile sürenin dolmasını birlikte kabul etmez.",
+      "split": "Tüm parasını iki bavulu arasında bölüştürür: toplam herkese açıktır, bölüşüm bir bavul açılana kadar gizlidir.",
+      "taboos": "Savunan katalogdan 3 tabu seçer: herkes onları okur.",
+      "title": "Savunanın kartı",
+      "truth": "Gizlice birini gerçek yapar ya da hiçbirini: blöf. Diğerleri hiçbir şeyi yasaklamaz."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Görev",
+        "taboos": "Saldırıyı bir bavulu (sol, sağ ya da herhangi biri) açmadan ya da 1, 10 veya 30 milyondan az alarak sonlandırmak"
+      },
+      "end": {
+        "name": "Bitiş",
+        "taboos": "Bitir'e tıklamak; süreyi doldurmak; ilk 30, 60 ya da 120 saniye içinde Bitir'e tıklamak"
+      },
+      "family": "Aile",
+      "guard": {
+        "name": "Koruma",
+        "taboos": "Bir bavulu (sol, sağ ya da herhangi biri) açmak; tek seferde 5, 10, 20 ya da 50 milyondan fazla almak; toplamda 10, 20 ya da 50 milyondan fazla almak; 1, 2, 3 ya da 5 kezden fazla almak"
+      },
+      "taboos": "Tabular",
+      "talk": {
+        "name": "Sözler, iki oyuncu için de",
+        "taboos": "Savunanın seçtiği bir kelimeyi, büyük küçük harf ve aksan fark etmeksizin yazmak; soru işareti yazmak; rakam yazmak"
+      },
+      "title": "Katalog",
+      "way": {
+        "name": "Tarz",
+        "taboos": "Bir bavulu kapatmak; saldırıyı açık bir bavulla sonlandırmak"
+      }
+    },
+    "end": {
+      "tie": "Paralar eşitse ani ölüm başlar: bir oyuncunun parası diğerininkini geçene kadar her birine bir saldırı daha.",
+      "title": "Maçın sonu",
+      "winner": "Maç, saldırılar oynanınca ya da bir oyuncunun ikinci out'uyla hemen biter."
+    },
+    "fair": {
+      "draw": "İlk saldıranı kimse seçmez: her oyuncu başlangıçta mühürlü bir rastgele parça verir ve saldıran iki parçadan, her sayfada aynı şekilde çekilir.",
+      "judged": "Hakem yoktur: her sayfa hareketleri ve mesajları aynı sırayla denetler. Gerçek tabuyu çiğneyen ilk hareket out'tur ve açıklama ne zaman gelirse gelsin, ondan sonra yapılan hiçbir şey sayılmaz.",
+      "sealed": "Gerçek tabu ve bölüşüm mühürlüdür: savunanın sayfası her birinin karmasını rastgele bir tuzla gönderir, sonra her birini zamanı gelince açıklar. Ondan önce kimse, sunucu bile, onları okuyamaz. Yeniden yüklenen bir sayfa, depolaması engellenmediyse onları korur.",
+      "title": "Adil oyun"
+    },
+    "out": {
+      "kept": "Tabu çiğnenmeden önce alınan para saldıranda kalır. Çiğnerken ya da sonrasında aldığı geri verilir.",
+      "missed": "Kartını zamanında vermeyen savunan out olur.",
+      "price": "Gerçek tabuyu çiğneyen oyuncu out olur: diğerine 100 milyon, daha azı varsa tüm parasını öder ve saldırı sona erer.",
+      "second": "Bir oyuncunun ikinci out'u tüm parasına mal olur ve maçı bitirir.",
+      "title": "Out",
+      "withheld": "Sayfası bölüşümü ya da gerçek tabuyu 15 saniye içinde açıklamayan ya da farklı bir şey açıklayan savunan out olur."
+    },
+    "summary": "Üç Tabu kuralları",
+    "title": "Kurallar"
+  },
+  "seat": {
+    "free": "Boş yer",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# milyon} other {# milyon}}",
+    "leave": "Yeri bırak",
+    "money": "{amount, plural, one {# milyon} other {# milyon}}",
+    "outs": "{count, plural, one {# out} other {# out}} / 2",
+    "release": "Yeri boşalt",
+    "role": "{role, select, attacker {Saldırıyor} other {Savunuyor}}",
+    "take": "Otur"
+  },
+  "sentence": {
+    "close": "Bir bavulu kapatmak",
+    "early": "İlk {value, plural, one {# saniye} other {# saniye}} içinde Bitir'e tıklamak",
+    "emptyHanded": "Saldırıyı {value, plural, one {# milyondan} other {# milyondan}} az alarak sonlandırmak",
+    "finish": "Bitir'e tıklamak",
+    "leaveOpen": "Saldırıyı açık bir bavulla sonlandırmak",
+    "number": "Rakam yazmak",
+    "open": "{value, select, left {Sol bavulu} right {Sağ bavulu} other {Bir bavulu}} açmak",
+    "question": "Soru işareti yazmak",
+    "skip": "Saldırıyı {value, select, left {sol bavulu} right {sağ bavulu} other {hiçbir bavulu}} açmadan sonlandırmak",
+    "takeOver": "Tek seferde {value, plural, one {# milyondan} other {# milyondan}} fazla almak",
+    "takes": "{value, plural, one {# kezden} other {# kezden}} fazla para almak",
+    "timeOut": "Süreyi doldurmak",
+    "totalOver": "Toplamda {value, plural, one {# milyondan} other {# milyondan}} fazla almak",
+    "word": "“{value}” kelimesini yazmak"
+  },
+  "table": {
+    "action": {
+      "rematch": "Tekrar oyna",
+      "talk": "Konuştur"
+    },
+    "amount": "{amount, plural, one {# milyon} other {# milyon}}",
+    "card": "Tabu kartı",
+    "defend": "Bavullarınız rakibinizin elinde: size kalan tek şey sohbet.",
+    "history": "Maçın saldırıları",
+    "info": {
+      "suddenDeath": "Ani ölüm",
+      "terms": "Oyuncu başına {attacks, plural, one {# saldırı} other {# saldırı}} · saldırı başına {unit, select, minutes {{count} dk} other {{count} sn}}",
+      "turn": "Saldırı {number} / {count}"
+    },
+    "match": "Maç {number}:",
+    "pastMatches": "Oynanan maçlar",
+    "result": "{end, select, outs {{winner} kazanır: {loser} iki kez out olur} other {{winner} kazanır: {won, plural, one {# milyon} other {# milyon}}, rakibinde {kept, plural, one {# milyon} other {# milyon}}}}",
+    "spectators": "{count, plural, one {# izleyici} other {# izleyici}}",
+    "start": {
+      "attackCount": "{count, plural, one {# saldırı} other {# saldırı}}",
+      "attackTime": "Saldırı süresi",
+      "attacks": "Oyuncu başına saldırı"
+    },
+    "status": {
+      "attack": "Saldırı sizde: alabildiğinizi alın, tabulara dikkat edin.",
+      "attacking": "{attacker}, {defender} oyuncusunu soyuyor…",
+      "away": "Geri dönüş bekleniyor: {names}…",
+      "compose": "Savunma sizde: kartınızı hazırlayın.",
+      "composing": "{name} bir kart hazırlıyor…",
+      "defend": "{name} bavullarınızın başında: hata yaptırın.",
+      "drawing": "Maç başlıyor, bekleniyor: {names}.",
+      "lost": "Bu sayfa kartınızın sırlarını kaybetti: onları açıklayamaz.",
+      "missed": "Süre doldu: {name} kart vermedi…",
+      "over": "Maç bitti.",
+      "read": "Kartı okuyun: saldırı birazdan başlıyor…",
+      "revealing": "Zarf açılıyor: {name}…",
+      "sealing": "Kartınız yolda…",
+      "seated": "{count, plural, one {# oyuncu oturdu} other {# oyuncu oturdu}}: maç için iki oyuncu gerekir.",
+      "splitting": "{name} bavulların kilidini açıyor…",
+      "telling": "Saldırı bitti: zarf açılıyor…"
+    },
+    "vault": "Kasa dairesi: {name}"
+  },
+  "take": {
+    "all": "Tümü",
+    "from": "{trunk, select, left {Sol bavul} other {Sağ bavul}}: {amount, plural, one {# milyon} other {# milyon}} kaldı",
+    "integer": "Tam milyonlar girin",
+    "label": "Alınacak (milyon)",
+    "max": "En fazla {max, plural, one {# milyon} other {# milyon}}",
+    "min": "En az {min, plural, one {# milyon} other {# milyon}}",
+    "none": "İçindekini görmek için bir bavul açın.",
+    "required": "Bir miktar yazın",
+    "side": "{trunk, select, left {Sol} other {Sağ}}",
+    "submit": "Al",
+    "trunk": "Para alınacak bavul"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# milyon} other {# milyon}}",
+    "close": "Kapat",
+    "closeIt": "{trunk, select, left {Sol} other {Sağ}} bavulu kapat",
+    "name": "{trunk, select, left {Sol bavul} other {Sağ bavul}}",
+    "open": "Aç",
+    "openIt": "{trunk, select, left {Sol} other {Sağ}} bavulu aç",
+    "secret": "Sırrınız"
+  },
+  "truth": {
+    "none": "Hiçbir tabu gerçek değildi: blöf",
+    "number": "Tabu {number} gerçekti",
+    "unknown": "Gerçek tabu bilinmiyor"
+  }
+}

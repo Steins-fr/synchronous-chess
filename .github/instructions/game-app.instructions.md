@@ -119,7 +119,7 @@ This is an Angular TypeScript project with the following characteristics:
 - The texts of a game are a Transloco scope, in files of their own (`src/i18n/<scope>/<code>.json`),
   loaded by the pages showing the game only: `chess` (the game, its presentation and its rules),
   `poker` (the Seventeen Poker), `roulette` (the 24-shot Russian roulette), `bid` (the Bid Poker), `minority` (the Minority
-  Game), `contraband` (the Contraband), `eden` (the Garden of Eden), `fixed` (the Fixed Roulette), `infection` (the Infection Game), `cards` (the names of the cards and of the kinds of hands, shared by the card games) and `chat`. The rest is global, `home` included: it presents every game
+  Game), `contraband` (the Contraband), `eden` (the Garden of Eden), `fixed` (the Fixed Roulette), `infection` (the Infection Game), `taboo` (The Three Taboos), `cards` (the names of the cards and of the kinds of hands, shared by the card games) and `chat`. The rest is global, `home` included: it presents every game
 - The route of a page provides the scopes of the games it holds (`provideTranslocoScope('chess',
   'chat')`: the chess page holds the chat), written as literals: the keys manager finds the scopes that
   way. Its `translationScopesGuard` loads them before the page shows, as the app loads its global
@@ -360,6 +360,17 @@ Claude writes the translations of every new or changed key, into every language:
 | check room | salle de contrôle | sala de control | sala de exame | sala de exame | Kontrollraum | комната проверки | kontrol odası | ruang pemeriksaan | pokój kontroli | sala di controllo |
 | isolated room | salle isolée | sala aislada | sala isolada | sala isolada | Isolierraum | изолированная комната | izole oda | ruang isolasi | izolowany pokój | stanza isolata |
 | notebook (of the local player) | carnet | cuaderno | caderno | caderno | Notizbuch | блокнот | not defteri | buku catatan | notes | taccuino |
+| The Three Taboos | Les Trois Tabous | Los Tres Tabúes | Os Três Tabus | Os Três Tabus | Die drei Tabus | «Три табу» | Üç Tabu | Tiga Tabu | Trzy Tabu | I Tre Tabù |
+| taboo | tabou | tabú | tabu | tabu | Tabu | табу | tabu | tabu | tabu | tabù |
+| true / false (a taboo) | vrai / faux | verdadero / falso | verdadeiro / falso | verdadeiro / falso | echt / falsch | настоящее / ложное | gerçek / sahte | asli / palsu | prawdziwe / fałszywe | vero / falso |
+| attack | attaque | ataque | ataque | ataque | Angriff | атака | saldırı | serangan | atak | attacco |
+| attacker / defender | attaquant / défenseur | atacante / defensor | atacante / defensor | atacante / defensor | Angreifer / Verteidiger | нападающий / защитник | saldıran / savunan | penyerang / pihak bertahan | atakujący / broniący | attaccante / difensore |
+| out (a taboo broken) | out | out | out | out | Out | аут | out | out | out | out |
+| finish (the attack) | terminer | terminar | terminar | terminar | beenden | завершить | bitirmek | selesai | zakończyć | terminare |
+| split (of the money) | partage | reparto | divisão | divisão | Aufteilung | раздел | bölüşüm | pembagian | podział | divisione |
+| bluff | bluff | farol | blefe | bluff | Bluff | блеф | blöf | gertakan | blef | bluff |
+| vault | chambre forte | cámara acorazada | caixa-forte | caixa-forte | Tresorraum | хранилище | kasa dairesi | ruang brankas | skarbiec | caveau |
+| sudden death | mort subite | muerte súbita | morte súbita | morte súbita | Sudden Death | внезапная смерть | ani ölüm | sudden death | nagła śmierć | morte improvvisa |
 | ranking / standings | classement | clasificación | classificação | classificação | Rangliste | рейтинг | sıralama | peringkat | klasyfikacja | classifica |
 
 ## APIs

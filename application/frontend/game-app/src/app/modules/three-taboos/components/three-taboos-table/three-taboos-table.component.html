@@ -1,0 +1,110 @@
+<section *transloco="let t; prefix: 'taboo.table'" class="relative flex flex-col gap-3 py-4">
+    @let currentSession = session();
+    @let seats = currentSession.tableSeats;
+    @let ready = currentSession.matchStart.ready();
+    @let held = busy();
+    @let clock = held ? null : clockShown();
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        @if (info(); as match) {
+        <span id="turn" class="badge badge-draw">{{ match.turn.key | transloco: match.turn.params }}</span>
+        <span id="terms">{{ match.terms.key | transloco: match.terms.params }}</span>
+        }
+        <span class="ml-auto">{{ t('spectators', { count: seats.spectatorNumber() }) }}</span>
+    </div>
+
+    <!-- What the table waits for, as high as its clock, shown or not, or as its two lines on a narrow table -->
+    <div appSteadyHeight class="flex min-h-16.5 items-center gap-3 rounded-xl border border-app-border bg-app-surface-raised px-3 py-2 @xl:min-h-15">
+        <output class="table-line min-w-0 flex-1 wrap-anywhere" [class.text-app-accent-text]="canCompose() || attacking()">{{ status().key | transloco: status().params }}</output>
+        @if (clock) {
+        <span id="clock" class="clock-ring shrink-0" [class.clock-low]="clock.low" [style.--clock-left]="clock.part">{{ clock.text.key | transloco: clock.text.params }}</span>
+        }
+    </div>
+
+    <!-- The other player above; the local player below, a spectator seeing the table from the first free seat -->
+    @let top = topSeat();
+    <app-taboo-seat appSteadyHeight id="seat-top" [side]="top.seat"
+        [name]="top.name" [ready]="ready.includes(top.name ?? '')" [awaited]="top.awaited" [role]="top.role" [money]="top.money" [gain]="top.gain" [outs]="top.outs" [said]="top.said"
+        [canRelease]="!held && seats.canRelease(top.seat)" (release)="release(top.seat)" />
+
+    @if (turn(); as current) {
+    <!-- The vault of the defender, painted in its color -->
+    <div id="vault" appSteadyHeight class="vault felt-buttons relative flex min-h-130 flex-col @3xl:min-h-110 items-center gap-3 overflow-hidden rounded-3xl p-3 text-app-on-color shadow-md sm:p-4"
+        [class.vault-red]="current.defender === sides.ONE">
+        <p id="vault-name" class="m-0 rounded-full bg-app-felt-inset px-3 text-center text-sm font-medium">{{ t('vault', { name: currentSession.players()[current.defender] }) }}</p>
+        @if (composing()) {
+        <app-taboo-composer [context]="game()!.cardContext()" [size]="blanks().length" [spent]="game()!.spent()[current.defender]" [isOffensive]="isOffensive()" [closing]="closing()" (seal)="compose($event)" />
+        } @else {
+        <div class="flex w-full items-center gap-2 @3xl:justify-center @3xl:gap-3">
+            <ol id="card" class="m-0 grid min-w-0 flex-1 list-none gap-2 p-0 @3xl:auto-cols-fr @3xl:grid-flow-col" [attr.aria-label]="t('card')">
+                @for (taboo of current.taboos; track $index) {
+                <li class="min-w-0"><app-taboo-card class="@3xl:h-full" [number]="$index + 1" [view]="taboo" /></li>
+                } @empty {
+                @for (number of blanks(); track number) {
+                <li class="grid min-h-13 place-items-center rounded-md border-2 border-dashed border-app-on-color/40 font-serif text-xl opacity-60 @3xl:min-h-32" aria-hidden="true">{{ number }}</li>
+                }
+                }
+            </ol>
+            <!-- The envelope keeps its place until the card is given, smaller on a phone -->
+            <span class="block h-15 w-22.5 shrink-0 @3xl:h-20 @3xl:w-30" [class.invisible]="current.taboos.length === 0"><app-taboo-envelope class="origin-top-left scale-75 @3xl:scale-100" [slip]="current.slip" /></span>
+        </div>
+
+        <!-- What the card shows of the taboos broken, told to a screen reader -->
+        <p id="broken" class="sr-only" aria-live="polite">
+            @for (taboo of current.taboos; track $index) {
+            @if (taboo.state === states.BROKEN) {
+            <span>{{ 'taboo.card.number' | transloco: { number: $index + 1 } }} {{ 'taboo.card.broken' | transloco }} </span>
+            }
+            }
+        </p>
+
+        <!-- The trunks, then the actions of the local player: beside them on a wide table. Both keep the place of their buttons -->
+        <div class="flex w-full flex-col items-center justify-center gap-3 @3xl:flex-row @3xl:gap-8">
+            <div id="trunks" class="grid min-h-49 w-full @xl:min-h-61 max-w-2xl grid-cols-2 justify-items-center gap-2 @3xl:w-auto @3xl:gap-6">
+                @for (view of current.trunks; track view.trunk) {
+                <app-vault-trunk [view]="view" [bundle]="bundle()" [attacking]="attacking()" [canAct]="canAct()" (turned)="turnTrunk(view)" />
+                }
+            </div>
+            <div id="actions" class="flex min-h-57 w-full flex-col items-center justify-center gap-3 @xl:min-h-46 @3xl:min-h-48 @3xl:w-90" [class.hidden]="currentSession.myIndex() === null && !currentSession.over()">
+                @if (attacking()) {
+                <app-take-bar [trunks]="current.trunks" [opened]="opened()" [canAct]="canAct()" (take)="takeMoney($event)" />
+                <app-finish-button [canAct]="canAct()" (finish)="finish()" />
+                }
+                @if (defending()) {
+                <p class="m-0 text-center text-sm">{{ t('defend') }}</p>
+                <button mat-flat-button type="button" (click)="talk.emit()">{{ t('action.talk') }}</button>
+                }
+                @if (result(); as final) {
+                <p id="result" class="m-0 text-center">
+                    <span class="badge px-4 py-2 text-base wrap-anywhere @xl:text-lg" [class.badge-win]="final.won" [class.badge-loss]="!final.won">{{ final.text.key | transloco: final.text.params }}</span>
+                </p>
+                }
+                @if (canRematch()) {
+                <button class="action-pulse" mat-flat-button type="button" (click)="rematch()">{{ t('action.rematch') }}</button>
+                }
+            </div>
+        </div>
+        }
+
+        <!-- What happened last, its lines kept -->
+        <p id="last" aria-live="polite" class="m-0 mt-auto min-h-[2lh] text-center text-sm wrap-anywhere">
+            @if (last(); as line) {
+            {{ line.key | transloco: line.params }}
+            }
+        </p>
+    </div>
+    }
+
+    @let bottom = bottomSeat();
+    <app-taboo-seat appSteadyHeight id="seat-bottom" [side]="bottom.seat"
+        [name]="bottom.name" [ready]="ready.includes(bottom.name ?? '')" [awaited]="bottom.awaited" [role]="bottom.role" [money]="bottom.money" [gain]="bottom.gain" [outs]="bottom.outs" [said]="bottom.said"
+        [canTake]="!held && seats.canTake(bottom.seat)" [canLeave]="!held && seats.mySeat() === bottom.seat && seats.canLeave()" [canRelease]="!held && seats.canRelease(bottom.seat)"
+        (take)="takeSeat(bottom.seat)" (leave)="leaveSeat()" (release)="release(bottom.seat)" />
+
+    <!-- The settings of the next match, and the players ready -->
+    @if (!currentSession.started()) {
+    <app-match-setup [start]="currentSession.matchStart">
+        <app-choice-field [field]="setupForm.attacks" [label]="t('start.attacks')" [options]="attackCounts()" (picked)="configure()" />
+        <app-choice-field [field]="setupForm.attackTime" [label]="t('start.attackTime')" [options]="attackTimes()" (picked)="configure()" />
+    </app-match-setup>
+    }
+</section>

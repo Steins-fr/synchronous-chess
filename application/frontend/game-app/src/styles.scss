@@ -172,6 +172,15 @@ html {
     // The ballots of the Minority Game, on the paper of the cards: the band of a yes and of a no, under no text
     --app-vote-yes: #1f63c0;
     --app-vote-no: #d96a10;
+    // The Three Taboos: the walls of the vault, in the color of its defender, under a white text; the players on a surface;
+    // the wax of the envelope and the light of the lamp of the vault
+    --app-vault-red: light-dark(#7d2a30, #4f1c21);
+    --app-vault-blue: light-dark(#274b7d, #1a3052);
+    --app-side-red: light-dark(#b3262f, #ff8a80);
+    --app-side-blue: light-dark(#1f5fae, #8ab4f8);
+    --app-wax: #9c1f2b;
+    --app-wax-light: #d0525c;
+    --app-siren: #ffb300;
     // The width of a card, larger out of a phone
     --app-card-width: 4.5rem;
 

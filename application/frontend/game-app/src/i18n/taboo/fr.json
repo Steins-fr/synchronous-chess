@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Lie les deux joueurs",
+    "broken": "Brisé, pas d'alarme",
+    "dummy": "Faux",
+    "mine": "Vrai : votre secret",
+    "number": "Tabou {number} :",
+    "true": "Vrai"
+  },
+  "composer": {
+    "allLeft": "Tout à gauche",
+    "allRight": "Tout à droite",
+    "attacker": "Il ne lie que l'attaquant.",
+    "both": "Il lie les deux joueurs : vous aussi, dans le tchat.",
+    "families": "Familles de tabous",
+    "inLeft": "Gauche : {amount, plural, one {# million} other {# millions}}",
+    "inRight": "Droite : {amount, plural, one {# million} other {# millions}}",
+    "kinds": "Tabous de la famille",
+    "left": "Argent de la malle gauche",
+    "none": "Aucun, un bluff",
+    "params": "Précision du tabou",
+    "reduced": "Votre dernière attaque a dépassé le temps : cette carte n'a que 2 tabous.",
+    "seal": "Sceller la carte",
+    "split": "Partagez {amount, plural, one {votre # million} other {vos # millions}} entre vos malles, en secret",
+    "splitValue": "{left, plural, one {# million} other {# millions}} à gauche, {right, plural, one {# million} other {# millions}} à droite",
+    "taboos": "Tabous de votre carte",
+    "title": "Votre carte : {count, plural, one {# tabou} other {# tabous}}, dont un vrai, ou aucun",
+    "true": "Vrai",
+    "truth": "Lequel est vrai ?",
+    "truthNumber": "Le tabou {number} est vrai",
+    "word": {
+      "label": "Mot interdit",
+      "letters": "Un mot de 3 à 20 lettres",
+      "offensive": "Le tchat masque ce mot : choisissez-en un autre"
+    }
+  },
+  "envelope": {
+    "sealed": "Enveloppe scellée : elle dit quel tabou est vrai"
+  },
+  "family": {
+    "duty": "Devoir",
+    "end": "Fin",
+    "guard": "Garde",
+    "talk": "Mots",
+    "way": "Manière"
+  },
+  "finish": {
+    "ask": "Terminer",
+    "cancel": "Annuler",
+    "confirm": "Finir mon attaque",
+    "waiting": "Cliquez encore pour confirmer la fin de votre attaque."
+  },
+  "kind": {
+    "close": "Fermer",
+    "early": "Terminer tôt",
+    "emptyHanded": "Prendre trop peu",
+    "finish": "Cliquer sur Terminer",
+    "leaveOpen": "Laisser ouvert",
+    "number": "Un chiffre",
+    "open": "Ouvrir",
+    "question": "Un point d'interrogation",
+    "skip": "Ne pas ouvrir",
+    "takeOver": "Prendre gros d'un coup",
+    "takes": "Prendre trop souvent",
+    "timeOut": "Épuiser le temps",
+    "totalOver": "Prendre gros en tout",
+    "word": "Un mot"
+  },
+  "move": {
+    "card": "Attaque {number} : {name} défend avec cette carte",
+    "close": "{name} ferme la malle {trunk, select, left {gauche} other {droite}}",
+    "finish": "{name} termine l'attaque",
+    "open": "{name} ouvre la malle {trunk, select, left {gauche} other {droite}}",
+    "returned": "{amount, plural, one {# million pris après le tabou revient à {name}} other {# millions pris après le tabou reviennent à {name}}}",
+    "split": "Les malles de {name} contenaient {left, plural, one {# million} other {# millions}} à gauche, {right, plural, one {# million} other {# millions}} à droite",
+    "take": "{name} prend {amount, plural, one {# million} other {# millions}} dans la malle {trunk, select, left {gauche} other {droite}}",
+    "timeUp": "Le temps de {name} est écoulé"
+  },
+  "notice": {
+    "taboos": "Tabous de la carte"
+  },
+  "out": {
+    "broke": "Out ! {name} brise le vrai tabou et paie {amount, plural, one {# million} other {# millions}} à {other}",
+    "cheated": "Out ! {name} révèle autre chose que ce qui était scellé et paie {amount, plural, one {# million} other {# millions}} à {other}",
+    "missed": "Out ! {name} ne donne pas de carte à temps et paie {amount, plural, one {# million} other {# millions}} à {other}",
+    "none": "{name} ne brise aucun vrai tabou et repart avec {amount, plural, one {# million} other {# millions}}",
+    "split": "Out ! {name} ne révèle pas le partage des malles et paie {amount, plural, one {# million} other {# millions}} à {other}",
+    "withheld": "Out ! {name} ne révèle pas le vrai tabou à temps et paie {amount, plural, one {# million} other {# millions}} à {other}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# fois} other {# fois}}",
+    "trunk": "{value, select, left {Gauche} right {Droite} other {N'importe laquelle}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "L'attaquant ouvre les malles, prend l'argent et termine avant la fin du temps, sans briser le vrai tabou.",
+      "card": "Le défenseur donne une carte de 3 tabous : un seul est vrai, ou aucun, et personne d'autre ne sait lequel.",
+      "out": "Briser le vrai tabou est un out : 100 millions à payer. Un second out coûte tout et met fin à la partie.",
+      "talk": "Tout ce qui s'écrit dans le tchat compte : certains tabous interdisent un mot, un point d'interrogation ou un chiffre, aux deux joueurs."
+    },
+    "rooms": "Créez une salle, ou rejoignez-en une, pour jouer avec d'autres.",
+    "summary": "Un duel de voleurs tiré de la série Liar Game : à tour de rôle, un joueur vide les deux malles de l'autre, dont les trois tabous interdisent certains actes. Un seul est vrai, au plus, et le défenseur ment autant qu'il veut.",
+    "tagline": "Trois actes sont interdits. Un seul est un piège.",
+    "title": "Les Trois Tabous"
+  },
+  "refusal": {
+    "bothEnds": "Terminer et épuiser le temps ne peuvent pas être tabous ensemble : l'attaque n'aurait pas de fin.",
+    "reduced": "Sur une carte de 2 tabous, une garde et un devoir ne vont pas ensemble.",
+    "spent": "Cette famille vous a déjà donné un vrai tabou : elle ne peut servir que de faux jusqu'au prochain out.",
+    "truth": "Choisissez le vrai tabou, ou aucun.",
+    "twice": "Votre carte interdit déjà cela, ou une partie.",
+    "unavoidable": "Vos malles contiennent trop peu : personne ne pourrait éviter ce tabou.",
+    "unbreakable": "Avec votre argent et le temps de l'attaque, personne ne pourrait briser ce tabou."
+  },
+  "rules": {
+    "aim": {
+      "money": "Chaque joueur commence avec 100 millions. Le plus riche à la fin gagne.",
+      "title": "Le but",
+      "turns": "Les joueurs attaquent à tour de rôle, 2 à 4 fois chacun, selon les réglages. Le premier attaquant est tiré au sort."
+    },
+    "attack": {
+      "acts": "L'attaquant lit la carte pendant 5 secondes, puis ouvre et ferme les malles, prend le montant qu'il veut, aussi souvent qu'il veut, et clique sur Terminer. Ce qu'il prend est aussitôt à lui.",
+      "end": "L'attaque finit avec Terminer, à la fin du temps, ou par un out.",
+      "timeOut": "Un attaquant qui laisse le temps s'écouler n'est pas out, sauf si c'était le vrai tabou : sa prochaine carte n'a que 2 tabous, jamais une garde avec un devoir.",
+      "title": "L'attaque",
+      "words": "Les deux joueurs parlent dans le tchat de la salle, et peuvent mentir. Les tabous sur les mots les lient tous les deux : le défenseur qui brise le sien est out."
+    },
+    "card": {
+      "family": "Une famille qui a donné un vrai tabou n'en donne plus d'autre au même joueur jusqu'au prochain out. Elle peut encore en donner un faux.",
+      "refused": "La carte refuse deux tabous dont l'un inclut l'autre, un tabou que personne ne pourrait briser ou éviter, et Terminer avec la fin du temps.",
+      "split": "Il partage tout son argent entre ses deux malles : le total est public, le partage secret jusqu'à ce qu'une malle s'ouvre.",
+      "taboos": "Le défenseur choisit 3 tabous du catalogue : tout le monde les lit.",
+      "title": "La carte du défenseur",
+      "truth": "En secret, il en rend un vrai, ou aucun : un bluff. Les autres n'interdisent rien."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Devoir",
+        "taboos": "Finir l'attaque sans avoir ouvert de malle (gauche, droite ou n'importe laquelle), ou avec moins de 1, 10 ou 30 millions pris"
+      },
+      "end": {
+        "name": "Fin",
+        "taboos": "Cliquer sur Terminer ; laisser le temps s'écouler ; terminer dans les 30, 60 ou 120 premières secondes"
+      },
+      "family": "Famille",
+      "guard": {
+        "name": "Garde",
+        "taboos": "Ouvrir une malle (gauche, droite ou n'importe laquelle) ; prendre plus de 5, 10, 20 ou 50 millions d'un coup ; plus de 10, 20 ou 50 millions en tout ; plus de 1, 2, 3 ou 5 fois"
+      },
+      "taboos": "Tabous",
+      "talk": {
+        "name": "Mots, pour les deux joueurs",
+        "taboos": "Écrire un mot choisi par le défenseur, sans tenir compte des majuscules ni des accents ; un point d'interrogation ; un chiffre"
+      },
+      "title": "Le catalogue",
+      "way": {
+        "name": "Manière",
+        "taboos": "Fermer une malle ; finir l'attaque avec une malle ouverte"
+      }
+    },
+    "end": {
+      "tie": "À égalité d'argent, une mort subite suit : une attaque de plus chacun, jusqu'à ce qu'un joueur ait plus que l'autre.",
+      "title": "La fin de la partie",
+      "winner": "La partie finit une fois les attaques jouées, ou aussitôt au second out d'un joueur."
+    },
+    "fair": {
+      "draw": "Personne ne choisit le premier attaquant : chaque joueur donne une part de hasard scellée au départ, et l'attaquant est tiré des deux, le même sur chaque page.",
+      "judged": "Pas d'arbitre : chaque page vérifie les actes et les messages dans le même ordre. Le premier acte qui brise le vrai tabou est l'out, et rien de ce qui suit ne compte, quel que soit le moment de la révélation.",
+      "sealed": "Le vrai tabou et le partage sont scellés : la page du défenseur envoie leur empreinte, chacune avec un sel aléatoire, puis révèle chacun le moment venu. Personne, pas même le serveur, ne les lit avant. Une page rechargée les garde, sauf si son stockage est bloqué.",
+      "title": "Équité"
+    },
+    "out": {
+      "kept": "L'argent pris avant le tabou reste à l'attaquant. Ce qu'il prend en le brisant, ou après, est rendu.",
+      "missed": "Un défenseur qui ne donne pas de carte à temps est out.",
+      "price": "Le joueur qui brise le vrai tabou est out : il paie 100 millions à l'autre, ou tout ce qu'il a s'il a moins, et l'attaque s'arrête.",
+      "second": "Le second out d'un joueur lui coûte tout son argent et met fin à la partie.",
+      "title": "Out",
+      "withheld": "Un défenseur dont la page ne révèle pas le partage ou le vrai tabou en 15 secondes, ou révèle autre chose, est out."
+    },
+    "summary": "Règles des Trois Tabous",
+    "title": "Règles"
+  },
+  "seat": {
+    "free": "Place libre",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# million} other {# millions}}",
+    "leave": "Quitter",
+    "money": "{amount, plural, one {# million} other {# millions}}",
+    "outs": "{count, plural, one {# out} other {# outs}} sur 2",
+    "release": "Libérer la place",
+    "role": "{role, select, attacker {Attaque} other {Défend}}",
+    "take": "S'asseoir ici"
+  },
+  "sentence": {
+    "close": "Fermer une malle",
+    "early": "Terminer dans {value, plural, one {la première seconde} other {les # premières secondes}}",
+    "emptyHanded": "Finir l'attaque avec moins de {value, plural, one {# million} other {# millions}} en poche",
+    "finish": "Cliquer sur Terminer",
+    "leaveOpen": "Finir l'attaque avec une malle ouverte",
+    "number": "Écrire un chiffre",
+    "open": "Ouvrir {value, select, left {la malle gauche} right {la malle droite} other {une malle}}",
+    "question": "Écrire un point d'interrogation",
+    "skip": "Finir l'attaque sans avoir ouvert {value, select, left {la malle gauche} right {la malle droite} other {aucune malle}}",
+    "takeOver": "Prendre plus de {value, plural, one {# million} other {# millions}} d'un coup",
+    "takes": "Prendre de l'argent plus de {value, plural, one {# fois} other {# fois}}",
+    "timeOut": "Laisser le temps s'écouler",
+    "totalOver": "Prendre plus de {value, plural, one {# million} other {# millions}} en tout",
+    "word": "Écrire le mot « {value} »"
+  },
+  "table": {
+    "action": {
+      "rematch": "Rejouer",
+      "talk": "Le faire parler"
+    },
+    "amount": "{amount, plural, one {# million} other {# millions}}",
+    "card": "Carte des tabous",
+    "defend": "Vos malles sont entre ses mains : il ne vous reste que le tchat.",
+    "history": "Attaques de la partie",
+    "info": {
+      "suddenDeath": "Mort subite",
+      "terms": "{attacks, plural, one {# attaque} other {# attaques}} chacun · {unit, select, minutes {{count} min} other {{count} s}} par attaque",
+      "turn": "Attaque {number} sur {count}"
+    },
+    "match": "Partie {number} :",
+    "pastMatches": "Parties jouées",
+    "result": "{end, select, outs {{winner} gagne : second out de {loser}} other {{winner} gagne, {won, plural, one {# million} other {# millions}} contre {kept, plural, one {# million} other {# millions}}}}",
+    "spectators": "{count, plural, one {# spectateur} other {# spectateurs}}",
+    "start": {
+      "attackCount": "{count, plural, one {# attaque} other {# attaques}}",
+      "attackTime": "Durée d'une attaque",
+      "attacks": "Attaques de chaque joueur"
+    },
+    "status": {
+      "attack": "À vous d'attaquer : prenez ce que vous pouvez, et gare aux tabous.",
+      "attacking": "{attacker} dévalise {defender}…",
+      "away": "En attente du retour de {names}…",
+      "compose": "Vous défendez : composez votre carte.",
+      "composing": "{name} compose sa carte…",
+      "defend": "{name} est devant vos malles : faites-lui commettre l'erreur.",
+      "drawing": "La partie commence : en attente de {names}.",
+      "lost": "Cette page a perdu les secrets de votre carte : elle ne peut pas les révéler.",
+      "missed": "Le temps est écoulé : {name} n'a pas donné de carte…",
+      "over": "La partie est terminée.",
+      "read": "Lisez la carte : l'attaque commence dans un instant…",
+      "revealing": "L'enveloppe de {name} s'ouvre…",
+      "sealing": "Votre carte est en route…",
+      "seated": "{count, plural, one {# joueur assis} other {# joueurs assis}} : il faut deux joueurs.",
+      "splitting": "{name} déverrouille les malles…",
+      "telling": "L'attaque est finie : l'enveloppe s'ouvre…"
+    },
+    "vault": "Chambre forte de {name}"
+  },
+  "take": {
+    "all": "Tout",
+    "from": "{trunk, select, left {Malle gauche} other {Malle droite}} : il reste {amount, plural, one {# million} other {# millions}}",
+    "integer": "Prenez des millions entiers",
+    "label": "Prendre (millions)",
+    "max": "Au plus {max, plural, one {# million} other {# millions}}",
+    "min": "Au moins {min, plural, one {# million} other {# millions}}",
+    "none": "Ouvrez une malle pour voir son contenu.",
+    "required": "Saisissez un montant",
+    "side": "{trunk, select, left {Gauche} other {Droite}}",
+    "submit": "Prendre",
+    "trunk": "Malle où prendre"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# million} other {# millions}}",
+    "close": "Fermer",
+    "closeIt": "Fermer la malle {trunk, select, left {gauche} other {droite}}",
+    "name": "{trunk, select, left {Malle gauche} other {Malle droite}}",
+    "open": "Ouvrir",
+    "openIt": "Ouvrir la malle {trunk, select, left {gauche} other {droite}}",
+    "secret": "Votre secret"
+  },
+  "truth": {
+    "none": "Aucun tabou n'était vrai : un bluff",
+    "number": "Le tabou {number} était vrai",
+    "unknown": "Le vrai tabou reste inconnu"
+  }
+}

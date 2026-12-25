@@ -110,6 +110,13 @@
     --color-app-case-shadow: var(--app-case-shadow);
     --color-app-stamp: var(--app-stamp);
     --color-app-stamp-paper: var(--app-stamp-paper);
+    --color-app-vault-red: var(--app-vault-red);
+    --color-app-vault-blue: var(--app-vault-blue);
+    --color-app-side-red: var(--app-side-red);
+    --color-app-side-blue: var(--app-side-blue);
+    --color-app-wax: var(--app-wax);
+    --color-app-wax-light: var(--app-wax-light);
+    --color-app-siren: var(--app-siren);
     --color-app-vote-yes: var(--app-vote-yes);
     --color-app-vote-no: var(--app-vote-no);
 }
@@ -246,7 +253,15 @@
 
 /* An amount typed by a click beside a stake field, sunk in the cloth as it */
 @utility quick-amount {
-    @apply h-9 min-w-10 cursor-pointer rounded-full border-0 bg-app-felt-inset px-2 text-sm font-bold tabular-nums text-inherit hover:bg-app-felt-glow disabled:cursor-default disabled:opacity-40;
+    @apply h-9 min-w-10 cursor-pointer rounded-full border-0 bg-app-felt-inset px-2 text-sm font-bold tabular-nums text-inherit hover:bg-app-felt-glow disabled:cursor-default disabled:opacity-40
+        aria-disabled:cursor-default aria-disabled:opacity-40;
+}
+
+/* A choice among a few buttons on a surface, the one picked filled. One the rules refuse stays clickable, to tell why */
+@utility pick-chip {
+    @apply min-h-9 cursor-pointer rounded-full border border-solid border-app-border bg-app-surface-raised px-3 py-1 text-sm text-app-text
+        hover:border-app-accent-text aria-disabled:cursor-not-allowed aria-disabled:opacity-50
+        aria-pressed:border-app-accent aria-pressed:bg-app-accent aria-pressed:text-app-on-color;
 }
 
 /* Banknotes of the Contraband in a bundle or a pile, seen from above: the note on top, the edges of the notes under it

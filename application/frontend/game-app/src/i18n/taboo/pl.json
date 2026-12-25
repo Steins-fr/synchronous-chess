@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Wiąże obu graczy",
+    "broken": "Złamane, bez alarmu",
+    "dummy": "Fałszywe",
+    "mine": "Prawdziwe: twój sekret",
+    "number": "Tabu {number}:",
+    "true": "Prawdziwe"
+  },
+  "composer": {
+    "allLeft": "Wszystko w lewej",
+    "allRight": "Wszystko w prawej",
+    "attacker": "Wiąże tylko atakującego.",
+    "both": "Wiąże obu graczy: ciebie też, na czacie.",
+    "families": "Rodziny tabu",
+    "inLeft": "Lewa: {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "inRight": "Prawa: {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "kinds": "Tabu z tej rodziny",
+    "left": "Pieniądze w lewej walizce",
+    "none": "Żadne, blef",
+    "params": "Szczegóły tabu",
+    "reduced": "W twoim ostatnim ataku skończył się czas: ta karta ma tylko 2 tabu.",
+    "seal": "Zapieczętuj kartę",
+    "split": "Podziel {amount, plural, one {swój # milion} few {swoje # miliony} many {swoje # milionów} other {swoje # miliona}} między walizki, w sekrecie",
+    "splitValue": "{left, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} w lewej, {right, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} w prawej",
+    "taboos": "Tabu na twojej karcie",
+    "title": "Twoja karta: {count, plural, one {# tabu} few {# tabu} many {# tabu} other {# tabu}}, w tym jedno prawdziwe albo żadne",
+    "true": "Prawdziwe",
+    "truth": "Które jest prawdziwe?",
+    "truthNumber": "Tabu {number} jest prawdziwe",
+    "word": {
+      "label": "Zakazane słowo",
+      "letters": "Jedno słowo, od 3 do 20 liter",
+      "offensive": "Czat ukrywa to słowo: wybierz inne"
+    }
+  },
+  "envelope": {
+    "sealed": "Zapieczętowana koperta: zdradza, które tabu jest prawdziwe"
+  },
+  "family": {
+    "duty": "Obowiązek",
+    "end": "Koniec",
+    "guard": "Straż",
+    "talk": "Słowa",
+    "way": "Sposób"
+  },
+  "finish": {
+    "ask": "Zakończ",
+    "cancel": "Anuluj",
+    "confirm": "Zakończ mój atak",
+    "waiting": "Kliknij jeszcze raz, aby potwierdzić koniec ataku."
+  },
+  "kind": {
+    "close": "Zamknąć",
+    "early": "Zakończyć wcześnie",
+    "emptyHanded": "Zabrać za mało",
+    "finish": "Kliknąć Zakończ",
+    "leaveOpen": "Zostawić otwartą",
+    "number": "Cyfra",
+    "open": "Otworzyć",
+    "question": "Znak zapytania",
+    "skip": "Nie otworzyć",
+    "takeOver": "Zabrać dużo naraz",
+    "takes": "Zabierać za często",
+    "timeOut": "Przekroczyć czas",
+    "totalOver": "Zabrać dużo łącznie",
+    "word": "Słowo"
+  },
+  "move": {
+    "card": "Atak {number}: {name} broni się tą kartą",
+    "close": "{name} zamyka {trunk, select, left {lewą} other {prawą}} walizkę",
+    "finish": "{name} kończy atak",
+    "open": "{name} otwiera {trunk, select, left {lewą} other {prawą}} walizkę",
+    "returned": "{amount, plural, one {# milion zabrany po złamaniu tabu wraca} few {# miliony zabrane po złamaniu tabu wracają} many {# milionów zabranych po złamaniu tabu wraca} other {# miliona zabrane po złamaniu tabu wraca}} do gracza {name}",
+    "split": "Zawartość walizek gracza {name}: {left, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} w lewej, {right, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} w prawej",
+    "take": "{name} zabiera {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} z {trunk, select, left {lewej} other {prawej}} walizki",
+    "timeUp": "Czas gracza {name} się kończy"
+  },
+  "notice": {
+    "taboos": "Tabu z karty"
+  },
+  "out": {
+    "broke": "Out! {name} łamie prawdziwe tabu i płaci graczowi {other} {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "cheated": "Out! {name} ujawnia coś innego, niż zapieczętowano, i płaci graczowi {other} {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "missed": "Out! {name} nie daje karty na czas i płaci graczowi {other} {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "none": "{name} nie łamie żadnego prawdziwego tabu i odchodzi z łupem: {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "split": "Out! {name} nie ujawnia podziału pieniędzy i płaci graczowi {other} {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "withheld": "Out! {name} nie ujawnia prawdziwego tabu na czas i płaci graczowi {other} {amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# raz} few {# razy} many {# razy} other {# raza}}",
+    "trunk": "{value, select, left {Lewa} right {Prawa} other {Dowolna}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "Atakujący otwiera walizki, zabiera pieniądze i kończy atak przed upływem czasu, nie łamiąc prawdziwego tabu.",
+      "card": "Broniący daje kartę z 3 tabu: tylko jedno jest prawdziwe albo żadne, a nikt inny nie wie które.",
+      "out": "Złamanie prawdziwego tabu to out: 100 milionów do zapłaty. Drugi out kosztuje wszystko i kończy partię.",
+      "talk": "Liczy się wszystko, co pada na czacie: niektóre tabu zakazują obu graczom słowa, znaku zapytania albo cyfry."
+    },
+    "rooms": "Utwórz pokój lub dołącz do jednego, by grać z innymi.",
+    "summary": "Pojedynek złodziei z serii Liar Game: gracze na zmianę opróżniają dwie walizki przeciwnika, którego trzy tabu zakazują pewnych czynów. Najwyżej jedno z nich jest prawdziwe, a broniący kłamie, ile chce.",
+    "tagline": "Trzy czyny są zakazane. Tylko jeden to pułapka.",
+    "title": "Trzy Tabu"
+  },
+  "refusal": {
+    "bothEnds": "Zakończ i upływ czasu nie mogą być tabu jednocześnie: atak nie miałby jak się skończyć.",
+    "reduced": "Na karcie z 2 tabu straż i obowiązek nie idą w parze.",
+    "spent": "Ta rodzina dała ci już prawdziwe tabu: do następnego outu może dać tylko fałszywe.",
+    "truth": "Wybierz prawdziwe tabu albo żadne.",
+    "twice": "Twoja karta już tego zakazuje, w całości lub w części.",
+    "unavoidable": "W twoich walizkach jest za mało: nikt nie mógłby uniknąć tego tabu.",
+    "unbreakable": "Przy twoich pieniądzach i czasie ataku nikt nie mógłby złamać tego tabu."
+  },
+  "rules": {
+    "aim": {
+      "money": "Każdy gracz zaczyna ze 100 milionami. Wygrywa ten, kto na końcu ma więcej pieniędzy.",
+      "title": "Cel",
+      "turns": "Gracze atakują na zmianę, każdy od 2 do 4 razy, zależnie od ustawień partii. Pierwszy atakujący jest losowany."
+    },
+    "attack": {
+      "acts": "Atakujący przez 5 sekund czyta kartę, potem otwiera i zamyka walizki, zabiera dowolne kwoty, ile razy chce, i klika Zakończ. To, co zabierze, od razu należy do niego.",
+      "end": "Atak kończy się przyciskiem Zakończ, upływem czasu albo outem.",
+      "timeOut": "Atakujący, któremu skończy się czas, nie dostaje outu, chyba że to było prawdziwe tabu: jego następna karta ma tylko 2 tabu i nigdy nie łączy straży z obowiązkiem.",
+      "title": "Atak",
+      "words": "Obaj gracze rozmawiają na czacie pokoju i mogą kłamać. Tabu dotyczące słów wiążą obu: broniący, który złamie własne, dostaje out."
+    },
+    "card": {
+      "family": "Rodzina, która dała prawdziwe tabu, nie daje temu samemu graczowi kolejnego prawdziwego aż do następnego outu. Nadal może dać fałszywe.",
+      "refused": "Karta odrzuca dwa tabu, z których jedno zawiera drugie, tabu, którego nikt nie mógłby złamać lub uniknąć, oraz Zakończ razem z upływem czasu.",
+      "split": "Dzieli wszystkie swoje pieniądze między dwie walizki: suma jest jawna, a podział tajny, dopóki któraś walizka się nie otworzy.",
+      "taboos": "Broniący wybiera z katalogu 3 tabu: wszyscy je czytają.",
+      "title": "Karta broniącego",
+      "truth": "W sekrecie czyni jedno z nich prawdziwym albo żadne: to blef. Pozostałe niczego nie zakazują."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Obowiązek",
+        "taboos": "Skończyć atak bez otwarcia walizki (lewej, prawej albo jakiejkolwiek) lub zabierając mniej niż 1, 10 albo 30 milionów"
+      },
+      "end": {
+        "name": "Koniec",
+        "taboos": "Kliknąć Zakończ; pozwolić, by czas się skończył; kliknąć Zakończ w ciągu pierwszych 30, 60 albo 120 sekund"
+      },
+      "family": "Rodzina",
+      "guard": {
+        "name": "Straż",
+        "taboos": "Otworzyć walizkę (lewą, prawą albo dowolną); zabrać więcej niż 5, 10, 20 albo 50 milionów naraz; więcej niż 10, 20 albo 50 milionów łącznie; więcej niż 1, 2, 3 albo 5 razy"
+      },
+      "taboos": "Tabu",
+      "talk": {
+        "name": "Słowa, dla obu graczy",
+        "taboos": "Napisać słowo wybrane przez broniącego, bez względu na wielkość liter i znaki diakrytyczne; znak zapytania; cyfrę"
+      },
+      "title": "Katalog",
+      "way": {
+        "name": "Sposób",
+        "taboos": "Zamknąć walizkę; skończyć atak z otwartą walizką"
+      }
+    },
+    "end": {
+      "tie": "Przy równych pieniądzach następuje nagła śmierć: jeszcze po jednym ataku, aż jeden gracz będzie miał więcej niż drugi.",
+      "title": "Koniec partii",
+      "winner": "Partia kończy się po rozegraniu ataków albo od razu przy drugim oucie gracza."
+    },
+    "fair": {
+      "draw": "Nikt nie wybiera pierwszego atakującego: każdy gracz daje na początku zapieczętowaną losową część, a atakujący jest losowany z obu części, tak samo na każdej stronie.",
+      "judged": "Nie ma sędziego: każda strona sprawdza czyny i wiadomości w tej samej kolejności. Pierwszy czyn łamiący prawdziwe tabu to out i nic, co dzieje się po nim, się nie liczy, niezależnie od chwili ujawnienia.",
+      "sealed": "Prawdziwe tabu i podział są zapieczętowane: strona broniącego wysyła ich hashe, każdy z losową solą, a potem ujawnia każde z nich w swoim czasie. Nikt, nawet serwer, nie czyta ich wcześniej. Przeładowana strona je zachowuje, chyba że jej pamięć jest zablokowana.",
+      "title": "Uczciwa gra"
+    },
+    "out": {
+      "kept": "Pieniądze zabrane przed złamaniem tabu zostają u atakującego. To, co zabierze, łamiąc je, albo później, wraca.",
+      "missed": "Broniący, który nie da karty na czas, dostaje out.",
+      "price": "Gracz, który złamie prawdziwe tabu, dostaje out: płaci drugiemu 100 milionów albo wszystko, co ma, jeśli ma mniej, a atak się kończy.",
+      "second": "Drugi out kosztuje gracza wszystkie pieniądze i kończy partię.",
+      "title": "Out",
+      "withheld": "Broniący, którego strona nie ujawni podziału lub prawdziwego tabu w ciągu 15 sekund albo ujawni coś innego, dostaje out."
+    },
+    "summary": "Zasady gry Trzy Tabu",
+    "title": "Zasady"
+  },
+  "seat": {
+    "free": "Wolne miejsce",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "leave": "Zwolnij miejsce",
+    "money": "{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "outs": "{count, plural, one {# out} few {# outy} many {# outów} other {# outu}} z 2",
+    "release": "Usuń z miejsca",
+    "role": "{role, select, attacker {Atakuje} other {Broni się}}",
+    "take": "Usiądź"
+  },
+  "sentence": {
+    "close": "Zamknąć walizkę",
+    "early": "Kliknąć Zakończ w ciągu {value, plural, one {pierwszej # sekundy} few {pierwszych # sekund} many {pierwszych # sekund} other {pierwszych # sekundy}}",
+    "emptyHanded": "Skończyć atak, zabierając mniej niż {value, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "finish": "Kliknąć Zakończ",
+    "leaveOpen": "Skończyć atak z otwartą walizką",
+    "number": "Napisać cyfrę",
+    "open": "Otworzyć {value, select, left {lewą walizkę} right {prawą walizkę} other {dowolną walizkę}}",
+    "question": "Napisać znak zapytania",
+    "skip": "Skończyć atak bez otwarcia {value, select, left {lewej walizki} right {prawej walizki} other {żadnej walizki}}",
+    "takeOver": "Zabrać więcej niż {value, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} naraz",
+    "takes": "Zabrać pieniądze więcej niż {value, plural, one {# raz} few {# razy} many {# razy} other {# raza}}",
+    "timeOut": "Pozwolić, by czas się skończył",
+    "totalOver": "Zabrać łącznie więcej niż {value, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "word": "Napisać słowo „{value}”"
+  },
+  "table": {
+    "action": {
+      "rematch": "Zagraj ponownie",
+      "talk": "Zagadaj"
+    },
+    "amount": "{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "card": "Karta tabu",
+    "defend": "Twoje walizki są w rękach przeciwnika: został ci tylko czat.",
+    "history": "Ataki partii",
+    "info": {
+      "suddenDeath": "Nagła śmierć",
+      "terms": "{attacks, plural, one {# atak} few {# ataki} many {# ataków} other {# ataku}} na gracza · {unit, select, minutes {{count} min} other {{count} s}} na atak",
+      "turn": "Atak {number} z {count}"
+    },
+    "match": "Partia {number}:",
+    "pastMatches": "Rozegrane partie",
+    "result": "{end, select, outs {{winner} wygrywa: {loser} dostaje drugi out} other {{winner} wygrywa: {won, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} wobec {kept, plural, one {# miliona} few {# milionów} many {# milionów} other {# miliona}}}}",
+    "spectators": "{count, plural, one {# widz} few {# widzów} many {# widzów} other {# widza}}",
+    "start": {
+      "attackCount": "{count, plural, one {# atak} few {# ataki} many {# ataków} other {# ataku}}",
+      "attackTime": "Czas ataku",
+      "attacks": "Ataki każdego gracza"
+    },
+    "status": {
+      "attack": "Twój atak: zabierz, ile możesz, i uważaj na tabu.",
+      "attacking": "{attacker} okrada gracza {defender}…",
+      "away": "Czekamy na powrót: {names}…",
+      "compose": "Bronisz się: ułóż swoją kartę.",
+      "composing": "{name} układa kartę…",
+      "defend": "{name} jest przy twoich walizkach: sprowokuj błąd.",
+      "drawing": "Partia się zaczyna: czekamy na {names}.",
+      "lost": "Ta strona utraciła sekrety twojej karty: nie może ich ujawnić.",
+      "missed": "Czas minął: brak karty gracza {name}…",
+      "over": "Partia się skończyła.",
+      "read": "Przeczytaj kartę: atak zaraz się zacznie…",
+      "revealing": "Koperta gracza {name} się otwiera…",
+      "sealing": "Twoja karta jest w drodze…",
+      "seated": "{count, plural, one {# gracz przy stole} few {# graczy przy stole} many {# graczy przy stole} other {# gracza przy stole}}: do partii potrzeba dwóch graczy.",
+      "splitting": "{name} otwiera zamki walizek…",
+      "telling": "Atak skończony: koperta się otwiera…"
+    },
+    "vault": "Skarbiec gracza {name}"
+  },
+  "take": {
+    "all": "Wszystko",
+    "from": "{trunk, select, left {Lewa walizka} other {Prawa walizka}}: {amount, plural, one {został # milion} few {zostały # miliony} many {zostało # milionów} other {zostało # miliona}}",
+    "integer": "Tylko pełne miliony",
+    "label": "Zabierz (miliony)",
+    "max": "Najwyżej {max, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "min": "Co najmniej {min, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "none": "Otwórz walizkę, by zobaczyć, co w niej jest.",
+    "required": "Wpisz kwotę",
+    "side": "{trunk, select, left {Lewa} other {Prawa}}",
+    "submit": "Zabierz",
+    "trunk": "Walizka, z której zabierasz"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}}",
+    "close": "Zamknij",
+    "closeIt": "Zamknij {trunk, select, left {lewą} other {prawą}} walizkę",
+    "name": "{trunk, select, left {Lewa walizka} other {Prawa walizka}}",
+    "open": "Otwórz",
+    "openIt": "Otwórz {trunk, select, left {lewą} other {prawą}} walizkę",
+    "secret": "Twój sekret"
+  },
+  "truth": {
+    "none": "Żadne tabu nie było prawdziwe: blef",
+    "number": "Tabu {number} było prawdziwe",
+    "unknown": "Prawdziwe tabu pozostaje nieznane"
+  }
+}
