@@ -215,12 +215,14 @@
     "card": "Karta tabu",
     "defend": "Twoje walizki są w rękach przeciwnika: został ci tylko czat.",
     "history": "Ataki partii",
+    "hurry": "Zostało {seconds} sekund",
     "info": {
       "suddenDeath": "Nagła śmierć",
       "terms": "{attacks, plural, one {# atak} few {# ataki} many {# ataków} other {# ataku}} na gracza · {unit, select, minutes {{count} min} other {{count} s}} na atak",
       "turn": "Atak {number} z {count}"
     },
     "match": "Partia {number}:",
+    "out": "Out",
     "pastMatches": "Rozegrane partie",
     "result": "{end, select, outs {{winner} wygrywa: {loser} dostaje drugi out} other {{winner} wygrywa: {won, plural, one {# milion} few {# miliony} many {# milionów} other {# miliona}} wobec {kept, plural, one {# miliona} few {# milionów} many {# milionów} other {# miliona}}}}",
     "spectators": "{count, plural, one {# widz} few {# widzów} many {# widzów} other {# widza}}",

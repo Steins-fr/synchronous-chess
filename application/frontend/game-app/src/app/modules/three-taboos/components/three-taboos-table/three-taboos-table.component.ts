@@ -1,4 +1,6 @@
-import { Component, computed, inject, InjectionToken, input, linkedSignal, OnDestroy, output, Signal, untracked, WritableSignal } from '@angular/core';
+import {
+    afterRenderEffect, Component, computed, ElementRef, inject, InjectionToken, input, linkedSignal, OnDestroy, output, signal, Signal, untracked, viewChild, WritableSignal,
+} from '@angular/core';
 import { disabled, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { otherSeat, SeatPair, TableSeat } from '@app/helpers/seat-pair.helper';
@@ -7,9 +9,12 @@ import { HeldReveal, heldReveal } from '@app/modules/commit-reveal/helpers/held-
 import { PhaseClock, phaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
 import { clockText, setupTimeOf, setupTimeOptions } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
+import { BanknotesComponent } from '@app/modules/game-table/components/banknotes/banknotes.component';
+import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
 import { realTimeClock, secondsLeft } from '@app/modules/game-table/helpers/real-time-clock.helper';
 import { startText } from '@app/modules/game-table/helpers/start-text.helper';
+import { middle } from '@app/modules/game-table/helpers/table-point.helper';
 import { PastResult } from '@app/modules/room-layout/room-history/past-result';
 import { SteadyHeightDirective } from '@app/modules/room-layout/steady-height.directive';
 import { ChatPreferencesService } from '@app/services/chat-preferences/chat-preferences.service';
@@ -17,7 +22,10 @@ import { TranslationScope } from '@app/services/language/enums/translation-scope
 import { scopedKey } from '@app/services/language/scoped-key';
 import { maskOffensiveWords, OffensiveWords } from '@app/services/offensive-words/offensive-words';
 import { OffensiveWordsService } from '@app/services/offensive-words/offensive-words.service';
+import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
+import { SoundService } from '@app/services/sound/sound.service';
 import { TranslatableText } from '@app/types/translatable-text.type';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { marker } from '@jsverse/transloco-keys-manager/marker';
@@ -28,6 +36,8 @@ import {
     Attack, SettledTurn, ThreeTaboosEvent, ThreeTaboosEventKind, ThreeTaboosGameState, ThreeTaboosPhase, ThreeTaboosResult,
 } from '../../classes/rules/three-taboos-game-state';
 import { cardSizeOf, ThreeTaboosSetup } from '../../classes/rules/three-taboos-rules';
+import { MoneyPlace, moneyTransfers, MoneyTransfer, pilesOf } from '../../helpers/money-transfers';
+import { doubtsOf, HeardTaboosTable, Prompt, tableSounds, TimedSound } from '../../helpers/table-sound.helper';
 import { eventTexts, Mask, resultText } from '../../helpers/taboo-texts.helper';
 import { liveTurn, RevealStage, settledTurn, TABOO_REVEAL, TabooReveal, TabooState, TrunkView, TurnView } from '../../helpers/turn-view';
 import { FinishButtonComponent } from '../finish-button/finish-button.component';
@@ -37,6 +47,8 @@ import { TabooEnvelopeComponent } from '../taboo-envelope/taboo-envelope.compone
 import { ChatNotice } from '../taboo-notice/taboo-notice.component';
 import { TabooRole, TabooSeatComponent } from '../taboo-seat/taboo-seat.component';
 import { TakeBarComponent, Taking } from '../take-bar/take-bar.component';
+import { VaultAlarmComponent } from '../vault-alarm/vault-alarm.component';
+import { VaultDoorsComponent } from '../vault-doors/vault-doors.component';
 import { VaultTrunkComponent } from '../vault-trunk/vault-trunk.component';
 
 /** The options of the session of the table: the rules of the game, lighter ones for the specs */
@@ -50,6 +62,10 @@ const CLOSING_SECONDS: ReadonlySet<number | null> = new Set([3, 2, 1, 0]);
 const BUNDLE: number = 10;
 const LARGE_BUNDLE: number = 20;
 const FULL_TRUNK: number = 100;
+/** The time between two piles of banknotes flying together, in milliseconds */
+const PILE_DELAY: number = 90;
+/** The seconds left to an attack told to a screen reader, the fewest first */
+const HURRY_TOLD: ReadonlyArray<number> = [10, 30];
 
 /** A seat of the table, as it shows */
 interface SeatView {
@@ -89,8 +105,8 @@ const isSettled = (event: ThreeTaboosEvent): event is SettledTurn => event.kind 
     templateUrl: './three-taboos-table.component.html',
     styleUrl: './three-taboos-table.component.scss',
     imports: [
-        ChoiceFieldComponent, FinishButtonComponent, MatButtonModule, MatchSetupComponent, SteadyHeightDirective, TabooCardComponent, TabooComposerComponent, TabooEnvelopeComponent, TabooSeatComponent,
-        TakeBarComponent, TranslocoDirective, TranslocoPipe, VaultTrunkComponent,
+        BanknotesComponent, ChipFlightsComponent, ChoiceFieldComponent, FinishButtonComponent, MatButtonModule, MatchSetupComponent, SteadyHeightDirective, TabooCardComponent, TabooComposerComponent, TabooEnvelopeComponent, TabooSeatComponent,
+        TakeBarComponent, TranslocoDirective, TranslocoPipe, VaultAlarmComponent, VaultDoorsComponent, VaultTrunkComponent,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
     host: { class: '@container block max-w-[1100px] mx-auto px-4' },
@@ -106,6 +122,8 @@ export class ThreeTaboosTableComponent implements OnDestroy {
     private readonly preferences: ChatPreferencesService = inject(ChatPreferencesService);
     private readonly offensiveWords: OffensiveWordsService = inject(OffensiveWordsService);
     private readonly tabooReveal: Readonly<TabooReveal> = inject(TABOO_REVEAL);
+    private readonly soundService: SoundService = inject(SoundService);
+    private readonly pageVisibility: PageVisibilityService = inject(PageVisibilityService);
 
     protected readonly session: Signal<ThreeTaboosSession> = computed((): ThreeTaboosSession => {
         const room: Room<ThreeTaboosPayloads> = this.room();
@@ -160,8 +178,9 @@ export class ThreeTaboosTableComponent implements OnDestroy {
     });
     /** The seconds to read the card before its attack counts, none once it does */
     private readonly readingLeft: Signal<number> = computed((): number => {
-        const { startedAt }: Attack = this.game()?.attack() as Attack;
-        return Math.min(this.session().rules.readTime, Math.max(0, Math.ceil((startedAt - this.now()) / 1000)));
+        const { startedAt, acts }: Attack = this.game()?.attack() as Attack;
+        // The wait of the split moves its start later, before the next tick of the clock: an attack begun is read already
+        return acts.length > 0 ? 0 : Math.min(this.session().rules.readTime, Math.max(0, Math.ceil((startedAt - this.now()) / 1000)));
     });
     /** The clock of the phases waiting for a player: it stops during the attack. A card is sealed by itself on its time */
     protected readonly phase: PhaseClock = phaseClock(this.session, { elapsed: (session: ThreeTaboosSession) => session.phaseElapsed() });
@@ -187,6 +206,9 @@ export class ThreeTaboosTableComponent implements OnDestroy {
         // A card missed has no envelope to open
         steps: ({ taboos }: SettledTurn) => taboos.length === 0 ? 1 : 2,
         waitOf: (held: Readonly<HeldReveal<SettledTurn>>): number => this.tabooReveal[stageOf(held)],
+        caughtUp: () => {
+            this.heard = { session: this.session(), game: this.game(), table: this.heardTable() };
+        },
     });
     /** The table holds the match back while a turn is told: no form of the next one, nor its clock, nor a seat to take */
     protected readonly busy: Signal<boolean> = computed((): boolean => this.held() !== null);
@@ -204,6 +226,30 @@ export class ThreeTaboosTableComponent implements OnDestroy {
         return settled === null
             ? liveTurn(game, session.mySecrets(), this.mask())
             : settledTurn(settled, game.events(), stageOf(held), session.myIndex(), this.mask());
+    });
+    /** The taboos broken without alarm: each one makes the beacons of the vault doubt */
+    protected readonly doubts: Signal<number> = computed((): number => doubtsOf(this.turn() as TurnView));
+    /** The envelope is about to open */
+    protected readonly tense: Signal<boolean> = computed((): boolean => {
+        const held: Readonly<HeldReveal<SettledTurn>> | null = this.held();
+        return held !== null && stageOf(held) === RevealStage.SUSPENSE;
+    });
+    /** The player the turn told puts out */
+    protected readonly outName: Signal<string | null> = computed((): string | null => {
+        const out: number | null = this.busy() ? (this.turn() as TurnView).out : null;
+        return out === null ? null : this.session().players()[out];
+    });
+    /** The turn told ends: the doors shut on it */
+    protected readonly leaving: Signal<boolean> = computed((): boolean => this.held()?.last === true);
+    /** The players tied: the doors part on the first turn of the sudden death */
+    protected readonly sudden: Signal<boolean> = computed((): boolean => {
+        const game: ThreeTaboosGameState = this.game() as ThreeTaboosGameState;
+        return !this.busy() && !this.session().over() && game.turn() === game.setup.attacks * game.rules.seats;
+    });
+    /** The card to come lost a taboo */
+    protected readonly cut: Signal<boolean> = computed((): boolean => {
+        const game: ThreeTaboosGameState = this.game() as ThreeTaboosGameState;
+        return !this.busy() && game.reduced() && game.phase() === ThreeTaboosPhase.COMPOSING;
     });
     /** The places of the taboos not given yet */
     protected readonly blanks: Signal<ReadonlyArray<number>> = computed((): ReadonlyArray<number> =>
@@ -238,6 +284,16 @@ export class ThreeTaboosTableComponent implements OnDestroy {
     protected readonly defending: Signal<boolean> = computed((): boolean => this.attacks() && this.game()?.defender() === this.session().myIndex());
     protected readonly canAct: Signal<boolean> = computed((): boolean =>
         this.attacking() && this.session().canAttack() && this.readingLeft() === 0 && this.attackLeft() > 0);
+    /** What the local player is asked to do, once it may */
+    private readonly prompt: Signal<Prompt | null> = computed((): Prompt | null => {
+        if (this.canCompose()) {
+            return Prompt.COMPOSE;
+        }
+        return this.attacking() && this.readingLeft() === 0 ? Prompt.ATTACK : null;
+    });
+    /** The last seconds of the attack, as a screen reader tells them */
+    protected readonly hurry: Signal<number | null> = computed((): number | null =>
+        this.attacks() ? HURRY_TOLD.find((seconds: number) => this.attackLeft() <= seconds) ?? null : null);
     /** The trunks open, the last one opened last: read while the local player attacks only */
     protected readonly opened: Signal<ReadonlyArray<Trunk>> = computed((): ReadonlyArray<Trunk> => (this.game() as ThreeTaboosGameState).progress().open);
 
@@ -254,6 +310,11 @@ export class ThreeTaboosTableComponent implements OnDestroy {
         const me: number | null = this.session().myIndex();
         return result === null ? null : { text: resultText(result, this.session().players()), won: me === null || me === result.winner };
     });
+
+    /** The result a page just told, its match over live: the one of the history of the room is no feast */
+    private readonly celebrated = signal<ThreeTaboosResult | null>(null);
+    protected readonly celebrating: Signal<boolean> = computed((): boolean =>
+        this.result()?.won === true && this.session().played().result() === this.celebrated());
 
     /** What the table waits for, or what the local player does */
     protected readonly status: Signal<TranslatableText> = computed((): TranslatableText => {
@@ -306,6 +367,42 @@ export class ThreeTaboosTableComponent implements OnDestroy {
     /** What the page reminds of above the chat, while a word may break a taboo */
     public readonly notice: Signal<Readonly<ChatNotice> | null> = computed((): Readonly<ChatNotice> | null =>
         this.attacks() ? { taboos: (this.turn() as TurnView).taboos, clock: (this.clockShown() as ClockView).text } : null);
+
+    private readonly tableView: Signal<ElementRef<HTMLElement>> = viewChild.required('tableSection');
+    private readonly moneyFlights: Signal<ChipFlightsComponent> = viewChild.required('moneyFlights');
+    private readonly heardTable: Signal<Readonly<HeardTaboosTable>> = computed((): Readonly<HeardTaboosTable> => ({
+        seatsTaken: this.session().tableSeats.seatsTaken(),
+        turn: this.turn(),
+        prompt: this.prompt(),
+        result: this.busy() ? null : this.session().played().result(),
+    }));
+    /** The table the page heard last, in the match it showed: none until its session caught up with the history of the room */
+    private heard: Readonly<{ session: ThreeTaboosSession; game: ThreeTaboosGameState | null; table: Readonly<HeardTaboosTable> }> | null = null;
+
+    // Once the table shows a change applied live, it plays: its sounds, on a hidden page too, and the money moved flying over
+    // it. A new match starts from an empty table
+    private readonly plays = afterRenderEffect(() => {
+        const session: ThreeTaboosSession = this.session();
+        const game: ThreeTaboosGameState | null = this.game();
+        const table: Readonly<HeardTaboosTable> = this.heardTable();
+        const previous: typeof this.heard = this.heard;
+
+        if (previous?.session !== session) {
+            untracked(() => this.soundService.preload([SoundEffect.SEAT_TAKEN, SoundEffect.POKER_DEAL]));
+            return;
+        }
+        this.heard = { session, game, table };
+        const before: Readonly<HeardTaboosTable> = previous.game === game ? previous.table : { ...previous.table, turn: null, prompt: null, result: null };
+        untracked(() => {
+            tableSounds(before, table, session.myIndex()).forEach(({ effect, delay }: TimedSound) => this.soundService.play(effect, delay));
+            if (before.result === null) {
+                this.celebrated.set(table.result);
+            }
+            if (before.turn !== null && table.turn !== null && this.pageVisibility.visible()) {
+                this.moneyFlights().launch(moneyTransfers(before.turn, table.turn).flatMap((transfer: MoneyTransfer) => this.flightsOf(transfer)));
+            }
+        });
+    });
 
     public ngOnDestroy(): void {
         this.session().destroy();
@@ -376,6 +473,25 @@ export class ThreeTaboosTableComponent implements OnDestroy {
             outs: turn.outs[player as TableSeat],
             said: said === undefined ? null : this.mask()(said),
         };
+    }
+
+    /** Some money moved, in piles flying one after the other. None to or from a player whose seat is free already */
+    private flightsOf({ amount, from, to }: MoneyTransfer): ReadonlyArray<ChipFlight> {
+        const table: HTMLElement = this.tableView().nativeElement;
+        const [start, end]: ReadonlyArray<Element | null> = [from, to].map((place: MoneyPlace) => table.querySelector(this.selectorOf(place)));
+        if (start === null || end === null) {
+            return [];
+        }
+        const origin: DOMRect = table.getBoundingClientRect();
+        return pilesOf(amount).map((pile: number, index: number): ChipFlight =>
+            ({ amount: pile, from: middle(start.getBoundingClientRect(), origin), to: middle(end.getBoundingClientRect(), origin), delay: index * PILE_DELAY }));
+    }
+
+    private selectorOf(place: MoneyPlace): string {
+        if (typeof place === 'string') {
+            return `[data-place="${ place }"]`;
+        }
+        return `#seat-${ this.bottomSeat().name === this.session().players()[place] ? 'bottom' : 'top' } [data-place="money"]`;
     }
 
     private startStatus(): TranslatableText {

@@ -6,7 +6,7 @@ import { Trunk } from '../../classes/rules/attack';
 import { TrunkView } from '../../helpers/turn-view';
 import { VaultTrunkComponent } from './vault-trunk.component';
 
-const VIEW: TrunkView = { trunk: Trunk.LEFT, open: false, amount: null, secret: false };
+const VIEW: TrunkView = { trunk: Trunk.LEFT, open: false, amount: null, secret: false, forced: false, bare: false };
 
 describe('VaultTrunkComponent', () => {
     let fixture: ComponentFixture<VaultTrunkComponent>;
@@ -121,5 +121,25 @@ describe('VaultTrunkComponent', () => {
         // Then: it keeps the focus of the act on its way
         expect([button()?.getAttribute('aria-disabled'), button()?.disabled]).toEqual(['true', false]);
         expect(turned).not.toHaveBeenCalled();
+    });
+
+    test('should strain while its lock is forced, then blow some dust when it held nothing', async () => {
+        // When
+        await show({ forced: true });
+
+        // Then
+        expect([host().classList.contains('forced'), host().querySelectorAll('.dust').length]).toEqual([true, 0]);
+
+        // When
+        await show({ open: true, bare: true, amount: 0 });
+
+        // Then
+        expect([host().classList.contains('forced'), host().querySelectorAll('.dust').length]).toEqual([false, 3]);
+
+        // When it held some money, taken since
+        await show({ open: true, bare: false, amount: 0 });
+
+        // Then
+        expect(host().querySelectorAll('.dust')).toHaveLength(0);
     });
 });

@@ -30,7 +30,7 @@ const statesOf = ({ taboos }: TurnView): ReadonlyArray<TabooState> => taboos.map
 const mineOf = ({ taboos }: TurnView): ReadonlyArray<number> => taboos.flatMap(({ mine }: TabooView, index: number) => mine ? [index + 1] : []);
 /** The slip of the envelope, as the player reads it */
 const slipOf = ({ slip }: TurnView): readonly [string, string] | null => slip && [(slip as SlipView).mark, translated((slip as SlipView).text)];
-const trunk = (side: Trunk, amount: number | null, open: boolean = false, secret: boolean = false): TrunkView => ({ trunk: side, open, amount, secret });
+const trunk = (side: Trunk, amount: number | null, open: boolean = false, secret: boolean = false): TrunkView => ({ trunk: side, open, amount, secret, forced: false, bare: false });
 
 describe('the turn on the table', () => {
     let match: ThreeTaboosGameState;
@@ -80,7 +80,7 @@ describe('the turn on the table', () => {
         test('should show the trunks shut, what they hold unknown, until the card comes', () => {
             expect(live()).toEqual({
                 turn: 0, attacker: ATTACKER, defender: DEFENDER, taboos: [], slip: null,
-                trunks: [trunk(LEFT, null), trunk(RIGHT, null)], stock: 100, money: [100, 100], outs: [0, 0], gains: null,
+                trunks: [trunk(LEFT, null), trunk(RIGHT, null)], stock: 100, money: [100, 100], outs: [0, 0], gains: null, out: null,
             });
         });
 
@@ -106,14 +106,14 @@ describe('the turn on the table', () => {
             expect(mineOf(live(secrets))).toEqual([2]);
             expect(live(secrets).trunks).toEqual([trunk(LEFT, 70, false, true), trunk(RIGHT, 30, false, true)]);
             expect(mineOf(live({ truth: null, left: 0 }))).toEqual([]);
-            expect(live({ truth: null, left: 0 }).trunks).toEqual([trunk(LEFT, 0, false, true), trunk(RIGHT, 100, false, true)]);
+            expect(live({ truth: null, left: 0 }).trunks).toEqual([{ ...trunk(LEFT, 0, false, true), bare: true }, trunk(RIGHT, 100, false, true)]);
 
             // When a first trunk opens
             expect(match.openTrunk(ATTACKER, RIGHT, now)).toEqual(APPLIED);
 
-            // Then the others wait for the split
-            expect(live().trunks).toEqual([trunk(LEFT, null), trunk(RIGHT, null, true)]);
-            expect(live(secrets).trunks).toEqual([trunk(LEFT, 70, false, true), trunk(RIGHT, 30, true, true)]);
+            // Then the others wait for the split, its lock forced
+            expect(live().trunks).toEqual([trunk(LEFT, null), { ...trunk(RIGHT, null), forced: true }]);
+            expect(live(secrets).trunks).toEqual([trunk(LEFT, 70, false, true), { ...trunk(RIGHT, 30, false, true), forced: true }]);
 
             // When
             expect(match.split(DEFENDER, 70, now)).toEqual(APPLIED);
@@ -139,6 +139,28 @@ describe('the turn on the table', () => {
             expect([live().stock, live().money, live().gains, live().slip]).toEqual([100, [150, 50], null, null]);
             expect(statesOf(live())).toEqual([BROKEN, BROKEN, PUBLIC]);
         });
+    });
+
+    test('should force the lock of a trunk until the split is known, a trunk empty from the start told', () => {
+        // Given
+        carded();
+        expect(match.openTrunk(ATTACKER, LEFT, now)).toEqual(APPLIED);
+
+        // Then it stays shut, its opening asked
+        expect(live().trunks).toEqual([{ ...trunk(LEFT, null), forced: true }, trunk(RIGHT, null)]);
+
+        // When
+        expect(match.split(DEFENDER, 0, now)).toEqual(APPLIED);
+
+        // Then
+        expect(live().trunks).toEqual([{ ...trunk(LEFT, 0, true), bare: true }, trunk(RIGHT, 100)]);
+
+        // When the other one is emptied
+        expect(match.openTrunk(ATTACKER, RIGHT, now)).toEqual(APPLIED);
+        taken(RIGHT, 100);
+
+        // Then it held some
+        expect(live().trunks[1]).toEqual(trunk(RIGHT, 0, true));
     });
 
     describe('over', () => {
@@ -176,7 +198,21 @@ describe('the turn on the table', () => {
             // Then the attacker pays its out
             expect([slipOf(over), statesOf(over)]).toEqual([['1', 'Taboo 1 was true'], [TRUE, DUMMY, DUMMY]]);
             expect([over.money, over.outs, over.gains]).toEqual([[10, 190], [1, 0], [-100, 100]]);
+            expect([sealed.out, open.out, over.out]).toEqual([null, null, ATTACKER]);
             expect(over.trunks).toEqual([trunk(LEFT, 60, true), trunk(RIGHT, 30)]);
+        });
+
+        test('should keep the trunk forced shut, its split never told', () => {
+            // Given
+            carded();
+            expect(match.openTrunk(ATTACKER, LEFT, now)).toEqual(APPLIED);
+            expect(match.close()).toEqual(APPLIED);
+
+            // Then its lock is let go once the envelope opens
+            expect(told(SUSPENSE).trunks).toEqual([{ ...trunk(LEFT, null), forced: true }, trunk(RIGHT, null)]);
+            for (const stage of [OPENED, SETTLED]) {
+                expect(told(stage).trunks).toEqual([trunk(LEFT, null), trunk(RIGHT, null)]);
+            }
         });
 
         test('should keep the true taboo told to its defender only, until the envelope opens', () => {
@@ -220,7 +256,7 @@ describe('the turn on the table', () => {
             // Then
             expect(told(SETTLED)).toEqual({
                 turn: 0, attacker: ATTACKER, defender: DEFENDER, taboos: [], slip: null,
-                trunks: [trunk(LEFT, null), trunk(RIGHT, null)], stock: 100, money: [200, 0], outs: [0, 1], gains: [100, -100],
+                trunks: [trunk(LEFT, null), trunk(RIGHT, null)], stock: 100, money: [200, 0], outs: [0, 1], gains: [100, -100], out: DEFENDER,
             });
         });
 

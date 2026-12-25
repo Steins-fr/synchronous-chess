@@ -20,7 +20,7 @@ export interface TabooReveal {
 }
 
 export const TABOO_REVEAL = new InjectionToken<Readonly<TabooReveal>>('TABOO_REVEAL', {
-    factory: (): TabooReveal => ({ suspense: 900, opened: 1300, settled: 2200 }),
+    factory: (): TabooReveal => ({ suspense: 900, opened: 1500, settled: 2600 }),
 });
 
 /** What the table tells of a turn settled, in this order */
@@ -53,6 +53,10 @@ export interface TabooView {
 export interface TrunkView {
     readonly trunk: Trunk;
     readonly open: boolean;
+    /** The attacker forces its lock, while the defender reveals what it holds */
+    readonly forced: boolean;
+    /** It held nothing before the attack, as far as the local player knows */
+    readonly bare: boolean;
     /** In millions, null while the local player does not know it */
     readonly amount: number | null;
     /** The local player split its money, its page only knows it */
@@ -82,6 +86,8 @@ export interface TurnView {
     readonly outs: SeatPair<number>;
     /** What the out moved from a player to the other, null without any */
     readonly gains: SeatPair<number> | null;
+    /** The player the turn puts out, once it settles */
+    readonly out: number | null;
 }
 
 /** What the defender keeps for itself until its reveals */
@@ -90,10 +96,11 @@ export interface TurnSecrets {
     readonly left: number;
 }
 
-function trunkViews(money: number, left: number | null, open: ReadonlyArray<Trunk>, { taken }: AttackProgress, secret: boolean): ReadonlyArray<TrunkView> {
+function trunkViews(money: number, left: number | null, open: ReadonlyArray<Trunk>, { taken }: AttackProgress, secret: boolean, waiting: boolean = false): ReadonlyArray<TrunkView> {
     return TRUNKS.map((trunk: Trunk): TrunkView => {
         const held: number = trunk === Trunk.LEFT ? left ?? 0 : money - (left ?? 0);
-        return { trunk, open: open.includes(trunk), amount: left === null ? null : held - taken[trunk], secret: secret && left !== null };
+        const isOpen: boolean = open.includes(trunk);
+        return { trunk, open: isOpen && !waiting, forced: isOpen && waiting, bare: left !== null && held === 0, amount: left === null ? null : held - taken[trunk], secret: secret && left !== null };
     });
 }
 
@@ -116,11 +123,12 @@ export function liveTurn(game: ThreeTaboosGameState, secrets: Readonly<TurnSecre
             mine: secrets?.truth === index,
         })),
         slip: null,
-        trunks: trunkViews(stock, revealed ?? secrets?.left ?? null, progress.open, progress, revealed === null),
+        trunks: trunkViews(stock, revealed ?? secrets?.left ?? null, progress.open, progress, revealed === null, revealed === null),
         stock,
         money: game.money(),
         outs: game.outs(),
         gains: null,
+        out: null,
     };
 }
 
@@ -155,6 +163,8 @@ export function settledTurn(event: SettledTurn, events: ReadonlyArray<ThreeTaboo
     const kept: ReadonlyArray<Act> = isOpen && (out?.act ?? null) !== null ? acts.slice(0, -1) : shown;
     const progress: AttackProgress = progressOf(kept);
     const split = events.find((told: ThreeTaboosEvent) => told.kind === ThreeTaboosEventKind.SPLIT && told.turn === turn);
+    // Its split never came: the trunk forced stays shut, its lock let go once the envelope opens
+    const isLocked: boolean = split === undefined;
     const isSettled: boolean = stage === RevealStage.SETTLED;
     const told: ReadonlyArray<ThreeTaboosEvent> = events.slice(0, events.indexOf(event) + (isSettled ? 1 : 0));
     const stateOf = (index: number): TabooState => {
@@ -169,11 +179,13 @@ export function settledTurn(event: SettledTurn, events: ReadonlyArray<ThreeTaboo
         defender,
         taboos: taboos.map((taboo: Taboo, index: number): TabooView => ({ text: tabooText(taboo, mask), both: bindsBoth(taboo), state: stateOf(index), mine: !isOpen && me === defender && truth === index })),
         slip: isOpen && taboos.length > 0 ? { text: truthText(truth), mark: markOf(truth) } : null,
-        trunks: trunkViews(before[defender], split?.kind === ThreeTaboosEventKind.SPLIT ? split.left : null, progressOf(shown).open, progress, false),
+        trunks: trunkViews(before[defender], split?.kind === ThreeTaboosEventKind.SPLIT ? split.left : null, progressOf(shown).open, progress, false, isLocked)
+            .map((view: TrunkView): TrunkView => ({ ...view, forced: view.forced && !isOpen })),
         stock: before[defender],
         money: isSettled ? after : lootedMoney(before, attacker, totalTaken(progress)),
         outs: outsUntil(told),
         gains: isSettled && out !== null && out.paid > 0 ? withSeat([out.paid, out.paid], out.player, -out.paid) : null,
+        out: isSettled ? out?.player ?? null : null,
     };
 }
 

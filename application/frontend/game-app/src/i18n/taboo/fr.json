@@ -215,12 +215,14 @@
     "card": "Carte des tabous",
     "defend": "Vos malles sont entre ses mains : il ne vous reste que le tchat.",
     "history": "Attaques de la partie",
+    "hurry": "Plus que {seconds} secondes",
     "info": {
       "suddenDeath": "Mort subite",
       "terms": "{attacks, plural, one {# attaque} other {# attaques}} chacun · {unit, select, minutes {{count} min} other {{count} s}} par attaque",
       "turn": "Attaque {number} sur {count}"
     },
     "match": "Partie {number} :",
+    "out": "Out",
     "pastMatches": "Parties jouées",
     "result": "{end, select, outs {{winner} gagne : second out de {loser}} other {{winner} gagne, {won, plural, one {# million} other {# millions}} contre {kept, plural, one {# million} other {# millions}}}}",
     "spectators": "{count, plural, one {# spectateur} other {# spectateurs}}",

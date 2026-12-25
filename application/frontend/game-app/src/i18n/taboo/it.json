@@ -215,12 +215,14 @@
     "card": "Carta dei tabù",
     "defend": "Le tue valigie sono nelle sue mani: ti resta solo la chat.",
     "history": "Attacchi della partita",
+    "hurry": "Mancano {seconds} secondi",
     "info": {
       "suddenDeath": "Morte improvvisa",
       "terms": "{attacks, plural, one {# attacco} other {# attacchi}} a testa · {unit, select, minutes {{count} min} other {{count} s}} per attacco",
       "turn": "Attacco {number} di {count}"
     },
     "match": "Partita {number}:",
+    "out": "Out",
     "pastMatches": "Partite giocate",
     "result": "{end, select, outs {{winner} vince: secondo out di {loser}} other {{winner} vince, {won, plural, one {# milione} other {# milioni}} a {kept, plural, one {# milione} other {# milioni}}}}",
     "spectators": "{count, plural, one {# spettatore} other {# spettatori}}",

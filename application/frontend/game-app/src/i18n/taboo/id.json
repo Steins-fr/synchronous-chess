@@ -215,12 +215,14 @@
     "card": "Kartu tabu",
     "defend": "Koper Anda ada di tangan lawan: yang tersisa hanya obrolan.",
     "history": "Serangan pertandingan",
+    "hurry": "Tersisa {seconds} detik",
     "info": {
       "suddenDeath": "Sudden death",
       "terms": "{attacks, plural, other {# serangan}} per pemain · {unit, select, minutes {{count} mnt} other {{count} dtk}} per serangan",
       "turn": "Serangan {number} dari {count}"
     },
     "match": "Pertandingan {number}:",
+    "out": "Out",
     "pastMatches": "Pertandingan yang dimainkan",
     "result": "{end, select, outs {{winner} menang: {loser} dua kali terkena out} other {{winner} menang, {won, plural, other {# juta}} lawan {kept, plural, other {# juta}}}}",
     "spectators": "{count, plural, other {# penonton}}",

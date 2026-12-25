@@ -1,0 +1,123 @@
+// Steel, its bolts along the edges
+.door {
+    background:
+        radial-gradient(circle at 1.4rem 50%, var(--app-case-metal-light) 0.2rem, var(--app-case-line) 0.26rem, transparent 0.3rem) 0 0.4rem / 100% 3.5rem,
+        radial-gradient(circle at calc(100% - 1.4rem) 50%, var(--app-case-metal-light) 0.2rem, var(--app-case-line) 0.26rem, transparent 0.3rem) 0 0.4rem / 100% 3.5rem,
+        linear-gradient(100deg, transparent 35%, var(--app-shine-soft) 48%, transparent 60%),
+        linear-gradient(90deg, var(--app-case-metal-dark), var(--app-case-metal) 20% 80%, var(--app-case-metal-dark));
+    box-shadow: inset 0 0 0 0.35rem var(--app-case-metal-shade), 0 0 1.5rem var(--app-case-shadow);
+}
+
+.left {
+    translate: calc(-100% - 5rem) 0;
+}
+
+.right {
+    translate: calc(100% + 5rem) 0;
+}
+
+// The wheel of the lock: its rim, its hub, its spokes
+.wheel {
+    translate: 50% -50%;
+    background:
+        radial-gradient(circle, var(--app-case-metal-light) 0.7rem, var(--app-case-line) 0.8rem, transparent 0.85rem),
+        radial-gradient(circle, transparent 3.1rem, var(--app-case-line) 3.15rem 3.25rem, var(--app-case-metal-light) 3.3rem 3.7rem, var(--app-case-line) 3.8rem),
+        repeating-conic-gradient(var(--app-case-metal-shade) 0 14deg, transparent 0 72deg);
+    filter: drop-shadow(0 0.2rem 0.3rem var(--app-case-shadow));
+}
+
+:host(.shutting) .door {
+    animation: shut var(--app-motion-fast) cubic-bezier(0.5, 0, 1, 1) var(--shut-delay) forwards;
+}
+
+// The wheel turns, then the doors part. A sudden death holds them shut, the time to read it
+:host(.parting) {
+    --hold: 0ms;
+
+    .door {
+        animation: part var(--app-motion-slow) cubic-bezier(0.6, 0, 0.3, 1) calc(var(--app-motion-fast) + var(--hold)) backwards;
+    }
+
+    .wheel {
+        animation: unlock var(--app-motion-medium) ease-in-out var(--hold);
+    }
+}
+
+:host(.parting.sudden) {
+    --hold: 1200ms;
+}
+
+.band {
+    opacity: 0;
+    translate: 0 -50%;
+    animation: told 1900ms ease-out;
+}
+
+// The light of the money, behind the doors
+.gold {
+    background: radial-gradient(ellipse at 50% 40%, var(--app-gold-light), transparent 70%);
+    opacity: 0;
+    animation: glow 2600ms ease-out;
+}
+
+.bundle {
+    opacity: 0;
+    animation: fall 1700ms cubic-bezier(0.4, 0.1, 0.8, 0.9) calc(var(--app-motion-medium) + var(--fall-delay));
+}
+
+@keyframes shut {
+    to {
+        translate: 0 0;
+    }
+}
+
+@keyframes part {
+    from {
+        translate: 0 0;
+    }
+}
+
+@keyframes unlock {
+    to {
+        rotate: 200deg;
+    }
+}
+
+@keyframes told {
+    0% {
+        opacity: 1;
+        scale: 0 1;
+    }
+
+    18%,
+    80% {
+        opacity: 1;
+        scale: 1;
+    }
+}
+
+@keyframes glow {
+    0%,
+    45% {
+        opacity: 0.85;
+    }
+}
+
+@keyframes fall {
+    0% {
+        opacity: 1;
+        rotate: -20deg;
+    }
+
+    100% {
+        opacity: 1;
+        rotate: 65deg;
+        translate: 0 44rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :host {
+        display: none;
+    }
+}

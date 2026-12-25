@@ -215,12 +215,14 @@
     "card": "Карта с табу",
     "defend": "Ваши чемоданы в чужих руках: вам остаётся только чат.",
     "history": "Атаки партии",
+    "hurry": "Осталось {seconds} секунд",
     "info": {
       "suddenDeath": "Внезапная смерть",
       "terms": "{attacks, plural, one {По # атаке} few {По # атаки} many {По # атак} other {По # атаки}} у каждого · {unit, select, minutes {{count} мин} other {{count} с}} на атаку",
       "turn": "Атака {number} из {count}"
     },
     "match": "Партия {number}:",
+    "out": "Аут",
     "pastMatches": "Сыгранные партии",
     "result": "{end, select, outs {{winner} побеждает: у игрока {loser} второй аут} other {{winner} побеждает: {won, plural, one {# миллион} few {# миллиона} many {# миллионов} other {# миллиона}} против {kept, plural, one {# миллиона} few {# миллионов} many {# миллионов} other {# миллиона}}}}",
     "spectators": "{count, plural, one {# зритель} few {# зрителя} many {# зрителей} other {# зрителя}}",

@@ -18,20 +18,29 @@
         background: var(--app-card-ink);
         clip-path: polygon(18% 0, 30% 34%, 24% 40%, 52% 58%, 48% 66%, 78% 80%, 74% 86%, 100% 100%, 100% 96%, 80% 82%, 86% 76%, 54% 60%, 60% 52%, 30% 36%, 38% 30%, 22% 0);
         opacity: 0.55;
+        animation: torn var(--app-motion-medium) cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 }
 
 :host(.true) {
     border-left-color: var(--app-wax);
     outline: 3px solid var(--app-wax);
+    animation: proven var(--app-motion-fast) ease-out calc(var(--app-motion-fast) + 4 * var(--app-motion-stagger)) backwards;
 }
 
 :host(.dummy) {
     opacity: 0.78;
+    transition-delay: calc(var(--app-motion-fast) + var(--card, 0) * var(--app-motion-stagger));
 
+    // Struck through with its stamp: at once, the numbers left would tell the true one
     .number {
-        text-decoration: line-through;
+        text-decoration-color: currentcolor;
+        transition: text-decoration-color 0s calc(var(--app-motion-fast) + var(--card, 0) * var(--app-motion-stagger));
     }
+}
+
+.number {
+    text-decoration: line-through transparent;
 }
 
 .wax {
@@ -67,7 +76,28 @@
 }
 
 .stamp-pressed {
-    animation: stamp-pressed var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
+    animation: stamp-pressed var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1) calc(var(--app-motion-fast) + var(--card, 0) * var(--app-motion-stagger)) backwards;
+}
+
+// The true one last, whatever its place: once the slip is out of the envelope
+:host(.true) .stamp-pressed {
+    animation-delay: calc(var(--app-motion-fast) + 4 * var(--app-motion-stagger));
+}
+
+// Nothing tells the true one before its stamp
+@keyframes proven {
+    from {
+        border-left-color: var(--app-card-edge);
+        outline-color: transparent;
+    }
+}
+
+@keyframes torn {
+    from {
+        opacity: 0;
+        scale: 0.2;
+        translate: 1rem -0.7rem;
+    }
 }
 
 @keyframes stamp-pressed {

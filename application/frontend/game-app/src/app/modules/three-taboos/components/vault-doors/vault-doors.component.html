@@ -1,0 +1,12 @@
+@if (won()) {
+<span class="gold absolute inset-0"></span>
+@for (bundle of rain; track bundle.place) {
+<span class="bundle banknotes absolute -top-8 w-10 text-lg" [style.left.%]="bundle.place" [style.--fall-delay.ms]="bundle.delay"></span>
+}
+}
+<!-- The two panels of the doors, the wheel of their lock on the first one, over their seam -->
+<span class="door right absolute inset-y-0 right-0 w-1/2"></span>
+<span class="door left absolute inset-y-0 left-0 w-1/2"><span class="wheel absolute top-1/2 right-0 size-32 rounded-full"></span></span>
+@if (sudden()) {
+<span class="band absolute inset-x-0 top-1/2 bg-app-stamp py-3 text-center text-2xl font-bold uppercase text-app-on-color">{{ 'taboo.table.info.suddenDeath' | transloco }}</span>
+}

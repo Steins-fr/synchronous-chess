@@ -1,11 +1,17 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { TimedLogger } from '@app/helpers/timed-logger.helper';
 import { ChatMessengerType } from '@app/modules/chat-page/components/chat/chat.component';
 import { SeededRandom } from '@app/modules/commit-reveal/classes/seeded-random';
+import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
 import { ChatPreferencesService } from '@app/services/chat-preferences/chat-preferences.service';
 import { OffensiveWordsService } from '@app/services/offensive-words/offensive-words.service';
+import { PageVisibilityService } from '@app/services/page-visibility/page-visibility.service';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { SoundEffect } from '@app/services/sound/enums/sound-effect.enum';
+import { SoundService } from '@app/services/sound/sound.service';
 import { getReady } from '@testing/match-start';
 import { OffensiveWordsMock } from '@testing/offensive-words.mock';
 import { RevealTimer, revealTimer } from '@testing/reveal-timer';
@@ -13,7 +19,7 @@ import { RoomHub } from '@testing/room-hub';
 import { TestHelper } from '@testing/test.helper';
 import { choiceFieldOption, stakeFieldInput, textFieldInput } from '@testing/text-field.helper';
 import { pastLine, translated } from '@testing/translatable-text.helper';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, MockInstance, test, vi } from 'vitest';
 import { ThreeTaboosPayloads } from '../../classes/game-sessions/three-taboos-messages';
 import { ComposedCard, ThreeTaboosSession } from '../../classes/game-sessions/three-taboos-session';
 import { Trunk } from '../../classes/rules/attack';
@@ -73,6 +79,10 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
     const trunks = (): ReadonlyArray<string> => [...element().querySelectorAll('#trunks .holds')].map((held: Element) => (held.textContent as string).trim());
     /** What was stamped on each taboo of the card, once the envelope is open */
     const stamps = (): ReadonlyArray<string> => [...element().querySelectorAll('#card app-taboo-card')].map((card: Element) => text('.stamp', card));
+    const has = (selector: string): boolean => element().querySelector(selector) !== null;
+    const flights = (): ChipFlightsComponent => fixture.debugElement.query(By.directive(ChipFlightsComponent)).componentInstance;
+    /** The piles of banknotes launched so far, in millions */
+    const flown = (launch: MockInstance<ChipFlightsComponent['launch']>): ReadonlyArray<number> => launch.mock.calls.flatMap(([piles]) => piles.map(({ amount }: ChipFlight) => amount));
     const cards = (): number => element().querySelectorAll('#card app-taboo-card').length;
     const slip = (): string => text('.slip .sr-only');
 
@@ -277,7 +287,7 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
 
             // Then
             await until(() => status() === 'bob unlocks the trunks…');
-            expect(isDisabled('Close the left trunk')).toBe(true);
+            expect([isDisabled('Open the left trunk'), has('#trunks .forced')]).toEqual([true, true]);
             // The time of the attack stands still
             expect(text('#clock')).toEqual('2:00');
             expect(notice()).not.toBeNull();
@@ -372,6 +382,7 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             // Then
             await until(() => element().querySelector('#clock.clock-low') !== null);
             expect(status()).toEqual(YOUR_ATTACK);
+            expect(text('#hurry')).toEqual('10 seconds left');
 
             // When
             hub.time += 7000;
@@ -382,7 +393,29 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             expect(history()).toContain('The time of alice runs out');
             expect(text('#reduced')).toEqual('Your last attack ran out of time: this card holds 2 taboos only.');
             expect(element().querySelectorAll('.slot')).toHaveLength(2);
+            expect(text('#hurry')).toEqual('');
         });
+    });
+
+    test('should tell the pages waiting for a card that it lost a taboo to the time', async () => {
+        // Given Bob attacking Eve
+        await watched();
+        await carded('eve');
+        expect(has('.cut')).toBe(false);
+
+        // When its time runs out
+        hub.time += 125_000;
+        write('alice', 'over');
+
+        // Then its own card has 2 places, the third one cut
+        await until(() => status() === 'bob composes a card…');
+        expect([element().querySelectorAll('#card li').length, has('.cut')]).toEqual([3, true]);
+
+        // When it gives its card
+        await carded('bob', { taboos: [TAKE_OVER, CLOSE] });
+
+        // Then
+        expect([cards(), has('.cut')]).toEqual([2, false]);
     });
 
     describe('the defense of the local player', () => {
@@ -512,6 +545,8 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             await carded('bob', { truth: 0 });
             await click('Open the left trunk');
             await until(() => trunks()[0] === '60 million');
+            const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+            const launch = vi.spyOn(flights(), 'launch');
 
             // When Alice breaks the true taboo
             const amount: HTMLInputElement = stakeFieldInput(element(), 'Take (millions)');
@@ -527,6 +562,8 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             expect(text('#last')).toEqual('alice takes 30 million from the left trunk');
             expect(['#composer', '#take-form', '#clock'].map((selector: string) => element().querySelector(selector))).toEqual([null, null, null]);
             expect(notice()).toBeNull();
+            expect([has('app-vault-alarm.tense'), has('.stamped'), has('app-vault-doors.shutting')]).toEqual([true, false, false]);
+            expect(flown(launch)).toEqual([20, 10]);
 
             // When
             await timer.elapse(REVEAL.suspense);
@@ -534,6 +571,7 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             // Then the envelope tells the true taboo, the take breaking it goes back
             expect([stamps(), slip(), trunks()]).toEqual([['True', 'False', 'False'], 'Taboo 1 was true', ['60 million', '40 million']]);
             expect([seatOf('bottom')[2], gainOf('bottom')]).toEqual(['100 million', '']);
+            expect(flown(launch)).toEqual([20, 10, 20, 10]);
 
             // When
             await timer.elapse(REVEAL.opened);
@@ -542,12 +580,20 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             expect([seatOf('bottom'), gainOf('bottom')]).toEqual([['alice', 'Attacks', '0 million', '1 out of 2'], '−100 million']);
             expect([seatOf('top'), gainOf('top')]).toEqual([['bob', 'Defends', '200 million', '0 outs of 2'], '+100 million']);
             expect(text('#last')).toEqual('Out! alice breaks the true taboo and pays 100 million to bob');
+            // Its player stamped out, the doors shutting on the turn
+            expect([text('.stamped'), has('#vault.shaken'), has('app-vault-doors.shutting')]).toEqual(['Outalice', true, true]);
+            expect(flown(launch)).toEqual([20, 10, 20, 10, 20, 20, 20, 20, 20]);
 
             // When
             await timer.elapse(REVEAL.settled);
 
             // Then the next turn shows
             expect(status()).toEqual(COMPOSE);
+            expect([has('.stamped'), has('#vault.shaken'), has('app-vault-doors.shutting')]).toEqual([false, false, false]);
+            expect(play.mock.calls.map(([effect]) => effect)).toEqual([
+                SoundEffect.BANKNOTES, SoundEffect.TABOO_DOUBT, SoundEffect.BANKNOTES, SoundEffect.TABOO_UNSEALED, SoundEffect.AUCTION_HAMMER,
+                SoundEffect.BANKNOTES, SoundEffect.TABOO_ALARM, SoundEffect.VAULT_DOOR, SoundEffect.CHESS_TURN_START,
+            ]);
             expect(gainOf('bottom')).toEqual('');
         });
 
@@ -571,6 +617,42 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
             await timer.elapse(REVEAL.settled);
             expect(status()).toEqual(COMPOSE);
         });
+
+        test('should fly no money to a player who left its seat, the match over on its page', async () => {
+            // Given the last turn of the match, Bob its attacker
+            const timer: RevealTimer = revealTimer(Object.values(REVEAL), () => fixture.whenStable());
+            await started();
+            await carded('bob');
+            await click('Finish');
+            await until(() => !isDisabled('End my attack'));
+            await click('End my attack');
+            await until(() => timer.running !== null);
+            await timer.elapse(REVEAL.suspense);
+            await timer.elapse(REVEAL.opened);
+            await timer.elapse(REVEAL.settled);
+            await sealed();
+            await eventually(() => expect(of('bob').canAttack()).toBe(true));
+            of('bob').openTrunk(Trunk.LEFT);
+            await eventually(() => expect(of('bob').canAttack()).toBe(true));
+            const launch = vi.spyOn(flights(), 'launch');
+            hub.hold('alice');
+            of('bob').finish();
+            await until(() => session().game()?.phase() === ThreeTaboosPhase.REVEALING);
+
+            // When the reveal never comes: Bob wins the match, and leaves its seat before Alice reads it
+            hub.time += (LIGHT.revealTime + LIGHT.awayTime) * 1000;
+            of('eve').claimTimeout();
+            of('bob').claimTimeout();
+            await until(() => timer.running !== null);
+            of('bob').leaveSeat();
+            await until(() => seatOf('top')[0] === 'Free seat');
+            await timer.elapse(REVEAL.suspense);
+            await timer.elapse(REVEAL.opened);
+
+            // Then
+            expect(text('.stamped .name')).toEqual('alice');
+            expect(flown(launch)).toEqual([]);
+        });
     });
 
     test('should end the match after its attacks, its last turn on the table, then clear it for another one', async () => {
@@ -591,7 +673,7 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => status() === 'The match is over.');
         expect(text('#result')).toEqual('alice wins, 110 million to 90 million');
-        expect(element().querySelector('#result .badge-win')).not.toBeNull();
+        expect([has('#result .badge-win'), has('app-vault-doors .gold')]).toEqual([true, true]);
         expect(slip()).toEqual('No taboo was true: a bluff');
         expect(text('#turn')).toEqual('Attack 2 of 2');
         expect([seatOf('bottom'), seatOf('top')]).toEqual([['alice', null, '110 million', '0 outs of 2'], ['bob', null, '90 million', '0 outs of 2']]);
@@ -637,7 +719,7 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => status() === 'The match is over.');
         expect(text('#result')).toEqual('bob wins: alice is out twice');
-        expect(element().querySelector('#result .badge-loss')).not.toBeNull();
+        expect([has('#result .badge-loss'), has('app-vault-doors .gold')]).toEqual([true, false]);
         expect(seatOf('bottom')).toEqual(['alice', null, '0 million', '2 outs of 2']);
     });
 
@@ -654,6 +736,56 @@ describe('ThreeTaboosTableComponent', { timeout: 30_000 }, () => {
         // Then
         await until(() => status() === 'bob composes a card…');
         expect(text('#turn')).toEqual('Sudden death');
+        expect(text('app-vault-doors .band')).toEqual('Sudden death');
+    });
+
+    test('should celebrate no match over before the page was reloaded', async () => {
+        // Given
+        await started();
+        await carded('bob');
+        await click('Open the left trunk');
+        await until(() => trunks()[0] === '60 million');
+        await click('All');
+        await click('Take');
+        await until(() => trunks()[0] === '0 million');
+        await finished();
+        await sealed();
+        await finishedBy('bob');
+        await until(() => status() === 'The match is over.');
+        const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+
+        // When
+        hub.close(rooms.get('alice') as Room<ThreeTaboosPayloads>);
+        const room: Room<ThreeTaboosPayloads> = hub.room('alice');
+        fixture.componentRef.setInput('room', room);
+        await fixture.whenStable();
+        hub.replay(room);
+
+        // Then
+        await until(() => status() === 'The match is over.');
+        expect([has('#result .badge-win'), has('app-vault-doors .gold')]).toEqual([true, false]);
+        expect(play).not.toHaveBeenCalled();
+    });
+
+    test('should hear a page hidden, without the money flying over it', async () => {
+        // Given
+        const visible = signal<boolean>(true);
+        TestBed.overrideProvider(PageVisibilityService, { useValue: { visible } });
+        await started();
+        await carded('bob');
+        await click('Open the left trunk');
+        await until(() => trunks()[0] === '60 million');
+        const play = vi.spyOn(TestBed.inject(SoundService), 'play');
+        const launch = vi.spyOn(flights(), 'launch');
+
+        // When
+        visible.set(false);
+        session().takeFrom(Trunk.LEFT, 10);
+        await until(() => trunks()[0] === '50 million');
+
+        // Then
+        expect(play.mock.calls).toEqual([[SoundEffect.BANKNOTES, 0]]);
+        expect(launch).not.toHaveBeenCalled();
     });
 
     test('should tell a spectator the attack of the players', async () => {
