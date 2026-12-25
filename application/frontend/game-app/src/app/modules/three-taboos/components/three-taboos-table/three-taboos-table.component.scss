@@ -1,0 +1,17 @@
+// The walls of the vault: panels of steel painted in the color of its defender, their rivets, under the light of a lamp
+.vault {
+    --wall: var(--app-vault-blue);
+    --seam: color-mix(in srgb, var(--app-case-shadow), transparent 45%);
+    --seam-light: color-mix(in srgb, var(--app-shine-soft), transparent 70%);
+    background:
+        radial-gradient(ellipse 55% 60% at 50% 0, var(--app-shine-soft), transparent),
+        radial-gradient(circle, var(--seam-light) 0.14rem, transparent 0.18rem) -0.6rem -0.6rem / 18rem 3rem,
+        linear-gradient(90deg, var(--seam) 2px, var(--seam-light) 0 3px, transparent 0) 50% 0 / 18rem 100%,
+        linear-gradient(100deg, transparent 30%, var(--seam-light) 45%, transparent 60%) 50% 0 / 18rem 100%,
+        var(--wall);
+    box-shadow: inset 0 0 0 0.3rem var(--app-case-shadow), inset 0 -2rem 3rem var(--app-case-shadow);
+}
+
+.vault-red {
+    --wall: var(--app-vault-red);
+}

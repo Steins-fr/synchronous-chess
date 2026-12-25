@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Vale para los dos",
+    "broken": "Roto, sin alarma",
+    "dummy": "Falso",
+    "mine": "Verdadero: tu secreto",
+    "number": "Tabú {number}:",
+    "true": "Verdadero"
+  },
+  "composer": {
+    "allLeft": "Todo a la izquierda",
+    "allRight": "Todo a la derecha",
+    "attacker": "Solo vale para el atacante.",
+    "both": "Vale para los dos jugadores: para ti también, en el chat.",
+    "families": "Familias de tabúes",
+    "inLeft": "Izquierda: {amount, plural, one {# millón} other {# millones}}",
+    "inRight": "Derecha: {amount, plural, one {# millón} other {# millones}}",
+    "kinds": "Tabúes de la familia",
+    "left": "Dinero de la maleta izquierda",
+    "none": "Ninguno, un farol",
+    "params": "Detalle del tabú",
+    "reduced": "En tu último ataque se agotó el tiempo: esta carta solo lleva 2 tabúes.",
+    "seal": "Sellar la carta",
+    "split": "Reparte {amount, plural, one {tu # millón} other {tus # millones}} entre tus maletas, en secreto",
+    "splitValue": "{left, plural, one {# millón} other {# millones}} a la izquierda, {right, plural, one {# millón} other {# millones}} a la derecha",
+    "taboos": "Tabúes de tu carta",
+    "title": "Tu carta: {count, plural, one {# tabú} other {# tabúes}}, con uno verdadero o ninguno",
+    "true": "Verdadero",
+    "truth": "¿Cuál es el verdadero?",
+    "truthNumber": "El tabú {number} es el verdadero",
+    "word": {
+      "label": "Palabra prohibida",
+      "letters": "Una palabra de 3 a 20 letras",
+      "offensive": "El chat oculta esta palabra: elige otra"
+    }
+  },
+  "envelope": {
+    "sealed": "Sobre sellado: dice qué tabú es el verdadero"
+  },
+  "family": {
+    "duty": "Deber",
+    "end": "Final",
+    "guard": "Guardia",
+    "talk": "Palabras",
+    "way": "Modo"
+  },
+  "finish": {
+    "ask": "Terminar",
+    "cancel": "Cancelar",
+    "confirm": "Acabar mi ataque",
+    "waiting": "Haz clic otra vez para confirmar el final de tu ataque."
+  },
+  "kind": {
+    "close": "Cerrar",
+    "early": "Terminar pronto",
+    "emptyHanded": "Sacar muy poco",
+    "finish": "Clic en Terminar",
+    "leaveOpen": "Dejar abierta",
+    "number": "Un dígito",
+    "open": "Abrir",
+    "question": "Una interrogación",
+    "skip": "No abrir",
+    "takeOver": "Sacar mucho de golpe",
+    "takes": "Sacar muchas veces",
+    "timeOut": "Agotar el tiempo",
+    "totalOver": "Sacar mucho en total",
+    "word": "Una palabra"
+  },
+  "move": {
+    "card": "Ataque {number}: {name} defiende con esta carta",
+    "close": "{name} cierra la maleta {trunk, select, left {izquierda} other {derecha}}",
+    "finish": "{name} termina el ataque",
+    "open": "{name} abre la maleta {trunk, select, left {izquierda} other {derecha}}",
+    "returned": "{amount, plural, one {# millón sacado después del tabú vuelve a {name}} other {# millones sacados después del tabú vuelven a {name}}}",
+    "split": "Las maletas de {name} llevaban {left, plural, one {# millón} other {# millones}} a la izquierda, {right, plural, one {# millón} other {# millones}} a la derecha",
+    "take": "{name} saca {amount, plural, one {# millón} other {# millones}} de la maleta {trunk, select, left {izquierda} other {derecha}}",
+    "timeUp": "A {name} se le agota el tiempo"
+  },
+  "notice": {
+    "taboos": "Tabúes de la carta"
+  },
+  "out": {
+    "broke": "¡Out! {name} rompe el tabú verdadero y paga {amount, plural, one {# millón} other {# millones}} a {other}",
+    "cheated": "¡Out! {name} revela algo distinto de lo sellado y paga {amount, plural, one {# millón} other {# millones}} a {other}",
+    "missed": "¡Out! {name} no presenta su carta a tiempo y paga {amount, plural, one {# millón} other {# millones}} a {other}",
+    "none": "{name} no rompe ningún tabú verdadero y se lleva {amount, plural, one {# millón} other {# millones}}",
+    "split": "¡Out! {name} no revela el reparto entre las maletas y paga {amount, plural, one {# millón} other {# millones}} a {other}",
+    "withheld": "¡Out! {name} no revela el tabú verdadero a tiempo y paga {amount, plural, one {# millón} other {# millones}} a {other}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# vez} other {# veces}}",
+    "trunk": "{value, select, left {Izquierda} right {Derecha} other {Cualquiera}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "El atacante abre las maletas, saca el dinero y termina antes de que se agote el tiempo, sin romper el tabú verdadero.",
+      "card": "El defensor presenta una carta de 3 tabúes: solo uno es verdadero, o ninguno, y nadie más sabe cuál.",
+      "out": "Romper el tabú verdadero es un out: se pagan 100 millones. Un segundo out cuesta todo el dinero y pone fin a la partida.",
+      "talk": "Todo lo que se escribe en el chat cuenta: algunos tabúes prohíben una palabra, un signo de interrogación o un dígito, a los dos jugadores."
+    },
+    "rooms": "Crea una sala o únete a una para jugar con otros.",
+    "summary": "Un duelo de ladrones de la serie Liar Game: por turnos, un jugador vacía las dos maletas del otro, cuyos tres tabúes prohíben ciertos actos. Solo uno es verdadero, como mucho, y el defensor miente cuanto quiere.",
+    "tagline": "Tres actos prohibidos. Solo uno es una trampa.",
+    "title": "Los Tres Tabúes"
+  },
+  "refusal": {
+    "bothEnds": "Terminar y agotar el tiempo no pueden ser tabú a la vez: el ataque no tendría fin.",
+    "reduced": "En una carta de 2 tabúes, una guardia y un deber no pueden ir juntos.",
+    "spent": "Esta familia ya te dio un tabú verdadero: hasta el próximo out solo puede dar uno falso.",
+    "truth": "Elige el tabú verdadero, o ninguno.",
+    "twice": "Tu carta ya prohíbe esto, o una parte de ello.",
+    "unavoidable": "Tus maletas llevan muy poco: nadie podría evitar este tabú.",
+    "unbreakable": "Con tu dinero y el tiempo del ataque, nadie podría romper este tabú."
+  },
+  "rules": {
+    "aim": {
+      "money": "Cada jugador empieza con 100 millones. Gana quien tenga más dinero al final.",
+      "title": "El objetivo",
+      "turns": "Los jugadores atacan por turnos, de 2 a 4 veces cada uno, según los ajustes de la partida. El primer atacante se sortea."
+    },
+    "attack": {
+      "acts": "El atacante lee la carta durante 5 segundos, luego abre y cierra las maletas, saca la suma que quiere, tantas veces como quiere, y hace clic en Terminar. Lo que saca es suyo al instante.",
+      "end": "El ataque acaba con Terminar, al agotarse el tiempo o con un out.",
+      "timeOut": "Un atacante que deja que se agote el tiempo no queda out, salvo que ese fuera el tabú verdadero: su próxima carta solo lleva 2 tabúes, nunca una guardia con un deber.",
+      "title": "El ataque",
+      "words": "Los dos jugadores hablan en el chat de la sala, y pueden mentir. Los tabúes sobre las palabras valen para ambos: el defensor que rompe el suyo queda out."
+    },
+    "card": {
+      "family": "Una familia que dio un tabú verdadero no le da otro verdadero al mismo jugador hasta el próximo out. Aún puede darle uno falso.",
+      "refused": "La carta rechaza dos tabúes si uno incluye al otro, un tabú que nadie podría romper o evitar, y Terminar junto con agotar el tiempo.",
+      "split": "Reparte todo su dinero entre sus dos maletas: el total es público, el reparto es secreto hasta que se abre una maleta.",
+      "taboos": "El defensor elige 3 tabúes del catálogo: todos los leen.",
+      "title": "La carta del defensor",
+      "truth": "En secreto, hace verdadero a uno de ellos, o a ninguno: un farol. Los demás no prohíben nada."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Deber",
+        "taboos": "Acabar el ataque sin haber abierto la maleta izquierda, la derecha o ninguna de las dos, o habiendo sacado menos de 1, 10 o 30 millones"
+      },
+      "end": {
+        "name": "Final",
+        "taboos": "Hacer clic en Terminar; dejar que se agote el tiempo; terminar en los primeros 30, 60 o 120 segundos"
+      },
+      "family": "Familia",
+      "guard": {
+        "name": "Guardia",
+        "taboos": "Abrir una maleta (la izquierda, la derecha o cualquiera); sacar más de 5, 10, 20 o 50 millones de golpe; más de 10, 20 o 50 millones en total; más de 1, 2, 3 o 5 veces"
+      },
+      "taboos": "Tabúes",
+      "talk": {
+        "name": "Palabras, para los dos jugadores",
+        "taboos": "Escribir una palabra elegida por el defensor, sin distinguir mayúsculas ni tildes; un signo de interrogación; un dígito"
+      },
+      "title": "El catálogo",
+      "way": {
+        "name": "Modo",
+        "taboos": "Cerrar una maleta; acabar el ataque con una maleta abierta"
+      }
+    },
+    "end": {
+      "tie": "Con el mismo dinero, llega la muerte súbita: un ataque más cada uno, hasta que un jugador tenga más que el otro.",
+      "title": "El final de la partida",
+      "winner": "La partida termina una vez jugados los ataques, o al instante con el segundo out de un jugador."
+    },
+    "fair": {
+      "draw": "Nadie elige al primer atacante: cada jugador da una parte aleatoria sellada al inicio, y el atacante se sortea a partir de las dos, igual en cada página.",
+      "judged": "Sin árbitro: cada página comprueba los actos y los mensajes en el mismo orden. El primer acto que rompe el tabú verdadero es el out, y nada de lo que se haga después cuenta, llegue cuando llegue la revelación.",
+      "sealed": "El tabú verdadero y el reparto van sellados: la página del defensor envía sus hashes, cada uno con una sal aleatoria, y revela cada uno en su momento. Nadie, ni siquiera el servidor, los lee antes. Una página recargada los conserva, salvo si su almacenamiento está bloqueado.",
+      "title": "Juego limpio"
+    },
+    "out": {
+      "kept": "El dinero sacado antes del tabú se lo queda el atacante. Lo que saca al romperlo, o después, se devuelve.",
+      "missed": "Un defensor que no presenta su carta a tiempo queda out.",
+      "price": "El jugador que rompe el tabú verdadero queda out: paga 100 millones al otro, o todo lo que tiene si es menos, y el ataque acaba.",
+      "second": "El segundo out de un jugador le cuesta todo su dinero y pone fin a la partida.",
+      "title": "Out",
+      "withheld": "Un defensor cuya página no revela el reparto o el tabú verdadero en 15 segundos, o revela otra cosa, queda out."
+    },
+    "summary": "Reglas de Los Tres Tabúes",
+    "title": "Reglas"
+  },
+  "seat": {
+    "free": "Puesto libre",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# millón} other {# millones}}",
+    "leave": "Dejar el puesto",
+    "money": "{amount, plural, one {# millón} other {# millones}}",
+    "outs": "{count, plural, one {# out} other {# outs}} de 2",
+    "release": "Liberar el puesto",
+    "role": "{role, select, attacker {Ataca} other {Defiende}}",
+    "take": "Sentarse"
+  },
+  "sentence": {
+    "close": "Cerrar una maleta",
+    "early": "Terminar en {value, plural, one {el primer segundo} other {los primeros # segundos}}",
+    "emptyHanded": "Acabar el ataque habiendo sacado menos de {value, plural, one {# millón} other {# millones}}",
+    "finish": "Hacer clic en Terminar",
+    "leaveOpen": "Acabar el ataque con una maleta abierta",
+    "number": "Escribir un dígito",
+    "open": "Abrir {value, select, left {la maleta izquierda} right {la maleta derecha} other {una maleta}}",
+    "question": "Escribir un signo de interrogación",
+    "skip": "Acabar el ataque sin haber abierto {value, select, left {la maleta izquierda} right {la maleta derecha} other {ninguna maleta}}",
+    "takeOver": "Sacar más de {value, plural, one {# millón} other {# millones}} de golpe",
+    "takes": "Sacar dinero más de {value, plural, one {# vez} other {# veces}}",
+    "timeOut": "Dejar que se agote el tiempo",
+    "totalOver": "Sacar más de {value, plural, one {# millón} other {# millones}} en total",
+    "word": "Escribir la palabra «{value}»"
+  },
+  "table": {
+    "action": {
+      "rematch": "Jugar otra vez",
+      "talk": "Hacer que hable"
+    },
+    "amount": "{amount, plural, one {# millón} other {# millones}}",
+    "card": "Carta de los tabúes",
+    "defend": "Tus maletas están en sus manos: solo te queda el chat.",
+    "history": "Ataques de la partida",
+    "info": {
+      "suddenDeath": "Muerte súbita",
+      "terms": "{attacks, plural, one {# ataque} other {# ataques}} cada uno · {unit, select, minutes {{count} min} other {{count} s}} por ataque",
+      "turn": "Ataque {number} de {count}"
+    },
+    "match": "Partida {number}:",
+    "pastMatches": "Partidas jugadas",
+    "result": "{end, select, outs {{winner} gana: segundo out de {loser}} other {{winner} gana, {won, plural, one {# millón} other {# millones}} contra {kept, plural, one {# millón} other {# millones}}}}",
+    "spectators": "{count, plural, one {# espectador} other {# espectadores}}",
+    "start": {
+      "attackCount": "{count, plural, one {# ataque} other {# ataques}}",
+      "attackTime": "Duración de un ataque",
+      "attacks": "Ataques de cada jugador"
+    },
+    "status": {
+      "attack": "Te toca atacar: saca lo que puedas, y cuidado con los tabúes.",
+      "attacking": "{attacker} desvalija a {defender}…",
+      "away": "Esperando el regreso de {names}…",
+      "compose": "Te toca defender: prepara tu carta.",
+      "composing": "{name} prepara una carta…",
+      "defend": "{name} está ante tus maletas: haz que cometa un error.",
+      "drawing": "La partida empieza: esperando a {names}.",
+      "lost": "Esta página ha perdido los secretos de tu carta: no puede revelarlos.",
+      "missed": "Se acabó el tiempo: {name} no ha presentado su carta…",
+      "over": "La partida ha terminado.",
+      "read": "Lee la carta: el ataque empieza en un momento…",
+      "revealing": "Se abre el sobre de {name}…",
+      "sealing": "Tu carta está en camino…",
+      "seated": "{count, plural, one {# jugador sentado} other {# jugadores sentados}}: la partida necesita dos jugadores.",
+      "splitting": "{name} desbloquea las maletas…",
+      "telling": "El ataque ha terminado: se abre el sobre…"
+    },
+    "vault": "Cámara acorazada de {name}"
+  },
+  "take": {
+    "all": "Todo",
+    "from": "{trunk, select, left {Maleta izquierda} other {Maleta derecha}}: {amount, plural, one {queda # millón} other {quedan # millones}}",
+    "integer": "Saca millones enteros",
+    "label": "Sacar (millones)",
+    "max": "Como mucho {max, plural, one {# millón} other {# millones}}",
+    "min": "{min, plural, one {# millón} other {# millones}} como mínimo",
+    "none": "Abre una maleta para ver lo que lleva.",
+    "required": "Escribe una suma",
+    "side": "{trunk, select, left {Izquierda} other {Derecha}}",
+    "submit": "Sacar",
+    "trunk": "Maleta de la que sacar"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# millón} other {# millones}}",
+    "close": "Cerrar",
+    "closeIt": "Cerrar la maleta {trunk, select, left {izquierda} other {derecha}}",
+    "name": "{trunk, select, left {Maleta izquierda} other {Maleta derecha}}",
+    "open": "Abrir",
+    "openIt": "Abrir la maleta {trunk, select, left {izquierda} other {derecha}}",
+    "secret": "Solo tú lo ves"
+  },
+  "truth": {
+    "none": "Ningún tabú era verdadero: un farol",
+    "number": "El tabú {number} era el verdadero",
+    "unknown": "El tabú verdadero sigue sin conocerse"
+  }
+}

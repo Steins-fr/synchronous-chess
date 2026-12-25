@@ -1,0 +1,14 @@
+<ng-container *transloco="let t; prefix: 'taboo.notice'">
+    @if (notice(); as shown) {
+    <div class="flex items-start gap-3 border-b border-app-border bg-app-card-face px-3 py-2 text-sm text-app-card-ink lg:hidden">
+        <ol class="m-0 min-w-0 flex-1 list-decimal pl-5" [attr.aria-label]="t('taboos')">
+            @for (taboo of shown.taboos; track $index) {
+            <li class="leading-tight wrap-anywhere" [class.font-bold]="taboo.both">{{ taboo.text.key | transloco: taboo.text.params }}</li>
+            }
+        </ol>
+        @if (shown.clock; as left) {
+        <span class="font-bold tabular-nums">{{ left.key | transloco: left.params }}</span>
+        }
+    </div>
+    }
+</ng-container>

@@ -1,0 +1,8 @@
+<ng-container *transloco="let t; prefix: 'taboo.finish'">
+    <!-- A single button, asking then confirming: it keeps the focus -->
+    <button class="quick-amount px-4" type="button" [class.bg-app-stamp]="confirming()" [attr.aria-disabled]="!canPress() || null" (click)="press()">{{ confirming() ? t('confirm') : t('ask') }}</button>
+    @if (confirming()) {
+    <button class="quick-amount px-4" type="button" (click)="confirming.set(false)">{{ t('cancel') }}</button>
+    }
+    <span class="sr-only" aria-live="polite">{{ confirming() ? t('waiting') : '' }}</span>
+</ng-container>

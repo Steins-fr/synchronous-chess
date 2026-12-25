@@ -464,6 +464,45 @@ describe('ThreeTaboosSession', { timeout: 30_000 }, () => {
     });
 
     describe('the chat of the room', () => {
+        test('should tell what each participant wrote last, a spectator included, out of what the chat hides', async () => {
+            // Given nobody plays yet
+            await seated();
+            expect([...of('eve').said()]).toEqual([]);
+
+            // When
+            write('alice', 'Hello');
+            write('eve', 'Good luck');
+            write('alice', 'Ready?');
+            await settled((session: ThreeTaboosSession) => session.said().get('alice') === 'Ready?');
+
+            // Then every page tells the same
+            sessions.forEach((session: ThreeTaboosSession) =>
+                expect(Object.fromEntries(session.said())).toEqual({ alice: 'Ready?', eve: 'Good luck' }));
+
+            // When the chat refuses a link, and hides a participant muted
+            write('alice', 'See gold.com');
+            hub.sequencer.set('alice');
+            hub.send({ from: 'alice', type: ChatMessengerType.MODERATION, payload: { action: ChatModerationAction.MUTE, target: 'eve', minutes: null } });
+            write('eve', 'Pick the left trunk');
+            write('bob', 'Ready');
+            await settled((session: ThreeTaboosSession) => session.said().has('bob'));
+
+            // Then
+            sessions.forEach((session: ThreeTaboosSession) =>
+                expect(Object.fromEntries(session.said())).toEqual({ alice: 'Ready?', eve: 'Good luck', bob: 'Ready' }));
+
+            // When a player writes during an attack
+            await configureMatch(sessions.values(), SETUP);
+            getReady(sessions.values());
+            await settled((session: ThreeTaboosSession) => session.game() !== null);
+            await carded();
+            write(attacker(), 'Your left trunk?');
+            await acted(1);
+
+            // Then
+            sessions.forEach((session: ThreeTaboosSession) => expect(session.said().get(attacker())).toEqual('Your left trunk?'));
+        });
+
         test('should count what a player writes while the mute is not the one of the moderator, or is over', async () => {
             // Given the attacker orders the chain
             await started();

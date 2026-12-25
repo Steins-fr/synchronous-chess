@@ -1,0 +1,29 @@
+// The taboo being changed comes forward
+.slot {
+    transition: translate var(--app-motion-fast) ease-out;
+
+    &[aria-pressed="true"] {
+        translate: 0 -0.2rem;
+        outline: 3px solid var(--app-accent-text);
+    }
+}
+
+.wax {
+    background: radial-gradient(circle at 35% 30%, var(--app-wax-light), var(--app-wax) 60%);
+    box-shadow: 0 1px 3px var(--app-case-shadow);
+}
+
+.wax-pressed {
+    animation: wax-pressed var(--app-motion-fast) cubic-bezier(0.3, 0, 0.6, 1);
+}
+
+@keyframes wax-pressed {
+    from {
+        opacity: 0;
+        scale: 2;
+    }
+
+    70% {
+        scale: 0.9;
+    }
+}

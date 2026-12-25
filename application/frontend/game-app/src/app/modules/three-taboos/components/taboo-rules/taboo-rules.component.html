@@ -1,0 +1,89 @@
+<ng-container *transloco="let t; prefix: 'taboo.rules'">
+    @if (withTitle()) {
+    <h2 class="mt-6 mb-2 text-[28px] font-bold">{{ t('title') }}</h2>
+    }
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('aim.title') }}</h3>
+        <p class="my-2">{{ t('aim.money') }}</p>
+        <p class="my-2">{{ t('aim.turns') }}</p>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('card.title') }}</h3>
+        <ol class="pl-5 list-decimal space-y-1">
+            <li>{{ t('card.taboos') }}</li>
+            <li>{{ t('card.truth') }}</li>
+            <li>{{ t('card.split') }}</li>
+        </ol>
+        <p class="my-2">{{ t('card.family') }}</p>
+        <p class="my-2">{{ t('card.refused') }}</p>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('catalogue.title') }}</h3>
+        <table class="w-full mt-3 border-collapse bg-app-surface-raised">
+            <caption class="sr-only">{{ t('catalogue.title') }}</caption>
+            <thead>
+                <tr>
+                    <th class="rule-cell bg-app-surface font-bold" scope="col">{{ t('catalogue.family') }}</th>
+                    <th class="rule-cell bg-app-surface font-bold" scope="col">{{ t('catalogue.taboos') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th class="rule-cell font-medium" scope="row">{{ t('catalogue.guard.name') }}</th>
+                    <td class="rule-cell">{{ t('catalogue.guard.taboos') }}</td>
+                </tr>
+                <tr>
+                    <th class="rule-cell font-medium" scope="row">{{ t('catalogue.duty.name') }}</th>
+                    <td class="rule-cell">{{ t('catalogue.duty.taboos') }}</td>
+                </tr>
+                <tr>
+                    <th class="rule-cell font-medium" scope="row">{{ t('catalogue.way.name') }}</th>
+                    <td class="rule-cell">{{ t('catalogue.way.taboos') }}</td>
+                </tr>
+                <tr>
+                    <th class="rule-cell font-medium" scope="row">{{ t('catalogue.end.name') }}</th>
+                    <td class="rule-cell">{{ t('catalogue.end.taboos') }}</td>
+                </tr>
+                <tr>
+                    <th class="rule-cell font-medium" scope="row">{{ t('catalogue.talk.name') }}</th>
+                    <td class="rule-cell">{{ t('catalogue.talk.taboos') }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('attack.title') }}</h3>
+        <p class="my-2">{{ t('attack.acts') }}</p>
+        <p class="my-2">{{ t('attack.words') }}</p>
+        <p class="my-2">{{ t('attack.end') }}</p>
+        <p class="my-2">{{ t('attack.timeOut') }}</p>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('out.title') }}</h3>
+        <ul class="pl-5 list-disc space-y-1">
+            <li>{{ t('out.price') }}</li>
+            <li>{{ t('out.kept') }}</li>
+            <li>{{ t('out.second') }}</li>
+            <li>{{ t('out.missed') }}</li>
+            <li>{{ t('out.withheld') }}</li>
+        </ul>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('end.title') }}</h3>
+        <p class="my-2">{{ t('end.winner') }}</p>
+        <p class="my-2">{{ t('end.tie') }}</p>
+    </section>
+
+    <section class="rule-card">
+        <h3 class="rule-heading">{{ t('fair.title') }}</h3>
+        <p class="my-2">{{ t('fair.sealed') }}</p>
+        <p class="my-2">{{ t('fair.judged') }}</p>
+        <p class="my-2">{{ t('fair.draw') }}</p>
+    </section>
+</ng-container>

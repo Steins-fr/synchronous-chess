@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Binds both players",
+    "broken": "Broken, no alarm",
+    "dummy": "False",
+    "mine": "True, only you see it",
+    "number": "Taboo {number}:",
+    "true": "True"
+  },
+  "composer": {
+    "allLeft": "All left",
+    "allRight": "All right",
+    "attacker": "It binds the attacker only.",
+    "both": "It binds both players: you too, in the chat.",
+    "families": "Families of taboos",
+    "inLeft": "Left: {amount, plural, one {# million} other {# million}}",
+    "inRight": "Right: {amount, plural, one {# million} other {# million}}",
+    "kinds": "Taboos of the family",
+    "left": "Money of the left trunk",
+    "none": "None, a bluff",
+    "params": "What the taboo is about",
+    "reduced": "Your last attack ran out of time: this card holds 2 taboos only.",
+    "seal": "Seal the card",
+    "split": "Split your {amount, plural, one {# million} other {# million}} between your trunks, in secret",
+    "splitValue": "{left, plural, one {# million} other {# million}} on the left, {right, plural, one {# million} other {# million}} on the right",
+    "taboos": "Taboos of your card",
+    "title": "Your card: {count, plural, one {# taboo} other {# taboos}}, one of them true, or none",
+    "true": "True",
+    "truth": "Which one is true?",
+    "truthNumber": "Taboo {number} is true",
+    "word": {
+      "label": "Forbidden word",
+      "letters": "One word of 3 to 20 letters",
+      "offensive": "The chat hides this word: pick another one"
+    }
+  },
+  "envelope": {
+    "sealed": "Envelope sealed: it tells which taboo is true"
+  },
+  "family": {
+    "duty": "Duty",
+    "end": "End",
+    "guard": "Guard",
+    "talk": "Words",
+    "way": "Manner"
+  },
+  "finish": {
+    "ask": "Finish",
+    "cancel": "Cancel",
+    "confirm": "End my attack",
+    "waiting": "Click again to confirm the end of your attack."
+  },
+  "kind": {
+    "close": "Close",
+    "early": "Finish early",
+    "emptyHanded": "Take too little",
+    "finish": "Click Finish",
+    "leaveOpen": "Leave open",
+    "number": "A digit",
+    "open": "Open",
+    "question": "A question mark",
+    "skip": "Not open",
+    "takeOver": "Take a lot at once",
+    "takes": "Take too often",
+    "timeOut": "Run out of time",
+    "totalOver": "Take a lot in all",
+    "word": "A word"
+  },
+  "move": {
+    "card": "Attack {number}: {name} defends with this card",
+    "close": "{name} closes the {trunk, select, left {left} other {right}} trunk",
+    "finish": "{name} finishes the attack",
+    "open": "{name} opens the {trunk, select, left {left} other {right}} trunk",
+    "returned": "{amount, plural, one {# million taken after the taboo goes back to {name}} other {# million taken after the taboo go back to {name}}}",
+    "split": "The trunks of {name} held {left, plural, one {# million} other {# million}} on the left, {right, plural, one {# million} other {# million}} on the right",
+    "take": "{name} takes {amount, plural, one {# million} other {# million}} from the {trunk, select, left {left} other {right}} trunk",
+    "timeUp": "The time of {name} runs out"
+  },
+  "notice": {
+    "taboos": "Taboos of the card"
+  },
+  "out": {
+    "broke": "Out! {name} breaks the true taboo and pays {amount, plural, one {# million} other {# million}} to {other}",
+    "cheated": "Out! {name} reveals something else than what was sealed and pays {amount, plural, one {# million} other {# million}} to {other}",
+    "missed": "Out! {name} gives no card in time and pays {amount, plural, one {# million} other {# million}} to {other}",
+    "none": "{name} breaks no true taboo and leaves with {amount, plural, one {# million} other {# million}}",
+    "split": "Out! {name} does not reveal the split of the trunks and pays {amount, plural, one {# million} other {# million}} to {other}",
+    "withheld": "Out! {name} does not reveal the true taboo in time and pays {amount, plural, one {# million} other {# million}} to {other}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# time} other {# times}}",
+    "trunk": "{value, select, left {Left} right {Right} other {Either}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "The attacker opens the trunks, takes the money and finishes before the time runs out, without breaking the true taboo.",
+      "card": "The defender gives a card of 3 taboos: only one is true, or none, and nobody else knows which.",
+      "out": "Breaking the true taboo is an out, 100 million to pay. A second out costs everything, and ends the match.",
+      "talk": "Everything written in the chat counts: some taboos forbid a word, a question mark or a digit, to both players."
+    },
+    "rooms": "Create a room, or join one, to play with others.",
+    "summary": "A duel of thieves from the Liar Game series: by turns, one player empties the two trunks of the other one, whose three taboos forbid some acts. One of them is true at most, and the defender lies as much as it wants.",
+    "tagline": "Three acts are forbidden. Only one is a trap.",
+    "title": "The Three Taboos"
+  },
+  "refusal": {
+    "bothEnds": "Finishing and running out of time can not both be taboo: the attack could not end.",
+    "reduced": "On a card of 2 taboos, a guard and a duty do not go together.",
+    "spent": "This family gave you a true taboo already: it may only be false until the next out.",
+    "truth": "Pick the true taboo, or none.",
+    "twice": "Your card already forbids this, or a part of it.",
+    "unavoidable": "Your trunks hold too little: nobody could avoid this taboo.",
+    "unbreakable": "With your money and the time of the attack, nobody could break this taboo."
+  },
+  "rules": {
+    "aim": {
+      "money": "Each player starts with 100 million. The one with the more money at the end wins.",
+      "title": "The aim",
+      "turns": "The players attack by turns, 2 to 4 times each, as picked before the match. The first attacker is drawn."
+    },
+    "attack": {
+      "acts": "The attacker reads the card for 5 seconds, then opens and closes the trunks, takes any amount, as often as it wants, and clicks Finish. What it takes is its own at once.",
+      "end": "The attack ends with Finish, with the time running out, or with an out.",
+      "timeOut": "An attacker who lets the time run out is not out, unless it was the true taboo: its next card holds 2 taboos only, never a guard with a duty.",
+      "title": "The attack",
+      "words": "Both players talk in the chat of the room, and may lie. The taboos about words bind both of them: the defender breaking its own one is out."
+    },
+    "card": {
+      "family": "A family which gave a true taboo gives no other true one to the same player until the next out. It may still give a false one.",
+      "refused": "The card refuses two taboos where one includes the other, a taboo nobody could break or avoid, and Finish along with the time running out.",
+      "split": "It splits all its money between its two trunks: the total is public, the split secret until a trunk opens.",
+      "taboos": "The defender picks 3 taboos in the catalogue: everyone reads them.",
+      "title": "The card of the defender",
+      "truth": "In secret, it makes one of them true, or none: a bluff. The other ones forbid nothing."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Duty",
+        "taboos": "End the attack without having opened a trunk (left, right, or any), or with less than 1, 10 or 30 million taken"
+      },
+      "end": {
+        "name": "End",
+        "taboos": "Click Finish; let the time run out; finish within the first 30, 60 or 120 seconds"
+      },
+      "family": "Family",
+      "guard": {
+        "name": "Guard",
+        "taboos": "Open a trunk (left, right, or any); take more than 5, 10, 20 or 50 million at once; more than 10, 20 or 50 million in all; more than 1, 2, 3 or 5 times"
+      },
+      "taboos": "Taboos",
+      "talk": {
+        "name": "Words, for both players",
+        "taboos": "Write a word picked by the defender, whatever its case and its accents; a question mark; a digit"
+      },
+      "title": "The catalogue",
+      "way": {
+        "name": "Manner",
+        "taboos": "Close a trunk; end the attack with a trunk open"
+      }
+    },
+    "end": {
+      "tie": "With equal money, a sudden death follows: one more attack each, until a player has more than the other.",
+      "title": "The end of the match",
+      "winner": "The match ends once the attacks are played, or at once with the second out of a player."
+    },
+    "fair": {
+      "draw": "Nobody picks the first attacker: each player gives a sealed random part at the start, and the attacker is drawn from both, the same on every page.",
+      "judged": "No referee: every page checks the acts and the messages in the same order. The first act breaking the true taboo is the out, and nothing done after it counts, whenever the reveal comes.",
+      "sealed": "The true taboo and the split are sealed: the page of the defender sends their hashes, each with a random salt, then reveals each one when it is due. No one, not even the server, reads them before. A page reloaded keeps them, unless its storage is blocked.",
+      "title": "Fair play"
+    },
+    "out": {
+      "kept": "The money taken before the taboo stays with the attacker. What it takes by breaking it, or after, goes back.",
+      "missed": "A defender who gives no card in time is out.",
+      "price": "The player breaking the true taboo is out: it pays 100 million to the other one, or all it has if less, and the attack ends.",
+      "second": "The second out of a player costs all its money, and ends the match.",
+      "title": "Out",
+      "withheld": "A defender whose page does not reveal the split or the true taboo within 15 seconds, or reveals something else, is out."
+    },
+    "summary": "Rules of The Three Taboos",
+    "title": "Rules"
+  },
+  "seat": {
+    "free": "Free seat",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# million} other {# million}}",
+    "leave": "Leave",
+    "money": "{amount, plural, one {# million} other {# million}}",
+    "outs": "{count, plural, one {# out} other {# outs}} of 2",
+    "release": "Free the seat",
+    "role": "{role, select, attacker {Attacks} other {Defends}}",
+    "take": "Sit here"
+  },
+  "sentence": {
+    "close": "Close a trunk",
+    "early": "Finish within the first {value, plural, one {# second} other {# seconds}}",
+    "emptyHanded": "End the attack with less than {value, plural, one {# million} other {# million}} taken",
+    "finish": "Click Finish",
+    "leaveOpen": "End the attack with a trunk open",
+    "number": "Write a digit",
+    "open": "Open {value, select, left {the left trunk} right {the right trunk} other {a trunk}}",
+    "question": "Write a question mark",
+    "skip": "End the attack without having opened {value, select, left {the left trunk} right {the right trunk} other {any trunk}}",
+    "takeOver": "Take more than {value, plural, one {# million} other {# million}} at once",
+    "takes": "Take money more than {value, plural, one {# time} other {# times}}",
+    "timeOut": "Let the time run out",
+    "totalOver": "Take more than {value, plural, one {# million} other {# million}} in all",
+    "word": "Write the word “{value}”"
+  },
+  "table": {
+    "action": {
+      "rematch": "Play again",
+      "talk": "Make them talk"
+    },
+    "amount": "{amount, plural, one {# million} other {# million}}",
+    "card": "Card of the taboos",
+    "defend": "Your trunks are in their hands: all you have left is the chat.",
+    "history": "Attacks of the match",
+    "info": {
+      "suddenDeath": "Sudden death",
+      "terms": "{attacks, plural, one {# attack each} other {# attacks each}} · {unit, select, minutes {{count} min} other {{count} s}} per attack",
+      "turn": "Attack {number} of {count}"
+    },
+    "match": "Match {number}:",
+    "pastMatches": "Matches played",
+    "result": "{end, select, outs {{winner} wins: {loser} is out twice} other {{winner} wins, {won, plural, one {# million} other {# million}} to {kept, plural, one {# million} other {# million}}}}",
+    "spectators": "{count, plural, one {# spectator} other {# spectators}}",
+    "start": {
+      "attackCount": "{count, plural, one {# attack} other {# attacks}}",
+      "attackTime": "Time of an attack",
+      "attacks": "Attacks of each player"
+    },
+    "status": {
+      "attack": "Your attack: take what you can, and mind the taboos.",
+      "attacking": "{attacker} robs {defender}…",
+      "away": "Waiting for {names} to come back…",
+      "compose": "You defend: compose your card.",
+      "composing": "{name} composes a card…",
+      "defend": "{name} is at your trunks: make them slip.",
+      "drawing": "The match starts: waiting for {names}.",
+      "lost": "This page lost the secrets of your card: it can not reveal them.",
+      "missed": "The time is over: {name} gave no card…",
+      "over": "The match is over.",
+      "read": "Read the card: the attack opens in a moment…",
+      "revealing": "The envelope of {name} opens…",
+      "sealing": "Your card is on its way…",
+      "seated": "{count, plural, one {# player seated} other {# players seated}}: the match needs two players.",
+      "splitting": "{name} unlocks the trunks…",
+      "telling": "The attack is over: the envelope opens…"
+    },
+    "vault": "Vault of {name}"
+  },
+  "take": {
+    "all": "All",
+    "from": "{trunk, select, left {Left trunk} other {Right trunk}}: {amount, plural, one {# million} other {# million}} left",
+    "integer": "Take whole millions",
+    "label": "Take (millions)",
+    "max": "At most {max, plural, one {# million} other {# million}}",
+    "min": "{min, plural, one {# million} other {# million}} at least",
+    "none": "Open a trunk to see what it holds.",
+    "required": "Type an amount",
+    "side": "{trunk, select, left {Left} other {Right}}",
+    "submit": "Take",
+    "trunk": "Trunk to take from"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# million} other {# million}}",
+    "close": "Close",
+    "closeIt": "Close the {trunk, select, left {left} other {right}} trunk",
+    "name": "{trunk, select, left {Left trunk} other {Right trunk}}",
+    "open": "Open",
+    "openIt": "Open the {trunk, select, left {left} other {right}} trunk",
+    "secret": "Only you see it"
+  },
+  "truth": {
+    "none": "No taboo was true: a bluff",
+    "number": "Taboo {number} was true",
+    "unknown": "The true taboo stays unknown"
+  }
+}

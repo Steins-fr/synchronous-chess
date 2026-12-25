@@ -1,4 +1,4 @@
-import { computed, Signal } from '@angular/core';
+import { computed, Signal, signal } from '@angular/core';
 import { ChatMessengerType } from '@app/modules/chat-page/components/chat/chat.component';
 import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { CommitRevealSession } from '@app/modules/commit-reveal/classes/commit-reveal-session';
@@ -110,6 +110,9 @@ export class ThreeTaboosSession extends CommitRevealSession<
     // Read as the messages come: the ones before it in the queue may hold it
     private readonly clockSubscription: Subscription = merge(...this.config.messages.map((type: keyof ThreeTaboosPayloads) => this.room.messenger(type)))
         .subscribe((message: AppMessage) => this.clock.observe(this.room, message));
+    /** What each participant wrote last, as every page shows it in the chat */
+    private readonly _said = signal<ReadonlyMap<string, string>>(new Map());
+    public readonly said: Signal<ReadonlyMap<string, string>> = this._said.asReadonly();
     /** What the players write counts by the rules of the chat, for the whole room: its matches come one after the other */
     private readonly chat = new ChatJudge();
 
@@ -130,6 +133,11 @@ export class ThreeTaboosSession extends CommitRevealSession<
     public override destroy(): void {
         super.destroy();
         this.clockSubscription.unsubscribe();
+    }
+
+    /** The seconds the phase in progress lasted already, on the chain: a page reloaded goes on with its time */
+    public phaseElapsed(): number {
+        return Math.min(this.phaseTime(), Math.max(0, Math.floor((this.clock.now() - this.openedAt) / 1000)));
     }
 
     /** The first player seated picks the settings of the match */
@@ -424,7 +432,11 @@ export class ThreeTaboosSession extends CommitRevealSession<
     private onChatMessage(message: AppMessage): void {
         const text: string | null = this.chat.textOf(message, this.now);
         const player: number | null = this.indexOf(message.from);
-        if (text !== null && player !== null) {
+        if (text === null) {
+            return;
+        }
+        this._said.update((said: ReadonlyMap<string, string>) => new Map(said).set(message.from, text));
+        if (player !== null) {
             this.game()?.say(player, text, this.now);
         }
     }

@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Vincola entrambi",
+    "broken": "Infranto, nessun allarme",
+    "dummy": "Falso",
+    "mine": "Vero: il tuo segreto",
+    "number": "Tabù {number}:",
+    "true": "Vero"
+  },
+  "composer": {
+    "allLeft": "Tutto a sinistra",
+    "allRight": "Tutto a destra",
+    "attacker": "Vincola solo l'attaccante.",
+    "both": "Vincola entrambi i giocatori: anche te, nella chat.",
+    "families": "Famiglie di tabù",
+    "inLeft": "Sinistra: {amount, plural, one {# milione} other {# milioni}}",
+    "inRight": "Destra: {amount, plural, one {# milione} other {# milioni}}",
+    "kinds": "Tabù della famiglia",
+    "left": "Denaro della valigia sinistra",
+    "none": "Nessuno, un bluff",
+    "params": "Dettaglio del tabù",
+    "reduced": "Nel tuo ultimo attacco il tempo è scaduto: questa carta ha solo 2 tabù.",
+    "seal": "Sigilla la carta",
+    "split": "Dividi {amount, plural, one {il tuo # milione} other {i tuoi # milioni}} tra le tue valigie, in segreto",
+    "splitValue": "{left, plural, one {# milione} other {# milioni}} a sinistra, {right, plural, one {# milione} other {# milioni}} a destra",
+    "taboos": "Tabù della tua carta",
+    "title": "La tua carta: {count, plural, one {# tabù} other {# tabù}}, di cui uno vero, o nessuno",
+    "true": "Vero",
+    "truth": "Qual è quello vero?",
+    "truthNumber": "Il tabù {number} è quello vero",
+    "word": {
+      "label": "Parola proibita",
+      "letters": "Una parola da 3 a 20 lettere",
+      "offensive": "La chat nasconde questa parola: scegline un'altra"
+    }
+  },
+  "envelope": {
+    "sealed": "Busta sigillata: dice qual è il tabù vero"
+  },
+  "family": {
+    "duty": "Dovere",
+    "end": "Fine",
+    "guard": "Guardia",
+    "talk": "Parole",
+    "way": "Modo"
+  },
+  "finish": {
+    "ask": "Termina",
+    "cancel": "Annulla",
+    "confirm": "Concludi l'attacco",
+    "waiting": "Fai di nuovo clic per confermare la fine del tuo attacco."
+  },
+  "kind": {
+    "close": "Chiudere",
+    "early": "Terminare presto",
+    "emptyHanded": "Prendere troppo poco",
+    "finish": "Clic su Termina",
+    "leaveOpen": "Lasciare aperta",
+    "number": "Una cifra",
+    "open": "Aprire",
+    "question": "Un punto interrogativo",
+    "skip": "Non aprire",
+    "takeOver": "Troppo in una volta",
+    "takes": "Prendere troppe volte",
+    "timeOut": "Far scadere il tempo",
+    "totalOver": "Troppo in totale",
+    "word": "Una parola"
+  },
+  "move": {
+    "card": "Attacco {number}: {name} difende con questa carta",
+    "close": "{name} chiude la valigia {trunk, select, left {sinistra} other {destra}}",
+    "finish": "{name} termina l'attacco",
+    "open": "{name} apre la valigia {trunk, select, left {sinistra} other {destra}}",
+    "returned": "{amount, plural, one {# milione preso dopo il tabù torna a {name}} other {# milioni presi dopo il tabù tornano a {name}}}",
+    "split": "Le valigie di {name} contenevano {left, plural, one {# milione} other {# milioni}} a sinistra, {right, plural, one {# milione} other {# milioni}} a destra",
+    "take": "{name} prende {amount, plural, one {# milione} other {# milioni}} dalla valigia {trunk, select, left {sinistra} other {destra}}",
+    "timeUp": "Il tempo di {name} è scaduto"
+  },
+  "notice": {
+    "taboos": "Tabù della carta"
+  },
+  "out": {
+    "broke": "Out! {name} infrange il tabù vero e paga {amount, plural, one {# milione} other {# milioni}} a {other}",
+    "cheated": "Out! {name} rivela qualcosa di diverso da ciò che era sigillato e paga {amount, plural, one {# milione} other {# milioni}} a {other}",
+    "missed": "Out! {name} non presenta la carta in tempo e paga {amount, plural, one {# milione} other {# milioni}} a {other}",
+    "none": "{name} non infrange nessun tabù vero e se ne va con {amount, plural, one {# milione} other {# milioni}}",
+    "split": "Out! {name} non rivela la divisione tra le valigie e paga {amount, plural, one {# milione} other {# milioni}} a {other}",
+    "withheld": "Out! {name} non rivela il tabù vero in tempo e paga {amount, plural, one {# milione} other {# milioni}} a {other}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# volta} other {# volte}}",
+    "trunk": "{value, select, left {Sinistra} right {Destra} other {Qualsiasi}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "L'attaccante apre le valigie, prende il denaro e termina prima che scada il tempo, senza infrangere il tabù vero.",
+      "card": "Il difensore presenta una carta di 3 tabù: solo uno è vero, o nessuno, e nessun altro sa quale.",
+      "out": "Infrangere il tabù vero è un out: 100 milioni da pagare. Un secondo out costa tutto e mette fine alla partita.",
+      "talk": "Tutto ciò che si scrive nella chat conta: alcuni tabù proibiscono una parola, un punto interrogativo o una cifra, a entrambi i giocatori."
+    },
+    "rooms": "Crea una stanza o entra in una per giocare con altri.",
+    "summary": "Un duello di ladri tratto dalla serie Liar Game: a turno, un giocatore svuota le due valigie dell'altro, i cui tre tabù proibiscono certi atti. Solo uno è vero, al massimo, e il difensore mente quanto vuole.",
+    "tagline": "Tre atti proibiti. Solo uno è una trappola.",
+    "title": "I Tre Tabù"
+  },
+  "refusal": {
+    "bothEnds": "Terminare e far scadere il tempo non possono essere tabù insieme: l'attacco non avrebbe fine.",
+    "reduced": "Su una carta di 2 tabù, una guardia e un dovere non possono stare insieme.",
+    "spent": "Questa famiglia ti ha già dato un tabù vero: fino al prossimo out può darne solo uno falso.",
+    "truth": "Scegli il tabù vero, o nessuno.",
+    "twice": "La tua carta proibisce già questo, o una sua parte.",
+    "unavoidable": "Le tue valigie contengono troppo poco: nessuno potrebbe evitare questo tabù.",
+    "unbreakable": "Con il tuo denaro e il tempo dell'attacco, nessuno potrebbe infrangere questo tabù."
+  },
+  "rules": {
+    "aim": {
+      "money": "Ogni giocatore parte con 100 milioni. Vince chi ha più denaro alla fine.",
+      "title": "L'obiettivo",
+      "turns": "I giocatori attaccano a turno, da 2 a 4 volte ciascuno, secondo le impostazioni della partita. Il primo attaccante è sorteggiato."
+    },
+    "attack": {
+      "acts": "L'attaccante legge la carta per 5 secondi, poi apre e chiude le valigie, prende la somma che vuole, tutte le volte che vuole, e clicca su Termina. Ciò che prende è subito suo.",
+      "end": "L'attacco finisce con Termina, allo scadere del tempo o con un out.",
+      "timeOut": "Un attaccante che lascia scadere il tempo non è out, a meno che non fosse quello il tabù vero: la sua prossima carta ha solo 2 tabù, mai una guardia insieme a un dovere.",
+      "title": "L'attacco",
+      "words": "Entrambi i giocatori parlano nella chat della stanza, e possono mentire. I tabù sulle parole vincolano tutti e due: il difensore che infrange il proprio è out."
+    },
+    "card": {
+      "family": "Una famiglia che ha dato un tabù vero non ne dà un altro vero allo stesso giocatore fino al prossimo out. Può ancora darne uno falso.",
+      "refused": "La carta rifiuta due tabù di cui uno include l'altro, un tabù che nessuno potrebbe infrangere o evitare, e Termina insieme allo scadere del tempo.",
+      "split": "Divide tutto il suo denaro tra le sue due valigie: il totale è pubblico, la divisione resta segreta finché una valigia non si apre.",
+      "taboos": "Il difensore sceglie 3 tabù dal catalogo: tutti li leggono.",
+      "title": "La carta del difensore",
+      "truth": "In segreto, ne rende vero uno, o nessuno: un bluff. Gli altri non proibiscono nulla."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Dovere",
+        "taboos": "Concludere l'attacco senza aver aperto la valigia sinistra, la destra o nessuna delle due, o avendo preso meno di 1, 10 o 30 milioni"
+      },
+      "end": {
+        "name": "Fine",
+        "taboos": "Cliccare su Termina; lasciar scadere il tempo; terminare nei primi 30, 60 o 120 secondi"
+      },
+      "family": "Famiglia",
+      "guard": {
+        "name": "Guardia",
+        "taboos": "Aprire una valigia (la sinistra, la destra o una qualsiasi); prendere più di 5, 10, 20 o 50 milioni in una volta sola; più di 10, 20 o 50 milioni in totale; più di 1, 2, 3 o 5 volte"
+      },
+      "taboos": "Tabù",
+      "talk": {
+        "name": "Parole, per entrambi i giocatori",
+        "taboos": "Scrivere una parola scelta dal difensore, senza distinguere maiuscole né accenti; un punto interrogativo; una cifra"
+      },
+      "title": "Il catalogo",
+      "way": {
+        "name": "Modo",
+        "taboos": "Chiudere una valigia; concludere l'attacco con una valigia aperta"
+      }
+    },
+    "end": {
+      "tie": "A parità di denaro, si va alla morte improvvisa: un attacco in più a testa, finché un giocatore non ha più dell'altro.",
+      "title": "La fine della partita",
+      "winner": "La partita finisce una volta giocati gli attacchi, o subito al secondo out di un giocatore."
+    },
+    "fair": {
+      "draw": "Nessuno sceglie il primo attaccante: ogni giocatore dà una parte casuale sigillata all'inizio, e l'attaccante è sorteggiato da entrambe le parti, allo stesso modo su ogni pagina.",
+      "judged": "Nessun arbitro: ogni pagina verifica gli atti e i messaggi nello stesso ordine. Il primo atto che infrange il tabù vero è l'out, e nulla di ciò che segue conta, in qualunque momento arrivi la rivelazione.",
+      "sealed": "Il tabù vero e la divisione sono sigillati: la pagina del difensore invia i loro hash, ognuno con un sale casuale, poi rivela ciascuno a tempo debito. Nessuno, nemmeno il server, li legge prima. Una pagina ricaricata li conserva, salvo se la sua memoria è bloccata.",
+      "title": "Gioco leale"
+    },
+    "out": {
+      "kept": "Il denaro preso prima del tabù resta all'attaccante. Ciò che prende infrangendolo, o dopo, viene restituito.",
+      "missed": "Un difensore che non presenta la carta in tempo è out.",
+      "price": "Il giocatore che infrange il tabù vero è out: paga 100 milioni all'altro, o tutto ciò che ha se ha meno, e l'attacco finisce.",
+      "second": "Il secondo out di un giocatore gli costa tutto il suo denaro e mette fine alla partita.",
+      "title": "Out",
+      "withheld": "Un difensore la cui pagina non rivela la divisione o il tabù vero entro 15 secondi, o rivela qualcos'altro, è out."
+    },
+    "summary": "Regole dei Tre Tabù",
+    "title": "Regole"
+  },
+  "seat": {
+    "free": "Posto libero",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# milione} other {# milioni}}",
+    "leave": "Lascia il posto",
+    "money": "{amount, plural, one {# milione} other {# milioni}}",
+    "outs": "{count, plural, one {# out} other {# out}} su 2",
+    "release": "Libera il posto",
+    "role": "{role, select, attacker {Attacca} other {Difende}}",
+    "take": "Siediti"
+  },
+  "sentence": {
+    "close": "Chiudere una valigia",
+    "early": "Terminare {value, plural, one {nel primo secondo} other {nei primi # secondi}}",
+    "emptyHanded": "Concludere l'attacco avendo preso meno di {value, plural, one {# milione} other {# milioni}}",
+    "finish": "Cliccare su Termina",
+    "leaveOpen": "Concludere l'attacco con una valigia aperta",
+    "number": "Scrivere una cifra",
+    "open": "Aprire {value, select, left {la valigia sinistra} right {la valigia destra} other {una valigia}}",
+    "question": "Scrivere un punto interrogativo",
+    "skip": "Concludere l'attacco senza aver aperto {value, select, left {la valigia sinistra} right {la valigia destra} other {nessuna valigia}}",
+    "takeOver": "Prendere più di {value, plural, one {# milione} other {# milioni}} in una volta sola",
+    "takes": "Prendere denaro più di {value, plural, one {# volta} other {# volte}}",
+    "timeOut": "Lasciar scadere il tempo",
+    "totalOver": "Prendere più di {value, plural, one {# milione} other {# milioni}} in totale",
+    "word": "Scrivere la parola «{value}»"
+  },
+  "table": {
+    "action": {
+      "rematch": "Gioca ancora",
+      "talk": "Fa' che parli"
+    },
+    "amount": "{amount, plural, one {# milione} other {# milioni}}",
+    "card": "Carta dei tabù",
+    "defend": "Le tue valigie sono nelle sue mani: ti resta solo la chat.",
+    "history": "Attacchi della partita",
+    "info": {
+      "suddenDeath": "Morte improvvisa",
+      "terms": "{attacks, plural, one {# attacco} other {# attacchi}} a testa · {unit, select, minutes {{count} min} other {{count} s}} per attacco",
+      "turn": "Attacco {number} di {count}"
+    },
+    "match": "Partita {number}:",
+    "pastMatches": "Partite giocate",
+    "result": "{end, select, outs {{winner} vince: secondo out di {loser}} other {{winner} vince, {won, plural, one {# milione} other {# milioni}} a {kept, plural, one {# milione} other {# milioni}}}}",
+    "spectators": "{count, plural, one {# spettatore} other {# spettatori}}",
+    "start": {
+      "attackCount": "{count, plural, one {# attacco} other {# attacchi}}",
+      "attackTime": "Durata di un attacco",
+      "attacks": "Attacchi di ogni giocatore"
+    },
+    "status": {
+      "attack": "Tocca a te attaccare: prendi quello che puoi, e occhio ai tabù.",
+      "attacking": "{attacker} deruba {defender}…",
+      "away": "In attesa del ritorno di {names}…",
+      "compose": "Tocca a te difendere: prepara la tua carta.",
+      "composing": "{name} prepara una carta…",
+      "defend": "{name} è davanti alle tue valigie: fa' che commetta un errore.",
+      "drawing": "La partita inizia: in attesa di {names}.",
+      "lost": "Questa pagina ha perso i segreti della tua carta: non può rivelarli.",
+      "missed": "Tempo scaduto: {name} non ha presentato la carta…",
+      "over": "La partita è finita.",
+      "read": "Leggi la carta: l'attacco inizia tra un momento…",
+      "revealing": "La busta di {name} si apre…",
+      "sealing": "La tua carta è in viaggio…",
+      "seated": "{count, plural, one {# giocatore seduto} other {# giocatori seduti}}: per la partita servono due giocatori.",
+      "splitting": "{name} sblocca le valigie…",
+      "telling": "L'attacco è finito: la busta si apre…"
+    },
+    "vault": "Caveau di {name}"
+  },
+  "take": {
+    "all": "Tutto",
+    "from": "{trunk, select, left {Valigia sinistra} other {Valigia destra}}: {amount, plural, one {resta # milione} other {restano # milioni}}",
+    "integer": "Prendi solo milioni interi",
+    "label": "Prendi (milioni)",
+    "max": "Al massimo {max, plural, one {# milione} other {# milioni}}",
+    "min": "Almeno {min, plural, one {# milione} other {# milioni}}",
+    "none": "Apri una valigia per vedere cosa contiene.",
+    "required": "Scrivi una somma",
+    "side": "{trunk, select, left {Sinistra} other {Destra}}",
+    "submit": "Prendi",
+    "trunk": "Valigia da cui prendere"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# milione} other {# milioni}}",
+    "close": "Chiudi",
+    "closeIt": "Chiudi la valigia {trunk, select, left {sinistra} other {destra}}",
+    "name": "{trunk, select, left {Valigia sinistra} other {Valigia destra}}",
+    "open": "Apri",
+    "openIt": "Apri la valigia {trunk, select, left {sinistra} other {destra}}",
+    "secret": "Lo vedi solo tu"
+  },
+  "truth": {
+    "none": "Nessun tabù era vero: un bluff",
+    "number": "Il tabù {number} era quello vero",
+    "unknown": "Il tabù vero resta sconosciuto"
+  }
+}

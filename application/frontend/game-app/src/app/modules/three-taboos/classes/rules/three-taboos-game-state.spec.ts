@@ -136,7 +136,7 @@ describe('ThreeTaboosGameState', () => {
                 { kind: split, turn: 0, defender: 1, left: 70, right: 30 },
                 ...acts.slice(1).map((done: Act) => ({ kind: act, turn: 0, act: done })),
                 { kind: settled, turn: 0, attacker: 0, taboos: CARD, truth: GUARDED, reduced: false,
-                    settlement: { out: null, acts, returned: 0, before: [100, 100], after: [120, 80] } },
+                    settlement: { out: null, acts, done: acts, returned: 0, before: [100, 100], after: [120, 80] } },
             ]);
         });
 

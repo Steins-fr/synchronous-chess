@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Mengikat kedua pemain",
+    "broken": "Dilanggar, tanpa alarm",
+    "dummy": "Palsu",
+    "mine": "Asli: rahasia Anda",
+    "number": "Tabu {number}:",
+    "true": "Asli"
+  },
+  "composer": {
+    "allLeft": "Semua di kiri",
+    "allRight": "Semua di kanan",
+    "attacker": "Hanya mengikat penyerang.",
+    "both": "Mengikat kedua pemain: Anda juga, di obrolan.",
+    "families": "Keluarga tabu",
+    "inLeft": "Kiri: {amount, plural, other {# juta}}",
+    "inRight": "Kanan: {amount, plural, other {# juta}}",
+    "kinds": "Tabu dalam keluarga ini",
+    "left": "Uang di koper kiri",
+    "none": "Tidak ada, gertakan",
+    "params": "Rincian tabu",
+    "reduced": "Serangan terakhir Anda kehabisan waktu: kartu ini hanya memuat 2 tabu.",
+    "seal": "Segel kartu",
+    "split": "Bagi {amount, plural, other {# juta}} milik Anda ke kedua koper, secara rahasia",
+    "splitValue": "{left, plural, other {# juta}} di kiri, {right, plural, other {# juta}} di kanan",
+    "taboos": "Tabu di kartu Anda",
+    "title": "Kartu Anda: {count, plural, other {# tabu}}, satu di antaranya asli, atau tidak ada",
+    "true": "Asli",
+    "truth": "Mana yang asli?",
+    "truthNumber": "Tabu {number} asli",
+    "word": {
+      "label": "Kata terlarang",
+      "letters": "Satu kata, 3 sampai 20 huruf",
+      "offensive": "Obrolan menyembunyikan kata ini: pilih kata lain"
+    }
+  },
+  "envelope": {
+    "sealed": "Amplop tersegel: isinya tabu mana yang asli"
+  },
+  "family": {
+    "duty": "Kewajiban",
+    "end": "Akhir",
+    "guard": "Penjagaan",
+    "talk": "Kata",
+    "way": "Cara"
+  },
+  "finish": {
+    "ask": "Selesai",
+    "cancel": "Batal",
+    "confirm": "Akhiri serangan saya",
+    "waiting": "Klik sekali lagi untuk mengonfirmasi akhir serangan Anda."
+  },
+  "kind": {
+    "close": "Tutup",
+    "early": "Selesai lebih awal",
+    "emptyHanded": "Ambil terlalu sedikit",
+    "finish": "Klik Selesai",
+    "leaveOpen": "Biarkan terbuka",
+    "number": "Angka",
+    "open": "Buka",
+    "question": "Tanda tanya",
+    "skip": "Tidak dibuka",
+    "takeOver": "Ambil banyak sekaligus",
+    "takes": "Ambil terlalu sering",
+    "timeOut": "Kehabisan waktu",
+    "totalOver": "Ambil banyak secara total",
+    "word": "Kata"
+  },
+  "move": {
+    "card": "Serangan {number}: {name} bertahan dengan kartu ini",
+    "close": "{name} menutup koper {trunk, select, left {kiri} other {kanan}}",
+    "finish": "{name} menyelesaikan serangan",
+    "open": "{name} membuka koper {trunk, select, left {kiri} other {kanan}}",
+    "returned": "{amount, plural, other {# juta}} yang diambil setelah tabu dilanggar kembali ke {name}",
+    "split": "Koper {name} berisi {left, plural, other {# juta}} di kiri, {right, plural, other {# juta}} di kanan",
+    "take": "{name} mengambil {amount, plural, other {# juta}} dari koper {trunk, select, left {kiri} other {kanan}}",
+    "timeUp": "Waktu {name} habis"
+  },
+  "notice": {
+    "taboos": "Tabu di kartu"
+  },
+  "out": {
+    "broke": "Out! {name} melanggar tabu asli dan membayar {other} {amount, plural, other {# juta}}",
+    "cheated": "Out! {name} mengungkap hal yang berbeda dari yang disegel dan membayar {other} {amount, plural, other {# juta}}",
+    "missed": "Out! {name} tidak memberi kartu tepat waktu dan membayar {other} {amount, plural, other {# juta}}",
+    "none": "{name} tidak melanggar tabu asli dan pergi membawa {amount, plural, other {# juta}}",
+    "split": "Out! {name} tidak mengungkap pembagian uangnya dan membayar {other} {amount, plural, other {# juta}}",
+    "withheld": "Out! {name} tidak mengungkap tabu asli tepat waktu dan membayar {other} {amount, plural, other {# juta}}"
+  },
+  "param": {
+    "takes": "{value, plural, other {# kali}}",
+    "trunk": "{value, select, left {Kiri} right {Kanan} other {Mana saja}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "Penyerang membuka koper, mengambil uangnya, dan menyelesaikan serangan sebelum waktu habis, tanpa melanggar tabu asli.",
+      "card": "Pihak bertahan memberi kartu berisi 3 tabu: hanya satu yang asli, atau tidak ada, dan tidak ada orang lain yang tahu yang mana.",
+      "out": "Melanggar tabu asli berarti out: harus membayar 100 juta. Out kedua menghabiskan segalanya dan mengakhiri pertandingan.",
+      "talk": "Semua yang ditulis di obrolan dihitung: beberapa tabu melarang sebuah kata, tanda tanya, atau angka, bagi kedua pemain."
+    },
+    "rooms": "Buat ruang, atau bergabunglah ke salah satu ruang, untuk bermain dengan pemain lain.",
+    "summary": "Duel para pencuri dari seri Liar Game: secara bergiliran, satu pemain menguras kedua koper lawannya, yang melarang beberapa tindakan lewat tiga tabu. Paling banyak satu yang asli, dan pihak bertahan bebas berbohong sesukanya.",
+    "tagline": "Tiga tindakan dilarang. Hanya satu yang jebakan.",
+    "title": "Tiga Tabu"
+  },
+  "refusal": {
+    "bothEnds": "Selesai dan kehabisan waktu tidak bisa sama-sama tabu: serangan tidak akan bisa berakhir.",
+    "reduced": "Di kartu berisi 2 tabu, penjagaan dan kewajiban tidak bisa digabungkan.",
+    "spent": "Keluarga ini sudah memberi Anda tabu asli: hanya bisa memberi tabu palsu sampai out berikutnya.",
+    "truth": "Pilih tabu yang asli, atau tidak ada.",
+    "twice": "Kartu Anda sudah melarang ini, atau sebagiannya.",
+    "unavoidable": "Isi koper Anda terlalu sedikit: tidak ada yang bisa menghindari tabu ini.",
+    "unbreakable": "Dengan uang Anda dan waktu serangan, tidak ada yang bisa melanggar tabu ini."
+  },
+  "rules": {
+    "aim": {
+      "money": "Setiap pemain mulai dengan 100 juta. Pemain dengan uang lebih banyak di akhir menang.",
+      "title": "Tujuan",
+      "turns": "Para pemain menyerang bergiliran, masing-masing 2 sampai 4 kali, sesuai pilihan sebelum pertandingan. Penyerang pertama diundi."
+    },
+    "attack": {
+      "acts": "Penyerang membaca kartu selama 5 detik, lalu membuka dan menutup koper, mengambil jumlah berapa pun, sesering yang ia mau, dan mengeklik Selesai. Yang ia ambil langsung menjadi miliknya.",
+      "end": "Serangan berakhir dengan Selesai, dengan habisnya waktu, atau dengan out.",
+      "timeOut": "Penyerang yang membiarkan waktu habis tidak terkena out, kecuali jika itu tabu aslinya: kartu berikutnya hanya memuat 2 tabu, dan penjagaan tidak pernah digabung dengan kewajiban.",
+      "title": "Serangan",
+      "words": "Kedua pemain berbicara di obrolan ruang, dan boleh berbohong. Tabu tentang kata mengikat keduanya: pihak bertahan yang melanggar tabunya sendiri terkena out."
+    },
+    "card": {
+      "family": "Keluarga yang sudah memberi tabu asli tidak memberi tabu asli lagi kepada pemain yang sama sampai out berikutnya. Keluarga itu tetap bisa memberi tabu palsu.",
+      "refused": "Kartu menolak dua tabu yang salah satunya mencakup yang lain, tabu yang tidak bisa dilanggar atau dihindari siapa pun, dan Selesai bersama habisnya waktu.",
+      "split": "Ia membagi semua uangnya ke kedua kopernya: totalnya terbuka, pembagiannya rahasia sampai sebuah koper dibuka.",
+      "taboos": "Pihak bertahan memilih 3 tabu dari katalog: semua orang membacanya.",
+      "title": "Kartu pihak bertahan",
+      "truth": "Secara rahasia, ia menjadikan salah satunya asli, atau tidak satu pun: gertakan. Yang lain tidak melarang apa-apa."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Kewajiban",
+        "taboos": "Mengakhiri serangan tanpa membuka koper (kiri, kanan, atau mana pun), atau dengan mengambil kurang dari 1, 10, atau 30 juta"
+      },
+      "end": {
+        "name": "Akhir",
+        "taboos": "Mengeklik Selesai; membiarkan waktu habis; mengeklik Selesai dalam 30, 60, atau 120 detik pertama"
+      },
+      "family": "Keluarga",
+      "guard": {
+        "name": "Penjagaan",
+        "taboos": "Membuka koper (kiri, kanan, atau mana pun); mengambil lebih dari 5, 10, 20, atau 50 juta sekaligus; lebih dari 10, 20, atau 50 juta secara total; lebih dari 1, 2, 3, atau 5 kali"
+      },
+      "taboos": "Tabu",
+      "talk": {
+        "name": "Kata, untuk kedua pemain",
+        "taboos": "Menulis kata pilihan pihak bertahan, tanpa membedakan huruf besar-kecil dan aksen; tanda tanya; angka"
+      },
+      "title": "Katalog",
+      "way": {
+        "name": "Cara",
+        "taboos": "Menutup koper; mengakhiri serangan dengan koper terbuka"
+      }
+    },
+    "end": {
+      "tie": "Jika uangnya sama, sudden death menyusul: masing-masing satu serangan lagi, sampai uang seorang pemain melebihi lawannya.",
+      "title": "Akhir pertandingan",
+      "winner": "Pertandingan berakhir setelah semua serangan dimainkan, atau seketika pada out kedua seorang pemain."
+    },
+    "fair": {
+      "draw": "Tidak ada yang memilih penyerang pertama: setiap pemain memberi bagian acak tersegel di awal, dan penyerang diundi dari kedua bagian itu, sama di setiap halaman.",
+      "judged": "Tidak ada wasit: setiap halaman memeriksa tindakan dan pesan dalam urutan yang sama. Tindakan pertama yang melanggar tabu asli adalah out, dan apa pun setelahnya tidak dihitung, kapan pun pengungkapannya tiba.",
+      "sealed": "Tabu asli dan pembagian disegel: halaman pihak bertahan mengirim hash keduanya, masing-masing dengan salt acak, lalu mengungkap masing-masing pada waktunya. Tidak seorang pun, bahkan server, membacanya sebelum itu. Halaman yang dimuat ulang tetap menyimpannya, kecuali penyimpanannya diblokir.",
+      "title": "Permainan adil"
+    },
+    "out": {
+      "kept": "Uang yang diambil sebelum tabu dilanggar tetap milik penyerang. Yang diambil saat melanggarnya, atau sesudahnya, dikembalikan.",
+      "missed": "Pihak bertahan yang tidak memberi kartu tepat waktu terkena out.",
+      "price": "Pemain yang melanggar tabu asli terkena out: ia membayar 100 juta kepada lawannya, atau semua uangnya jika kurang dari itu, dan serangan berakhir.",
+      "second": "Out kedua seorang pemain menghabiskan semua uangnya dan mengakhiri pertandingan.",
+      "title": "Out",
+      "withheld": "Pihak bertahan yang halamannya tidak mengungkap pembagian atau tabu asli dalam 15 detik, atau mengungkap hal lain, terkena out."
+    },
+    "summary": "Aturan Tiga Tabu",
+    "title": "Aturan"
+  },
+  "seat": {
+    "free": "Kursi kosong",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, other {# juta}}",
+    "leave": "Tinggalkan kursi",
+    "money": "{amount, plural, other {# juta}}",
+    "outs": "{count, plural, other {# out}} dari 2",
+    "release": "Kosongkan kursi",
+    "role": "{role, select, attacker {Menyerang} other {Bertahan}}",
+    "take": "Duduk"
+  },
+  "sentence": {
+    "close": "Menutup koper",
+    "early": "Mengeklik Selesai dalam {value, plural, other {# detik}} pertama",
+    "emptyHanded": "Mengakhiri serangan dengan mengambil kurang dari {value, plural, other {# juta}}",
+    "finish": "Mengeklik Selesai",
+    "leaveOpen": "Mengakhiri serangan dengan koper terbuka",
+    "number": "Menulis angka",
+    "open": "Membuka {value, select, left {koper kiri} right {koper kanan} other {koper mana pun}}",
+    "question": "Menulis tanda tanya",
+    "skip": "Mengakhiri serangan tanpa membuka {value, select, left {koper kiri} right {koper kanan} other {koper mana pun}}",
+    "takeOver": "Mengambil lebih dari {value, plural, other {# juta}} sekaligus",
+    "takes": "Mengambil uang lebih dari {value, plural, other {# kali}}",
+    "timeOut": "Membiarkan waktu habis",
+    "totalOver": "Mengambil lebih dari {value, plural, other {# juta}} secara total",
+    "word": "Menulis kata “{value}”"
+  },
+  "table": {
+    "action": {
+      "rematch": "Main lagi",
+      "talk": "Pancing bicara"
+    },
+    "amount": "{amount, plural, other {# juta}}",
+    "card": "Kartu tabu",
+    "defend": "Koper Anda ada di tangan lawan: yang tersisa hanya obrolan.",
+    "history": "Serangan pertandingan",
+    "info": {
+      "suddenDeath": "Sudden death",
+      "terms": "{attacks, plural, other {# serangan}} per pemain · {unit, select, minutes {{count} mnt} other {{count} dtk}} per serangan",
+      "turn": "Serangan {number} dari {count}"
+    },
+    "match": "Pertandingan {number}:",
+    "pastMatches": "Pertandingan yang dimainkan",
+    "result": "{end, select, outs {{winner} menang: {loser} dua kali terkena out} other {{winner} menang, {won, plural, other {# juta}} lawan {kept, plural, other {# juta}}}}",
+    "spectators": "{count, plural, other {# penonton}}",
+    "start": {
+      "attackCount": "{count, plural, other {# serangan}}",
+      "attackTime": "Waktu serangan",
+      "attacks": "Serangan tiap pemain"
+    },
+    "status": {
+      "attack": "Giliran Anda menyerang: ambil sebisanya, dan waspadai tabunya.",
+      "attacking": "{attacker} merampok {defender}…",
+      "away": "Menunggu {names} kembali…",
+      "compose": "Anda bertahan: susun kartu Anda.",
+      "composing": "{name} menyusun kartu…",
+      "defend": "{name} ada di depan koper Anda: pancing agar salah langkah.",
+      "drawing": "Pertandingan dimulai: menunggu {names}.",
+      "lost": "Halaman ini kehilangan rahasia kartu Anda: rahasia itu tidak bisa diungkap.",
+      "missed": "Waktu habis: {name} tidak memberi kartu…",
+      "over": "Pertandingan selesai.",
+      "read": "Baca kartunya: serangan segera dimulai…",
+      "revealing": "Amplop {name} dibuka…",
+      "sealing": "Kartu Anda sedang dikirim…",
+      "seated": "{count, plural, other {# pemain duduk}}: pertandingan memerlukan dua pemain.",
+      "splitting": "{name} membuka kunci koper…",
+      "telling": "Serangan berakhir: amplop dibuka…"
+    },
+    "vault": "Ruang brankas {name}"
+  },
+  "take": {
+    "all": "Semua",
+    "from": "{trunk, select, left {Koper kiri} other {Koper kanan}}: sisa {amount, plural, other {# juta}}",
+    "integer": "Juta utuh saja",
+    "label": "Ambil (juta)",
+    "max": "Paling banyak {max, plural, other {# juta}}",
+    "min": "Paling sedikit {min, plural, other {# juta}}",
+    "none": "Buka koper untuk melihat isinya.",
+    "required": "Ketik jumlahnya",
+    "side": "{trunk, select, left {Kiri} other {Kanan}}",
+    "submit": "Ambil",
+    "trunk": "Koper yang diambil isinya"
+  },
+  "trunk": {
+    "amount": "{amount, plural, other {# juta}}",
+    "close": "Tutup",
+    "closeIt": "Tutup koper {trunk, select, left {kiri} other {kanan}}",
+    "name": "{trunk, select, left {Koper kiri} other {Koper kanan}}",
+    "open": "Buka",
+    "openIt": "Buka koper {trunk, select, left {kiri} other {kanan}}",
+    "secret": "Rahasia Anda"
+  },
+  "truth": {
+    "none": "Tidak ada tabu yang asli: gertakan",
+    "number": "Tabu {number} ternyata asli",
+    "unknown": "Tabu asli tetap tidak diketahui"
+  }
+}

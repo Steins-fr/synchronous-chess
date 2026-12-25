@@ -1,0 +1,279 @@
+{
+  "card": {
+    "both": "Gilt für beide Spieler",
+    "broken": "Gebrochen, kein Alarm",
+    "dummy": "Falsch",
+    "mine": "Echt: dein Geheimnis",
+    "number": "Tabu {number}:",
+    "true": "Echt"
+  },
+  "composer": {
+    "allLeft": "Alles links",
+    "allRight": "Alles rechts",
+    "attacker": "Es gilt nur für den Angreifer.",
+    "both": "Es gilt für beide Spieler: auch für dich, im Chat.",
+    "families": "Tabu-Familien",
+    "inLeft": "Links: {amount, plural, one {# Million} other {# Millionen}}",
+    "inRight": "Rechts: {amount, plural, one {# Million} other {# Millionen}}",
+    "kinds": "Tabus der Familie",
+    "left": "Geld im linken Koffer",
+    "none": "Keines, ein Bluff",
+    "params": "Worum es beim Tabu geht",
+    "reduced": "Bei deinem letzten Angriff ist die Zeit abgelaufen: Diese Karte hat nur 2 Tabus.",
+    "seal": "Karte versiegeln",
+    "split": "Teile deine {amount, plural, one {# Million} other {# Millionen}} heimlich auf deine Koffer auf",
+    "splitValue": "{left, plural, one {# Million} other {# Millionen}} links, {right, plural, one {# Million} other {# Millionen}} rechts",
+    "taboos": "Tabus deiner Karte",
+    "title": "Deine Karte: {count, plural, one {# Tabu} other {# Tabus}}, davon eines echt oder keines",
+    "true": "Echt",
+    "truth": "Welches ist echt?",
+    "truthNumber": "Tabu {number} ist echt",
+    "word": {
+      "label": "Verbotenes Wort",
+      "letters": "Ein Wort mit 3 bis 20 Buchstaben",
+      "offensive": "Der Chat blendet dieses Wort aus: Wähle ein anderes"
+    }
+  },
+  "envelope": {
+    "sealed": "Umschlag versiegelt: Darin steht, welches Tabu echt ist"
+  },
+  "family": {
+    "duty": "Pflicht",
+    "end": "Ende",
+    "guard": "Schutz",
+    "talk": "Worte",
+    "way": "Vorgehen"
+  },
+  "finish": {
+    "ask": "Beenden",
+    "cancel": "Abbrechen",
+    "confirm": "Angriff beenden",
+    "waiting": "Klicke noch einmal, um das Ende deines Angriffs zu bestätigen."
+  },
+  "kind": {
+    "close": "Schließen",
+    "early": "Früh beenden",
+    "emptyHanded": "Zu wenig nehmen",
+    "finish": "Auf „Beenden“ klicken",
+    "leaveOpen": "Offen lassen",
+    "number": "Eine Ziffer",
+    "open": "Öffnen",
+    "question": "Ein Fragezeichen",
+    "skip": "Nicht öffnen",
+    "takeOver": "Viel auf einmal nehmen",
+    "takes": "Zu oft nehmen",
+    "timeOut": "Zeit ablaufen lassen",
+    "totalOver": "Viel insgesamt nehmen",
+    "word": "Ein Wort"
+  },
+  "move": {
+    "card": "Angriff {number}: {name} verteidigt mit dieser Karte",
+    "close": "{name} schließt den {trunk, select, left {linken} other {rechten}} Koffer",
+    "finish": "{name} beendet den Angriff",
+    "open": "{name} öffnet den {trunk, select, left {linken} other {rechten}} Koffer",
+    "returned": "Nach dem Tabu genommen, zurück an {name}: {amount, plural, one {# Million} other {# Millionen}}",
+    "split": "In den Koffern von {name} waren {left, plural, one {# Million} other {# Millionen}} links und {right, plural, one {# Million} other {# Millionen}} rechts",
+    "take": "{name} nimmt {amount, plural, one {# Million} other {# Millionen}} aus dem {trunk, select, left {linken} other {rechten}} Koffer",
+    "timeUp": "Die Zeit von {name} ist abgelaufen"
+  },
+  "notice": {
+    "taboos": "Tabus der Karte"
+  },
+  "out": {
+    "broke": "Out! {name} bricht das echte Tabu und zahlt {amount, plural, one {# Million} other {# Millionen}} an {other}",
+    "cheated": "Out! {name} deckt etwas anderes auf, als versiegelt war, und zahlt {amount, plural, one {# Million} other {# Millionen}} an {other}",
+    "missed": "Out! {name} gibt nicht rechtzeitig eine Karte ab und zahlt {amount, plural, one {# Million} other {# Millionen}} an {other}",
+    "none": "{name} bricht kein echtes Tabu und entkommt mit {amount, plural, one {# Million} other {# Millionen}}",
+    "split": "Out! {name} deckt die Aufteilung des Geldes nicht auf und zahlt {amount, plural, one {# Million} other {# Millionen}} an {other}",
+    "withheld": "Out! {name} deckt das echte Tabu nicht rechtzeitig auf und zahlt {amount, plural, one {# Million} other {# Millionen}} an {other}"
+  },
+  "param": {
+    "takes": "{value, plural, one {# Mal} other {# Mal}}",
+    "trunk": "{value, select, left {Links} right {Rechts} other {Egal welcher}}"
+  },
+  "presentation": {
+    "points": {
+      "attack": "Der Angreifer öffnet die Koffer, nimmt das Geld und beendet den Angriff vor Ablauf der Zeit, ohne das echte Tabu zu brechen.",
+      "card": "Der Verteidiger legt eine Karte mit 3 Tabus vor: Nur eines ist echt, oder keines, und niemand sonst weiß, welches.",
+      "out": "Wer das echte Tabu bricht, ist out und zahlt 100 Millionen. Ein zweites Out kostet alles und beendet die Partie.",
+      "talk": "Alles, was im Chat steht, zählt: Manche Tabus verbieten beiden Spielern ein Wort, ein Fragezeichen oder eine Ziffer."
+    },
+    "rooms": "Erstelle einen Raum oder tritt einem bei, um mit anderen zu spielen.",
+    "summary": "Ein Duell unter Dieben aus der Reihe Liar Game: Abwechselnd räumt ein Spieler die beiden Koffer des anderen aus, dessen drei Tabus bestimmte Handlungen verbieten. Höchstens eines davon ist echt, und der Verteidiger lügt, so viel er will.",
+    "tagline": "Drei Handlungen sind verboten. Nur eine ist eine Falle.",
+    "title": "Die drei Tabus"
+  },
+  "refusal": {
+    "bothEnds": "„Beenden“ und das Ablaufen der Zeit können nicht beide tabu sein: Der Angriff könnte nie enden.",
+    "reduced": "Auf einer Karte mit 2 Tabus passen „Schutz“ und „Pflicht“ nicht zusammen.",
+    "spent": "Diese Familie hat dir schon ein echtes Tabu geliefert: Bis zum nächsten Out darf sie nur falsche liefern.",
+    "truth": "Wähle das echte Tabu oder keines.",
+    "twice": "Deine Karte verbietet das schon, ganz oder teilweise.",
+    "unavoidable": "Deine Koffer enthalten zu wenig: Niemand könnte dieses Tabu vermeiden.",
+    "unbreakable": "Mit deinem Geld und der Zeit des Angriffs könnte niemand dieses Tabu brechen."
+  },
+  "rules": {
+    "aim": {
+      "money": "Jeder Spieler beginnt mit 100 Millionen. Wer am Ende mehr Geld hat, gewinnt.",
+      "title": "Das Ziel",
+      "turns": "Die Spieler greifen abwechselnd an, jeder 2- bis 4-mal, wie vor der Partie gewählt. Der erste Angreifer wird ausgelost."
+    },
+    "attack": {
+      "acts": "Der Angreifer liest die Karte 5 Sekunden lang, dann öffnet und schließt er die Koffer, nimmt beliebige Beträge, so oft er will, und klickt auf „Beenden“. Was er nimmt, gehört ihm sofort.",
+      "end": "Der Angriff endet mit „Beenden“, mit dem Ablauf der Zeit oder mit einem Out.",
+      "timeOut": "Ein Angreifer, der die Zeit ablaufen lässt, ist nicht out, es sei denn, genau das war das echte Tabu. Dafür hat seine nächste Karte nur 2 Tabus, nie „Schutz“ und „Pflicht“ zusammen.",
+      "title": "Der Angriff",
+      "words": "Beide Spieler reden im Chat des Raums und dürfen lügen. Die Tabus der Familie „Worte“ gelten für beide: Bricht der Verteidiger sein eigenes, ist er out."
+    },
+    "card": {
+      "family": "Eine Familie, die ein echtes Tabu geliefert hat, liefert demselben Spieler bis zum nächsten Out kein weiteres echtes. Ein falsches darf sie weiterhin liefern.",
+      "refused": "Die Karte lehnt zwei Tabus ab, von denen eines das andere einschließt, ein Tabu, das niemand brechen oder vermeiden könnte, und „Beenden“ zusammen mit dem Ablauf der Zeit.",
+      "split": "Er teilt sein ganzes Geld auf seine zwei Koffer auf: Die Summe ist öffentlich, die Aufteilung geheim, bis ein Koffer geöffnet wird.",
+      "taboos": "Der Verteidiger wählt 3 Tabus aus dem Katalog: Alle können sie lesen.",
+      "title": "Die Karte des Verteidigers",
+      "truth": "Heimlich bestimmt er eines davon als echt, oder keines: ein Bluff. Die anderen verbieten nichts."
+    },
+    "catalogue": {
+      "duty": {
+        "name": "Pflicht",
+        "taboos": "Am Ende des Angriffs den linken Koffer nicht, den rechten nicht oder gar keinen geöffnet haben; weniger als 1, 10 oder 30 Millionen genommen haben"
+      },
+      "end": {
+        "name": "Ende",
+        "taboos": "Auf „Beenden“ klicken; die Zeit ablaufen lassen; den Angriff in den ersten 30, 60 oder 120 Sekunden beenden"
+      },
+      "family": "Familie",
+      "guard": {
+        "name": "Schutz",
+        "taboos": "Einen Koffer öffnen (den linken, den rechten oder egal welchen); mehr als 5, 10, 20 oder 50 Millionen auf einmal nehmen; insgesamt mehr als 10, 20 oder 50 Millionen nehmen; mehr als 1, 2, 3 oder 5 Mal Geld nehmen"
+      },
+      "taboos": "Tabus",
+      "talk": {
+        "name": "Worte, für beide Spieler",
+        "taboos": "Ein vom Verteidiger gewähltes Wort schreiben, egal ob groß oder klein, mit oder ohne Akzente; ein Fragezeichen schreiben; eine Ziffer schreiben"
+      },
+      "title": "Der Katalog",
+      "way": {
+        "name": "Vorgehen",
+        "taboos": "Einen Koffer schließen; am Ende des Angriffs einen Koffer offen lassen"
+      }
+    },
+    "end": {
+      "tie": "Bei gleich viel Geld folgt ein Sudden Death: ein weiterer Angriff für jeden, bis ein Spieler mehr hat als der andere.",
+      "title": "Das Ende der Partie",
+      "winner": "Die Partie endet, sobald alle Angriffe gespielt sind, oder sofort mit dem zweiten Out eines Spielers."
+    },
+    "fair": {
+      "draw": "Niemand wählt den ersten Angreifer: Jeder Spieler gibt am Start einen versiegelten Zufallsanteil, und der Angreifer wird aus beiden Anteilen ausgelost, auf jeder Seite gleich.",
+      "judged": "Kein Schiedsrichter: Jede Seite prüft die Handlungen und die Nachrichten in derselben Reihenfolge. Die erste Handlung, die das echte Tabu bricht, ist das Out, und nichts danach zählt, wann auch immer aufgedeckt wird.",
+      "sealed": "Das echte Tabu und die Aufteilung sind versiegelt: Die Seite des Verteidigers sendet ihre Hashes, jeden mit einem zufälligen Salt, und deckt beides auf, sobald es so weit ist. Niemand, nicht einmal der Server, liest sie vorher. Eine neu geladene Seite behält sie, außer ihr Speicher ist blockiert.",
+      "title": "Fairness"
+    },
+    "out": {
+      "kept": "Das vor dem Tabu genommene Geld bleibt beim Angreifer. Was er beim Brechen des Tabus oder danach nimmt, geht zurück.",
+      "missed": "Ein Verteidiger, der nicht rechtzeitig eine Karte abgibt, ist out.",
+      "price": "Der Spieler, der das echte Tabu bricht, ist out: Er zahlt dem anderen 100 Millionen, oder alles, was er hat, wenn es weniger ist, und der Angriff endet.",
+      "second": "Das zweite Out eines Spielers kostet ihn sein ganzes Geld und beendet die Partie.",
+      "title": "Out",
+      "withheld": "Ein Verteidiger, dessen Seite die Aufteilung oder das echte Tabu nicht binnen 15 Sekunden oder anders als versiegelt aufdeckt, ist out."
+    },
+    "summary": "Regeln der drei Tabus",
+    "title": "Regeln"
+  },
+  "seat": {
+    "free": "Freier Platz",
+    "gain": "{sign, select, plus {+} other {−}}{amount, plural, one {# Million} other {# Millionen}}",
+    "leave": "Platz verlassen",
+    "money": "{amount, plural, one {# Million} other {# Millionen}}",
+    "outs": "{count, plural, one {# Out} other {# Outs}} von 2",
+    "release": "Platz freigeben",
+    "role": "{role, select, attacker {Greift an} other {Verteidigt}}",
+    "take": "Hinsetzen"
+  },
+  "sentence": {
+    "close": "Einen Koffer schließen",
+    "early": "Den Angriff in {value, plural, one {der ersten Sekunde} other {den ersten # Sekunden}} beenden",
+    "emptyHanded": "Am Ende des Angriffs weniger als {value, plural, one {# Million} other {# Millionen}} genommen haben",
+    "finish": "Auf „Beenden“ klicken",
+    "leaveOpen": "Am Ende des Angriffs einen Koffer offen lassen",
+    "number": "Eine Ziffer schreiben",
+    "open": "{value, select, left {Den linken Koffer} right {Den rechten Koffer} other {Einen Koffer}} öffnen",
+    "question": "Ein Fragezeichen schreiben",
+    "skip": "Am Ende des Angriffs {value, select, left {den linken Koffer nicht} right {den rechten Koffer nicht} other {keinen Koffer}} geöffnet haben",
+    "takeOver": "Mehr als {value, plural, one {# Million} other {# Millionen}} auf einmal nehmen",
+    "takes": "Mehr als {value, plural, one {# Mal} other {# Mal}} Geld nehmen",
+    "timeOut": "Die Zeit ablaufen lassen",
+    "totalOver": "Insgesamt mehr als {value, plural, one {# Million} other {# Millionen}} nehmen",
+    "word": "Das Wort „{value}“ schreiben"
+  },
+  "table": {
+    "action": {
+      "rematch": "Nochmal spielen",
+      "talk": "Zum Reden bringen"
+    },
+    "amount": "{amount, plural, one {# Million} other {# Millionen}}",
+    "card": "Tabu-Karte",
+    "defend": "Deine Koffer sind in fremden Händen: Dir bleibt nur der Chat.",
+    "history": "Angriffe der Partie",
+    "info": {
+      "suddenDeath": "Sudden Death",
+      "terms": "{attacks, plural, one {Je # Angriff} other {Je # Angriffe}} · {unit, select, minutes {{count} Min.} other {{count} s}} pro Angriff",
+      "turn": "Angriff {number} von {count}"
+    },
+    "match": "Partie {number}:",
+    "pastMatches": "Gespielte Partien",
+    "result": "{end, select, outs {{winner} gewinnt: {loser} ist zum zweiten Mal out} other {{winner} gewinnt, {won, plural, one {# Million} other {# Millionen}} zu {kept, plural, one {# Million} other {# Millionen}}}}",
+    "spectators": "{count, plural, one {# Zuschauer} other {# Zuschauer}}",
+    "start": {
+      "attackCount": "{count, plural, one {# Angriff} other {# Angriffe}}",
+      "attackTime": "Zeit pro Angriff",
+      "attacks": "Angriffe pro Spieler"
+    },
+    "status": {
+      "attack": "Du greifst an: Nimm, was du kannst, und hüte dich vor den Tabus.",
+      "attacking": "{attacker} raubt {defender} aus…",
+      "away": "Warte auf die Rückkehr von {names}…",
+      "compose": "Du verteidigst: Stell deine Karte zusammen.",
+      "composing": "{name} stellt eine Karte zusammen…",
+      "defend": "{name} ist an deinen Koffern: Provoziere einen Fehler.",
+      "drawing": "Die Partie beginnt: Warte auf {names}.",
+      "lost": "Diese Seite hat die Geheimnisse deiner Karte verloren: Sie kann sie nicht aufdecken.",
+      "missed": "Die Zeit ist um: {name} hat keine Karte abgegeben…",
+      "over": "Die Partie ist vorbei.",
+      "read": "Lies die Karte: Der Angriff beginnt gleich…",
+      "revealing": "Der Umschlag von {name} wird geöffnet…",
+      "sealing": "Deine Karte ist unterwegs…",
+      "seated": "{count, plural, one {# Spieler sitzt} other {# Spieler sitzen}}: Die Partie braucht zwei Spieler.",
+      "splitting": "{name} entriegelt die Koffer…",
+      "telling": "Der Angriff ist vorbei: Der Umschlag wird geöffnet…"
+    },
+    "vault": "Tresorraum von {name}"
+  },
+  "take": {
+    "all": "Alles",
+    "from": "{trunk, select, left {Linker Koffer} other {Rechter Koffer}}: noch {amount, plural, one {# Million} other {# Millionen}}",
+    "integer": "Nimm ganze Millionen",
+    "label": "Nehmen (Millionen)",
+    "max": "Höchstens {max, plural, one {# Million} other {# Millionen}}",
+    "min": "Mindestens {min, plural, one {# Million} other {# Millionen}}",
+    "none": "Öffne einen Koffer, um seinen Inhalt zu sehen.",
+    "required": "Gib einen Betrag ein",
+    "side": "{trunk, select, left {Links} other {Rechts}}",
+    "submit": "Nehmen",
+    "trunk": "Koffer, aus dem du nimmst"
+  },
+  "trunk": {
+    "amount": "{amount, plural, one {# Million} other {# Millionen}}",
+    "close": "Schließen",
+    "closeIt": "Den {trunk, select, left {linken} other {rechten}} Koffer schließen",
+    "name": "{trunk, select, left {Linker Koffer} other {Rechter Koffer}}",
+    "open": "Öffnen",
+    "openIt": "Den {trunk, select, left {linken} other {rechten}} Koffer öffnen",
+    "secret": "Nur du siehst es"
+  },
+  "truth": {
+    "none": "Kein Tabu war echt: ein Bluff",
+    "number": "Tabu {number} war echt",
+    "unknown": "Das echte Tabu bleibt unbekannt"
+  }
+}

@@ -34,6 +34,8 @@ export interface Settlement {
     readonly out: Out | null;
     /** The acts which count, the one breaking the true taboo the last */
     readonly acts: ReadonlyArray<Act>;
+    /** Everything done, the acts after it included: what the pages showed until it was revealed */
+    readonly done: ReadonlyArray<Act>;
     /** The money given back to the defender, in millions: the take breaking the true taboo, and the ones after it */
     readonly returned: number;
     /** The money of each player before the attack, then once it is settled */
@@ -77,6 +79,7 @@ export function settle(rules: ThreeTaboosRules, { attacker, acts, money, outs }:
     const settlement: Settlement = {
         out: null,
         acts: broken === null ? acts : acts.slice(0, broken + 1),
+        done: acts,
         returned: totalTaken(progressOf(acts)) - loot,
         before: money,
         after: looted,

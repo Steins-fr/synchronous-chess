@@ -1,0 +1,21 @@
+<app-room-layout #layout [dimContent]="false" [game]="game" [room]="room()">
+    <app-taboo-presentation roomPresentation />
+    @if (room(); as myRoom) {
+    <app-three-taboos-table #threeTaboosTable [room]="myRoom" [hiddenAuthors]="layout.hiddenAuthors()" (talk)="layout.showChat()" />
+    <details class="rules-details">
+        <summary>{{ 'taboo.rules.summary' | transloco }}</summary>
+        <app-taboo-rules [withTitle]="false" />
+    </details>
+    } @else {
+    <app-taboo-rules />
+    }
+    <!-- The taboos on the table, above the chat lying over it on a phone -->
+    @if (table(); as shown) {
+    <app-taboo-notice [notice]="shown.notice()" chatNotice />
+    }
+    <!-- The history of the table, in the panel of the room -->
+    @if (table(); as table) {
+    <app-room-history [currentTitle]="'taboo.table.history' | transloco" [current]="table.history()"
+        [pastTitle]="'taboo.table.pastMatches' | transloco" [past]="table.pastResults()" roomHistory />
+    }
+</app-room-layout>

@@ -1,0 +1,20 @@
+<ng-container *transloco="let t; prefix: 'taboo.card'">
+    <span class="number grid size-8 shrink-0 place-items-center rounded-full border-2 border-app-card-ink font-serif text-lg font-bold" aria-hidden="true">{{ number() }}</span>
+    <span class="min-w-0 flex-1 text-sm leading-tight font-medium wrap-anywhere @3xl:flex-none @3xl:text-base">
+        <span class="sr-only">{{ t('number', { number: number() }) }}</span>
+        {{ view().text.key | transloco: view().text.params }}
+        @if (view().both) {
+        <span class="both block text-xs font-normal">{{ t('both') }}</span>
+        }
+        @if (view().state === states.BROKEN) {
+        <span class="block text-xs font-bold text-app-stamp">{{ t('broken') }}</span>
+        }
+    </span>
+    @if (view().mine) {
+    <!-- Its page only holds it: nothing tells the attacker which card it is -->
+    <span class="mine flex shrink-0 items-center gap-1 text-xs font-bold text-app-wax"><span class="wax size-4 rounded-full" aria-hidden="true"></span>{{ t('mine') }}</span>
+    }
+    @if (view().state === states.TRUE || view().state === states.DUMMY) {
+    <span class="stamp" animate.enter="stamp-pressed">{{ view().state === states.TRUE ? t('true') : t('dummy') }}</span>
+    }
+</ng-container>
