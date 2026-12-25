@@ -162,9 +162,11 @@ describe('EdenTableComponent', { timeout: 30_000 }, () => {
         await until(() => status() === PICK);
     }
 
-    /** Bob, Carol and Dave vote */
+    /** Bob, Carol and Dave vote, one after the other: at once, their hashes would order them on the chain by chance */
     async function othersVote(apples: ReadonlyArray<Apple>): Promise<void> {
-        await Promise.all(apples.map((apple: Apple, index: number) => of(OTHERS[index]).vote(apple)));
+        for (const [index, apple] of apples.entries()) {
+            await of(OTHERS[index]).vote(apple);
+        }
     }
 
     beforeEach(() => {
