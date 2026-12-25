@@ -38,7 +38,8 @@ export function realTimeClock<Session extends RealTimeSession>(session: Signal<S
         const tick = (): void => {
             const time: number = current.clock.now();
             now.set(time);
-            const end: number | null = options.end(current);
+            // The match may be over, or another one cleared the table, before the effect stops the clock
+            const end: number | null = options.running(current) ? options.end(current) : null;
             if (end !== null && time >= end && time - claimedAt >= CLAIM_RETRY && current.myIndex() !== null) {
                 claimedAt = time;
                 current.claimTimeout();
