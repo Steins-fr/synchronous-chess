@@ -16,6 +16,8 @@ export enum BlockChainName {
     FIXED_ROULETTE = 'fixed',
     /** The Infection Game */
     INFECTION = 'infection',
+    /** The Three Taboos, the chat of its room included */
+    TABOO = 'taboo',
     /** The private conversations of a game, encrypted to their members */
     PRIVATE = 'private',
 }
