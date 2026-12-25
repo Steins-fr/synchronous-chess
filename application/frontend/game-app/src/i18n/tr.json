@@ -31,8 +31,8 @@
     "title": "Eşzamanlı Satranç"
   },
   "cheat": {
-    "flagged": "{author} kullanıcısının {index}. mesajı ({chain, select, chess {satranç} chat {sohbet} poker {poker} roulette {rulet} bid {açık artırma pokeri} minority {azınlık oyunu} private {özel konuşma} contraband {kaçakçılık} eden {Aden Bahçesi} fixed {sabit rulet} infection {enfeksiyon oyunu} other {}}) {reporters} tarafından hile olarak bildirildi",
-    "ignored": "{author} kullanıcısının bir mesajı ({chain, select, chess {satranç} chat {sohbet} poker {poker} roulette {rulet} bid {açık artırma pokeri} minority {azınlık oyunu} private {özel konuşma} contraband {kaçakçılık} eden {Aden Bahçesi} fixed {sabit rulet} infection {enfeksiyon oyunu} other {}}) {sequencer} tarafından yok sayıldı, bildirenler: {reporters}"
+    "flagged": "{author} kullanıcısının {index}. mesajı ({chain, select, chess {satranç} chat {sohbet} poker {poker} roulette {rulet} bid {açık artırma pokeri} minority {azınlık oyunu} private {özel konuşma} contraband {kaçakçılık} eden {Aden Bahçesi} fixed {sabit rulet} infection {enfeksiyon oyunu} taboo {üç tabu} other {}}) {reporters} tarafından hile olarak bildirildi",
+    "ignored": "{author} kullanıcısının bir mesajı ({chain, select, chess {satranç} chat {sohbet} poker {poker} roulette {rulet} bid {açık artırma pokeri} minority {azınlık oyunu} private {özel konuşma} contraband {kaçakçılık} eden {Aden Bahçesi} fixed {sabit rulet} infection {enfeksiyon oyunu} taboo {üç tabu} other {}}) {sequencer} tarafından yok sayıldı, bildirenler: {reporters}"
   },
   "dialog": {
     "cancel": "İptal",
