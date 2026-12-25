@@ -1,9 +1,9 @@
 import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { signed } from '@app/modules/commit-reveal/helpers/table-texts.helper';
+import { BanknotesComponent } from '@app/modules/game-table/components/banknotes/banknotes.component';
 import { TranslocoDirective, TranslocoPipe } from '@jsverse/transloco';
 import { Team } from '../../classes/rules/contraband-rules';
-import { ContrabandMoneyComponent } from '../contraband-money/contraband-money.component';
 
 /** The part of a player in the game in progress */
 export enum CustomsRole {
@@ -19,7 +19,7 @@ export enum CustomsRole {
 @Component({
     selector: 'app-contraband-seat',
     templateUrl: './contraband-seat.component.html',
-    imports: [ContrabandMoneyComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
+    imports: [BanknotesComponent, MatButtonModule, TranslocoDirective, TranslocoPipe],
     host: {
         'class': 'table-seat border-l-4',
         '[id]': '"seat-" + seat()',

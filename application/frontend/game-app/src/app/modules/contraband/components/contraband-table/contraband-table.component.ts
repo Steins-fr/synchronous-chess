@@ -11,6 +11,8 @@ import { SECONDS_PER_MINUTE, setupTimeOptions, signed } from '@app/modules/commi
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { touchedError } from '@app/modules/form/field-error';
 import { StakeFieldComponent } from '@app/modules/form/stake-field/stake-field.component';
+import { BanknotesComponent } from '@app/modules/game-table/components/banknotes/banknotes.component';
+import { Bar, TrunkComponent, TRUNK_REVEAL, TrunkReveal } from '@app/modules/game-table/components/trunk/trunk.component';
 import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
 import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { ChipFlight, ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
@@ -39,9 +41,7 @@ import { Crossing } from '../../classes/rules/schedule';
 import { ContrabandResult, ContrabandStanding } from '../../classes/rules/standings';
 import { CrossingEvent, eventText, lastSettled, SettledEvent, trunkText } from '../../helpers/contraband-texts.helper';
 import { HeardContrabandTable, RevealTimes, tableSounds, TimedSound } from '../../helpers/table-sound.helper';
-import { ContrabandMoneyComponent } from '../contraband-money/contraband-money.component';
 import { ContrabandSeatComponent, CustomsRole } from '../contraband-seat/contraband-seat.component';
-import { Bar, ContrabandTrunkComponent, TRUNK_REVEAL, TrunkReveal } from '../contraband-trunk/contraband-trunk.component';
 
 /** The options of the session of the table: the rules of the game, lighter ones for the specs */
 export const CONTRABAND_SESSION_OPTIONS = new InjectionToken<ContrabandSessionOptions>('CONTRABAND_SESSION_OPTIONS', { factory: (): ContrabandSessionOptions => ({}) });
@@ -161,7 +161,7 @@ interface LiveTable {
     templateUrl: './contraband-table.component.html',
     styleUrl: './contraband-table.component.scss',
     imports: [
-        ChipFlightsComponent, ChoiceFieldComponent, ContrabandMoneyComponent, ContrabandSeatComponent, ContrabandTrunkComponent, MatButtonModule, MatchSetupComponent, StakeFieldComponent, SteadyHeightDirective,
+        BanknotesComponent, ChipFlightsComponent, ChoiceFieldComponent, ContrabandSeatComponent, MatButtonModule, MatchSetupComponent, StakeFieldComponent, SteadyHeightDirective, TrunkComponent,
         TranslocoDirective, TranslocoPipe,
     ],
     // The panel of the room narrows the table, not the window: the table lays itself out by its own width
@@ -225,7 +225,7 @@ export class ContrabandTableComponent implements OnDestroy {
         validate(path.amount, ({ value }) => Number.isInteger(value())
             ? undefined
             : { kind: 'integer', message: this.key(marker('table.pack.integer', undefined, 'contraband')) });
-    }, { name: 'contraband-trunk' });
+    }, { name: 'trunk' });
     /** The amount the inspector doubts, empty for each game */
     private readonly doubtModel: WritableSignal<Readonly<{ amount: number | null }>> = linkedSignal({ source: () => this.clock.roundKey(), computation: () => ({ amount: null }) });
     protected readonly doubtForm = form(this.doubtModel, (path) => {

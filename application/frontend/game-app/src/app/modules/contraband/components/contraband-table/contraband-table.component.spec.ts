@@ -5,6 +5,7 @@ import { Applied } from '@app/modules/commit-reveal/classes/applied';
 import { SeededRandom } from '@app/modules/commit-reveal/classes/seeded-random';
 import { PhaseClock } from '@app/modules/commit-reveal/helpers/phase-clock.helper';
 import { ChipFlightsComponent } from '@app/modules/game-table/components/chip-flights/chip-flights.component';
+import { TRUNK_REVEAL, TrunkReveal } from '@app/modules/game-table/components/trunk/trunk.component';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { PrivatePayloads } from '@app/modules/private-conversations/classes/private-messages';
 import { MatchLeaveWarning } from '@app/modules/room-layout/match-leave-warning';
@@ -23,7 +24,6 @@ import { CBGameSessionType, ContrabandPayloads } from '../../classes/game-sessio
 import { ContrabandSession } from '../../classes/game-sessions/contraband-session';
 import { ContrabandGameState, ContrabandPhase } from '../../classes/rules/contraband-game-state';
 import { Call, CallKind, CONTRABAND_RULES, ContrabandRules, ContrabandSetup, ContrabandVariant } from '../../classes/rules/contraband-rules';
-import { TRUNK_REVEAL, TrunkReveal } from '../contraband-trunk/contraband-trunk.component';
 import { CONTRABAND_SESSION_OPTIONS, ContrabandTableComponent } from './contraband-table.component';
 
 type Payloads = ContrabandPayloads & PrivatePayloads;
@@ -664,7 +664,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
         }
 
         const gains = (): string[] => Array.from(element().querySelectorAll('.gain'), (gain: Element) => gain.textContent?.trim() as string);
-        const trunk = (): HTMLElement => element().querySelector('app-contraband-trunk') as HTMLElement;
+        const trunk = (): HTMLElement => element().querySelector('app-trunk') as HTMLElement;
 
         function hide(hidden: boolean): void {
             vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
@@ -1050,7 +1050,7 @@ describe('ContrabandTableComponent', { timeout: 30_000 }, () => {
 
         // Then the trunk fills with the money typed
         expect(stakeFieldInput(element(), 'Trunk (millions)').value).toEqual('50');
-        expect(element().querySelectorAll('app-contraband-trunk .banknotes')).toHaveLength(5);
+        expect(element().querySelectorAll('app-trunk .banknotes')).toHaveLength(5);
 
         // When
         await click('Pack the trunk');

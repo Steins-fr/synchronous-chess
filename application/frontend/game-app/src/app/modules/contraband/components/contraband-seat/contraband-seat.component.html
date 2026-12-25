@@ -8,7 +8,7 @@
         }
         @if (money !== null && !absent() && !canLeave() && !canRelease()) {
         <!-- The money left in its ATM, in banknotes, beside its name: a seat of a phone, or one telling its player is late, has no room for them -->
-        <span class="ml-auto hidden shrink-0 @md:block"><app-contraband-money class="align-middle" [amount]="money" /></span>
+        <span class="ml-auto hidden shrink-0 @md:block"><app-banknotes class="align-middle" [amount]="money" /></span>
         }
     </span>
     @if (role(); as part) {

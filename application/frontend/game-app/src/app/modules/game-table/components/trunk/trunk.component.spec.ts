@@ -1,9 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { Bar, ContrabandTrunkComponent } from './contraband-trunk.component';
+import { Bar, TrunkComponent } from './trunk.component';
 
-describe('ContrabandTrunkComponent', () => {
-    let fixture: ComponentFixture<ContrabandTrunkComponent>;
+describe('TrunkComponent', () => {
+    let fixture: ComponentFixture<TrunkComponent>;
 
     const host = (): HTMLElement => fixture.nativeElement;
     /** The bundles of 10 million it shows, then its loose banknotes */
@@ -15,7 +15,7 @@ describe('ContrabandTrunkComponent', () => {
     }
 
     beforeEach(async () => {
-        fixture = TestBed.createComponent(ContrabandTrunkComponent);
+        fixture = TestBed.createComponent(TrunkComponent);
         await fixture.whenStable();
     });
 

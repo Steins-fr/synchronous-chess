@@ -48,7 +48,7 @@
             <div class="flex flex-col items-center gap-1 text-center">
                 <!-- Tracked by its game: each one brings its own trunk -->
                 @for (trunk of [customs.trunk]; track trunk.crossing) {
-                <app-contraband-trunk data-place="trunk" animate.enter="trunk-arrives" [style.--arrival]="customs.posts[0]?.role === roles.SMUGGLER ? '-4rem' : '4rem'"
+                <app-trunk data-place="trunk" animate.enter="trunk-arrives" [style.--arrival]="customs.posts[0]?.role === roles.SMUGGLER ? '-4rem' : '4rem'"
                     [open]="trunk.open" [opening]="trunk.opening" [bar]="trunk.bar" [amount]="canPack() ? typed() : trunk.amount">
                     @if (customs.stamp; as stamp) {
                     <p id="call" class="m-0 flex min-h-11 min-w-28 -rotate-5 flex-col items-center justify-center rounded-md border-2 border-app-stamp bg-app-stamp-paper px-3 text-sm leading-tight font-bold whitespace-nowrap text-app-stamp shadow-md"
@@ -59,7 +59,7 @@
                         }
                     </p>
                     }
-                </app-contraband-trunk>
+                </app-trunk>
                 }
                 <p id="trunk" class="m-0 text-lg font-medium">{{ customs.trunk.text.key | transloco: customs.trunk.text.params }}</p>
                 <p id="trunk-limit" class="m-0 text-sm" [class.min-h-lh]="variant() === variants.CLASSIC">
@@ -218,6 +218,6 @@
 
     <!-- The money moved: the gold bar of a trunk, else banknotes -->
     <app-chip-flights #chipFlights>
-        <ng-template #money let-amount><app-contraband-money [amount]="amount" [gold]="shown.customs?.trunk.bar === bars.GOLD" /></ng-template>
+        <ng-template #money let-amount><app-banknotes [amount]="amount" [gold]="shown.customs?.trunk.bar === bars.GOLD" /></ng-template>
     </app-chip-flights>
 </section>

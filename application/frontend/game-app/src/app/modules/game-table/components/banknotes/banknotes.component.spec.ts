@@ -1,15 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { ContrabandMoneyComponent } from './contraband-money.component';
+import { BanknotesComponent } from './banknotes.component';
 
-describe('ContrabandMoneyComponent', () => {
-    let fixture: ComponentFixture<ContrabandMoneyComponent>;
+describe('BanknotesComponent', () => {
+    let fixture: ComponentFixture<BanknotesComponent>;
 
     const host = (): HTMLElement => fixture.nativeElement;
     const piles = (): string[] => Array.from(host().querySelectorAll<HTMLElement>('.pile'), (pile: HTMLElement) => pile.dataset['bundles'] as string);
 
     beforeEach(() => {
-        fixture = TestBed.createComponent(ContrabandMoneyComponent);
+        fixture = TestBed.createComponent(BanknotesComponent);
     });
 
     test.each([
