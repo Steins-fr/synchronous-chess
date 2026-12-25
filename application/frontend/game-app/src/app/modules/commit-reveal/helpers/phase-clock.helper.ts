@@ -25,6 +25,8 @@ export interface ClockedSession {
 export interface PhaseClockOptions<Session extends ClockedSession> {
     /** The players away who give the phase more time, once: by default, every player it waits for who is away */
     readonly extendingAway?: (session: Session) => ReadonlyArray<string>;
+    /** The seconds the phase lasted before the page saw it, a page reloaded: none by default, its clock starting again */
+    readonly elapsed?: (session: Session) => number;
 }
 
 /** The clock of the phase in progress, for the players it waits for */
@@ -77,7 +79,7 @@ export function phaseClock<Session extends ClockedSession>(session: Signal<Sessi
         times: () => {
             clocked = roundKey();
             return {
-                turnTime: session().voidedClaims() > voidedAt() ? RETRY_TIME : session().phaseTime(),
+                turnTime: session().voidedClaims() > voidedAt() ? RETRY_TIME : session().phaseTime() - (options.elapsed?.(session()) ?? 0),
                 awayTime: session().rules.awayTime,
             };
         },

@@ -127,6 +127,8 @@ export class RoomLayoutComponent {
     private readonly chat = viewChild(ChatComponent);
     private readonly chatButton = viewChild<string, ElementRef<HTMLElement>>('chatButton', { read: ElementRef });
     protected readonly unread = computed<number>(() => this.chat()?.unread() ?? 0);
+    /** The players whose messages the local player hides in the chat: a game showing them out of it hides them too */
+    public readonly hiddenAuthors = computed<ReadonlySet<string>>(() => this.chat()?.hiddenAuthors() ?? new Set());
     /** When the mute of the local player in the chat ends: the conversations of the players follow it */
     protected readonly mutedUntil = computed<number | undefined>(() => this.chat()?.mutedUntil());
     private readonly privateTalk = viewChild(PrivateConversationsComponent);
@@ -134,6 +136,8 @@ export class RoomLayoutComponent {
     protected readonly privateUnread = computed<number>(() => this.privateTalk()?.unread() ?? 0);
     // The panel opened over the game pushed an entry to the browser history, which the back gesture removes
     private panelInHistory: boolean = false;
+    /** The game leads the local player to the chat, its panel opening */
+    private writesOnceOpen: boolean = false;
 
     public constructor() {
         const destroyRef: DestroyRef = inject(DestroyRef);
@@ -191,6 +195,14 @@ export class RoomLayoutComponent {
         this.togglePanel(RoomPanel.PRIVATE, true);
     }
 
+    /** The game leads the local player to the chat of the room: the panel opens on it, its message to write */
+    public showChat(): void {
+        // The panel over the game takes the focus once it is open: the message takes it back
+        this.writesOnceOpen ||= this.panel() === null;
+        this.togglePanel(RoomPanel.CHAT, true);
+        this.focusMessage();
+    }
+
     /** Shows a content of the panel, which another one shown gives way to, or closes it */
     protected togglePanel(panel: RoomPanel, open: boolean): void {
         if (this.wide()) {
@@ -222,12 +234,21 @@ export class RoomLayoutComponent {
         }
     }
 
-    /** The sidenav closed by itself: Escape, or a click beside it */
+    /** The sidenav open, or closed by itself: Escape, or a click beside it */
     protected onPanelOpenedChange(opened: boolean): void {
         const panel: RoomPanel | null = this.panel();
         if (!opened && panel !== null) {
             this.togglePanel(panel, false);
         }
+        if (opened && this.writesOnceOpen) {
+            this.focusMessage();
+        }
+        this.writesOnceOpen = false;
+    }
+
+    /** The message to write in the chat, once the panel shows it */
+    private focusMessage(): void {
+        afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>('#room-chat textarea')?.focus(), { injector: this.injector });
     }
 
     /** The chat beside the game as the user left it, on a page showing it there */

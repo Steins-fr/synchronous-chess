@@ -14,6 +14,7 @@ import { ChatPreferencesService } from '@app/services/chat-preferences/chat-pref
 import { HTTP_API_SERVER } from '@app/services/room-api/http-api-server.token';
 import { RoomSocketApi } from '@app/services/room-api/room-socket.api';
 import { Room } from '@app/services/room-manager/classes/room/room';
+import { Player } from '@app/services/room-manager/classes/player/player';
 import MessageOriginType from '@app/services/room-manager/classes/webrtc/messages/message-origin.types';
 import RoomSetupService from '@app/services/room-setup/room-setup.service';
 import { RoomGame } from '@protocol/room-game.enum';
@@ -40,6 +41,19 @@ class HistoryHostComponent {
     public readonly room = signal<Room<ChatPayloads> | undefined>(undefined);
     public readonly sideChat = signal<boolean>(true);
     protected readonly game: RoomGame = RoomGame.SEVENTEEN_POKER;
+}
+
+/** A page reminding of its game above the chat */
+@Component({
+    imports: [RoomLayoutComponent],
+    template: `
+<app-room-layout [game]="game" [room]="room()">
+    <p class="notice" chatNotice>Mind the taboos</p>
+</app-room-layout>`,
+})
+class NoticeHostComponent {
+    public readonly room = signal<Room<ChatPayloads> | undefined>(undefined);
+    protected readonly game: RoomGame = RoomGame.THREE_TABOOS;
 }
 
 describe('RoomLayoutComponent', () => {
@@ -436,6 +450,86 @@ describe('RoomLayoutComponent', () => {
             expect(toggle()).toBeNull();
             expect(fixture.componentInstance['unread']()).toEqual(0);
             expect(fixture.componentInstance['watchedOnly']()).toEqual(false);
+        });
+
+        test('should tell the page whose messages the local player hides in the chat, nobody without a chat', async () => {
+            // Then
+            expect([...fixture.componentInstance.hiddenAuthors()]).toEqual([]);
+
+            // Given
+            await showRoom();
+            network.playerAdded$.next(TestHelper.cast<Player>({ name: 'bob', isLocal: false }));
+            await fixture.whenStable();
+            const toggleBob = async (): Promise<void> => {
+                (query('#chat-options') as HTMLButtonElement).click();
+                await fixture.whenStable();
+                [...document.querySelectorAll<HTMLButtonElement>('.mat-mdc-menu-panel [aria-label="Show the messages of"] button')]
+                    .find((option: HTMLButtonElement) => option.textContent.includes('bob'))?.click();
+                await fixture.whenStable();
+            };
+            expect([...fixture.componentInstance.hiddenAuthors()]).toEqual([]);
+
+            // When
+            await toggleBob();
+
+            // Then
+            expect([...fixture.componentInstance.hiddenAuthors()]).toEqual(['bob']);
+
+            // When: shown again
+            await toggleBob();
+
+            // Then
+            expect([...fixture.componentInstance.hiddenAuthors()]).toEqual([]);
+        });
+
+        test.each([
+            ['beside the game', true],
+            ['over the game', false],
+        ])('should lead the local player to the chat, %s, open already or not', async (_, isWide) => {
+            // Given
+            wideScreen.matches = isWide;
+            wideScreen.dispatchEvent(new Event('change'));
+            const pushState = vi.spyOn(history, 'pushState');
+            preferences.panelOpen.set(false);
+            await showRoom();
+
+            for (const isOpenBefore of [false, true]) {
+                expect(sidenav().opened).toEqual(isOpenBefore);
+
+                // When
+                fixture.componentInstance.showChat();
+                await fixture.whenStable();
+
+                // Then
+                expect([sidenav().opened, query('#room-chat')?.hidden, toggle().getAttribute('aria-expanded')]).toEqual([true, false, 'true']);
+                // Its message to write, once the panel is open: it takes the focus first over the game
+                await vi.waitFor(() => expect(document.activeElement?.closest('#room-chat textarea')).toBeTruthy());
+            }
+            // A single entry of the browser history, over the game only, where the chat is not remembered
+            expect(pushState).toHaveBeenCalledTimes(isWide ? 0 : 1);
+            expect(preferences.panelOpen.on()).toEqual(isWide);
+        });
+
+        test('should show what the page reminds of above the chat, in its panel', async () => {
+            // Given
+            const host: ComponentFixture<NoticeHostComponent> = TestBed.createComponent(NoticeHostComponent);
+            root = host;
+            answerOpenRooms();
+            await host.whenStable();
+
+            // Then: no chat without a room
+            expect(query('.notice')).toBeNull();
+
+            // When
+            network = new RoomNetworkMock();
+            host.componentInstance.room.set(new Room<ChatPayloads>(TestHelper.cast<RoomSocketApi>({}), network.roomNetwork));
+            roomSetupService.roomIsSetup(true);
+            await host.whenStable();
+
+            // Then
+            const notice: HTMLElement = query('#room-chat .notice') as HTMLElement;
+            expect(notice.textContent).toEqual('Mind the taboos');
+            expect(notice.compareDocumentPosition(query('#room-chat app-chat') as HTMLElement)).toEqual(Node.DOCUMENT_POSITION_FOLLOWING);
         });
 
         describe('with private conversations', () => {

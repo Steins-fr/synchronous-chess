@@ -69,7 +69,11 @@
         id="room-panel" position="end">
         @if (sideChat()) {
         <div [hidden]="shownPanel() !== panels.CHAT" class="h-full" id="room-chat">
-            <app-chat (closed)="togglePanel(panels.CHAT, false)" [closable]="true" [open]="chatOpen()" [room]="room" class="h-full" />
+            <div class="flex h-full flex-col">
+                <!-- What the game reminds of while the chat lies over it -->
+                <ng-content select="[chatNotice]"/>
+                <app-chat (closed)="togglePanel(panels.CHAT, false)" [closable]="true" [open]="chatOpen()" [room]="room" class="min-h-0 flex-1" />
+            </div>
         </div>
         }
         @if (conversations(); as conversations) {

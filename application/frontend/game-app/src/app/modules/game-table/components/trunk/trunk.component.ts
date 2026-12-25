@@ -1,5 +1,5 @@
 import { Component, computed, inject, InjectionToken, input, Signal } from '@angular/core';
-import { Money, moneyOf } from '../../helpers/money.helper';
+import { BUNDLE, Money, moneyOf } from '../../helpers/money.helper';
 
 /** How long a trunk revealed at the Contraband holds the table, in milliseconds */
 export interface TrunkReveal {
@@ -17,7 +17,7 @@ export enum Bar {
     IRON = 'iron',
 }
 
-/** The bundles its foam holds: a full trunk, 100 million */
+/** The bundles its foam holds: a full trunk, 100 million in bundles of 10 */
 const SLOTS: ReadonlyArray<number> = Array.from({ length: 10 }, (_: unknown, slot: number) => slot);
 
 /**
@@ -42,13 +42,15 @@ export class TrunkComponent {
     public readonly open = input<boolean>(false);
     /** The trunk is being revealed: it rattles, its lid lifting late */
     public readonly opening = input<boolean>(false);
-    /** The money it holds, in banknotes: a bundle for 10 million, dropping in it as the money is typed */
+    /** The money it holds, in millions, in banknotes: its bundles drop in it as the money is typed */
     public readonly amount = input<number>(0);
+    /** The money of a bundle, in millions: larger where a trunk may hold more than 100 million */
+    public readonly bundle = input<number>(BUNDLE);
     /** The bar it holds instead, in the Gold Rush */
     public readonly bar = input<Bar | null>(null);
 
     protected readonly bars = Bar;
     protected readonly slots: ReadonlyArray<number> = SLOTS;
-    protected readonly money: Signal<Readonly<Money>> = computed((): Readonly<Money> => moneyOf(this.amount()));
+    protected readonly money: Signal<Readonly<Money>> = computed((): Readonly<Money> => moneyOf(this.amount(), this.bundle()));
     protected readonly reveal: Readonly<TrunkReveal> = inject(TRUNK_REVEAL);
 }

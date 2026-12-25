@@ -6,7 +6,7 @@ describe('TrunkComponent', () => {
     let fixture: ComponentFixture<TrunkComponent>;
 
     const host = (): HTMLElement => fixture.nativeElement;
-    /** The bundles of 10 million it shows, then its loose banknotes */
+    /** The bundles it shows, then its loose banknotes */
     const banknotes = (): number[] => ['.banknotes', '.banknote-loose'].map((selector: string) => host().querySelectorAll(selector).length);
 
     async function show(inputs: Record<string, unknown>): Promise<void> {
@@ -48,6 +48,20 @@ describe('TrunkComponent', () => {
         // Then
         expect(banknotes()).toEqual([10, 0]);
         expect(host().querySelector('.banknotes')).toBe(bundle);
+    });
+
+    test('should hold more than 100 million in larger bundles', async () => {
+        // When
+        await show({ open: true, amount: 130, bundle: 20 });
+
+        // Then
+        expect(banknotes()).toEqual([6, 1]);
+
+        // When
+        await show({ amount: 200 });
+
+        // Then
+        expect(banknotes()).toEqual([10, 0]);
     });
 
     test.each([
