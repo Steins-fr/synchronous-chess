@@ -98,7 +98,9 @@ export class ThreeTaboosSession extends CommitRevealSession<
         const turn: number | null = this.defendedTurn();
         const truth: Readonly<Seal> | undefined = this._seals().get(`${ SealKind.TRUTH }:${ turn ?? -1 }`);
         const split: Readonly<Seal> | undefined = this._seals().get(`${ SealKind.SPLIT }:${ turn ?? -1 }`);
-        return truth?.kind === SealKind.TRUTH && split?.kind === SealKind.SPLIT ? { truth: truth.truth, left: split.left } : null;
+        // The seal of a split revealed is gone, a page reloaded included: the split is public from then
+        const left: number | null = this.game()?.attack()?.left ?? (split?.kind === SealKind.SPLIT ? split.left : null);
+        return truth?.kind === SealKind.TRUTH && left !== null ? { truth: truth.truth, left } : null;
     });
     /** The page lost the secrets of the card the local player gave: it can not reveal them */
     public readonly secretsLost: Signal<boolean> = computed((): boolean => this.defendedTurn() !== null && this.mySecrets() === null);
@@ -140,7 +142,7 @@ export class ThreeTaboosSession extends CommitRevealSession<
     public async compose({ taboos, truth, left }: ComposedCard): Promise<void> {
         const game: ThreeTaboosGameState | null = this.game();
         if (game === null || !this.canCompose() || !isCard(this.rules, taboos, game.cardContext())
-            || !isMoney(left, 0, game.cardContext().money) || (truth !== null && this.isSpent(game, taboos[truth]))) {
+            || !isMoney(left, 0, game.cardContext().money) || (truth !== null && (!taboos[truth] || this.isSpent(game, taboos[truth])))) {
             return;
         }
 
@@ -168,9 +170,11 @@ export class ThreeTaboosSession extends CommitRevealSession<
         this.attackWith((key: TurnKey) => this.room.transmitMessage(TTGameSessionType.CLOSE, { ...key, trunk }));
     }
 
-    /** @param amount in millions */
+    /** @param amount in millions, held by the trunk: any other one is not sent */
     public takeFrom(trunk: Trunk, amount: number): void {
-        this.attackWith((key: TurnKey) => this.room.transmitMessage(TTGameSessionType.TAKE, { ...key, trunk, amount }));
+        if (isMoney(amount, 1, this.game()?.trunks()?.[trunk] ?? 0)) {
+            this.attackWith((key: TurnKey) => this.room.transmitMessage(TTGameSessionType.TAKE, { ...key, trunk, amount }));
+        }
     }
 
     public finish(): void {

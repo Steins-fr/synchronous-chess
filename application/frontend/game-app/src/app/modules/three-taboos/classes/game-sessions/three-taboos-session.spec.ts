@@ -291,15 +291,20 @@ describe('ThreeTaboosSession', { timeout: 30_000 }, () => {
             // When
             await of(defender()).compose({ ...CARD, taboos: [CLOSE, CLOSE, WORD] });
             await of(defender()).compose({ ...CARD, left: 101 });
+            await of(defender()).compose({ ...CARD, truth: 3 });
             await of(attacker()).compose(CARD);
             of(attacker()).openTrunk(Trunk.LEFT);
             expect([messagesOf(TTGameSessionType.CARD), messagesOf(TTGameSessionType.OPEN)]).toEqual([[], []]);
             await carded();
             of(defender()).openTrunk(Trunk.LEFT);
             of('eve').finish();
+            of(attacker()).takeFrom(Trunk.LEFT, 1);
+            expect([messagesOf(TTGameSessionType.OPEN), messagesOf(TTGameSessionType.FINISH), messagesOf(TTGameSessionType.TAKE)]).toEqual([[], [], []]);
+            await opened();
+            [0, 1.5, 61].forEach((amount: number) => of(attacker()).takeFrom(Trunk.LEFT, amount));
 
             // Then
-            expect([messagesOf(TTGameSessionType.OPEN), messagesOf(TTGameSessionType.FINISH)]).toEqual([[], []]);
+            expect([messagesOf(TTGameSessionType.TAKE), of(attacker()).canAttack()]).toEqual([[], true]);
         });
 
         test('should send no true taboo of a family spent, the same family as a dummy', async () => {
@@ -458,6 +463,59 @@ describe('ThreeTaboosSession', { timeout: 30_000 }, () => {
         });
     });
 
+    describe('the chat of the room', () => {
+        test('should count what a player writes while the mute is not the one of the moderator, or is over', async () => {
+            // Given the attacker orders the chain
+            await started();
+            await carded({ truth: WORDED });
+            const [thief, owner]: ReadonlyArray<string> = [attacker(), defender()];
+            const mute = (from: string, target: string): void =>
+                hub.send({ from, type: ChatMessengerType.MODERATION, payload: { action: ChatModerationAction.MUTE, target, minutes: 5 } });
+            hub.sequencer.set(thief);
+
+            // When the moderator mutes the defender, who claims to mute the attacker
+            mute(thief, owner);
+            write(owner, 'gold');
+            mute(owner, thief);
+            write(thief, 'gold');
+            await atTurn(1);
+
+            // Then
+            expect(lastSettled().settlement.out).toMatchObject({ player: seatOf(thief), cause: OutCause.BROKE, act: 0 });
+
+            // When the mute ends, on the clock of the chain, the thief giving a card without any money left
+            hub.time += 300_000;
+            await carded({ taboos: [WORD, CLOSE, { kind: TabooKind.QUESTION, param: null }], truth: 0, left: 0 });
+            write(owner, 'gold');
+            await atTurn(2);
+
+            // Then
+            expect(lastSettled().settlement.out).toMatchObject({ player: seatOf(owner), cause: OutCause.BROKE, act: 0 });
+        });
+
+        test('should count the rate of a player from before the match', async () => {
+            // Given a player writing as much as the chat shows before its attack
+            await started();
+            await of(defender()).compose({ ...CARD, truth: WORDED });
+            await inPhase(ATTACK);
+            hub.time += READ - 1;
+            const thief: string = attacker();
+            Array.from({ length: 8 }, () => write(thief, 'Hello'));
+            hub.time += 1;
+
+            // When
+            write(thief, 'gold');
+            await applied();
+
+            // Then no page showed it
+            expect([gameOf('eve').breaks(), gameOf('eve').attack()?.acts]).toEqual([[null, null, null], []]);
+            hub.time += 10_000;
+            write(thief, 'gold');
+            await atTurn(1);
+            expect(lastSettled().settlement.out).toMatchObject({ player: seatOf(thief), cause: OutCause.BROKE });
+        });
+    });
+
     describe('the time', () => {
         test('should end the attack with the first claim after its time, the reveal awaited from then', async () => {
             // Given
@@ -584,6 +642,7 @@ describe('ThreeTaboosSession', { timeout: 30_000 }, () => {
             forge(attacker(), TTGameSessionType.FINISH, { turn: 1 });
             forge(attacker(), TTGameSessionType.FINISH, { game: 1 });
             forge(attacker(), TTGameSessionType.REVEAL, { truth: null, salt: 'salt' });
+            forge(attacker(), TTGameSessionType.SPLIT, { left: 0, salt: 'salt' });
             forge(defender(), TTGameSessionType.CARD, { taboos: CARD.taboos, truth: COMMITMENT, split: COMMITMENT });
             // More than the trunk holds: a click sent twice, never a cheat
             forge(attacker(), TTGameSessionType.TAKE, { trunk: Trunk.LEFT, amount: 61 });
@@ -671,6 +730,24 @@ describe('ThreeTaboosSession', { timeout: 30_000 }, () => {
             // Then
             await atTurn(1);
             expect([lastSettled().truth, lastSettled().settlement.out, hub.reports]).toEqual([WORDED, null, []]);
+        });
+
+        test('should reveal its true taboo broken after a reload, its split already revealed', async () => {
+            // Given
+            await started();
+            const [thief, owner]: ReadonlyArray<string> = [attacker(), defender()];
+            await carded({ truth: CLOSED });
+            await opened();
+
+            // When
+            reloaded(owner);
+            await eventually(() => expect(of(owner).mySecrets()).toEqual({ truth: CLOSED, left: 60 }));
+            expect(of(owner).secretsLost()).toBe(false);
+            of(thief).closeTrunk(Trunk.LEFT);
+            await atTurn(1);
+
+            // Then
+            expect([lastSettled().truth, lastSettled().settlement.out?.cause, hub.reports]).toEqual([CLOSED, OutCause.BROKE, []]);
         });
 
         test('should tell its secrets are lost in another tab', async () => {
