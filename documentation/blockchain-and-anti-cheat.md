@@ -24,6 +24,7 @@ The code lives in `application/frontend/game-app/src/app/services/room-manager/c
 - [Sealed trunks: Contraband](#sealed-trunks-contraband)
 - [Sealed apples: the Garden of Eden](#sealed-apples-the-garden-of-eden)
 - [A sealed ball: the Fixed Roulette](#a-sealed-ball-the-fixed-roulette)
+- [Sealed taboos: The Three Taboos](#sealed-taboos-the-three-taboos)
 - [Devices nobody reads: the Infection Game](#devices-nobody-reads-the-infection-game)
 - [Hidden bullets: the cylinder of the roulette](#hidden-bullets-the-cylinder-of-the-roulette)
 - [A fair draw](#a-fair-draw)
@@ -37,10 +38,11 @@ The code lives in `application/frontend/game-app/src/app/services/room-manager/c
 
 A room (`BlockRoom`) runs **one block chain per feature**: `chat`, and the chain of its game, `chess`,
 `poker`, `roulette`, `bid` (the Bid Poker), `minority` (the Minority Game), `contraband`, `eden` (the Garden of Eden),
-`fixed` (the Fixed Roulette) or `infection` (the Infection Game), and `private` for a game declaring private conversations,
+`fixed` (the Fixed Roulette), `infection` (the Infection Game) or `taboo` (The Three Taboos), and `private` for a game declaring private conversations,
 the Contraband and the Infection Game (see [Private conversations](#private-conversations)); the watched conversations, the one of the players of the Fixed Roulette,
 travel on the `chat` chain. Each chain orders its
-blocks on its own, so a busy chat never delays the moves of the game. The chains share the WebRTC
+blocks on its own, so a busy chat never delays the moves of the game. The Three Taboos is the exception: its players break a
+taboo by what they write, so its chat travels on the `taboo` chain, ordered with the moves. The chains share the WebRTC
 connections and the identity of the participants.
 
 Each chain is ordered by a single participant, the **sequencer**: the host of the room, then the
@@ -79,7 +81,7 @@ flowchart LR
 | `MatchStart` | `modules/game-table/classes` | The settings the first player seated picks and the players ready, shared by the games: the last ready of the chain starts the match (see [The start of a match](#the-start-of-a-match)) |
 | `SealedStore`, `SealedCommitments` | `modules/commit-reveal/classes` | Keep the hidden values of a player across the reloads of the page, and the first commitment of each player for each round (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
 | `FairDraw`, `SeededRandom` | `modules/commit-reveal/classes` | Draw a seed no player chose alone, and shuffle from it alike on every page (see [A fair draw](#a-fair-draw)) |
-| `CommitRevealSession` | `modules/commit-reveal/classes` | The session the Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette are built on: draws the seed, seals then reveals the values of the local player (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
+| `CommitRevealSession` | `modules/commit-reveal/classes` | The session the Bid Poker, the Minority Game, the Contraband, the Garden of Eden, the Fixed Roulette and The Three Taboos are built on: draws the seed, seals then reveals the values of the local player (see [Hidden moves](#hidden-moves-commit-then-reveal)) |
 | `MatchSession` | `modules/game-table/classes` | The base of these sessions and of the one of the Infection Game, without anything of hidden moves: applies the messages in the order of the chain, seats the players, starts the game once every one is ready, takes the claims of a timeout, clears the table for a new game |
 | `PlayedCommitRevealGame` | `modules/commit-reveal/classes` | A game of these sessions: its players, its setup, the id of its secrets, the draw of its seed, then the game |
 | `MentalDeck` | `modules/mental-poker/classes` | Shuffles, deals and opens a deck no participant sees, checks it at the end of the game (see [Mental poker](mental-poker.md)) |
@@ -92,6 +94,7 @@ flowchart LR
 | `EdenSession` | `modules/garden-of-eden/classes/game-sessions` | Seats the players, seals then reveals the apples, counts them, takes the players out of paradise, reports the cheats (see [Garden of Eden session](garden-of-eden-session.md)) |
 | `FixedRouletteSession` | `modules/fixed-roulette/classes/game-sessions` | Seats the two players, draws the first croupier, seals then reveals the balls, takes the bets, reports the cheats, gives the watched conversation of the players (see [Fixed Roulette session](fixed-roulette-session.md)) |
 | `InfectionSession` | `modules/infection-game/classes/game-sessions` | Seats the players, draws the first infected no participant knows, applies the contacts, the closed rooms and the readings, checks the whole match at its end, reports the cheats, gives the private conversations of the closed rooms (see [Infection Game session](infection-game-session.md)) |
+| `ThreeTaboosSession` | `modules/three-taboos/classes/game-sessions` | Seats the two players, draws the first attacker, seals then reveals the true taboos and the splits, judges the acts and the messages of the chat in the order of the chain, reports the cheats (see [The Three Taboos session](three-taboos-session.md)) |
 | `PrivateConversations` | `modules/private-conversations/classes` | Publishes the key of agreement of the player, encrypts its messages to each member of a conversation the game declares, checks, reads and reports the messages of the conversations; sends and reads the watched ones in clear text, moderated as the chat (see [Private conversations](#private-conversations)) |
 
 The application only sees `Room.transmitMessage()`, `Room.messenger()` and `Room.reportCheat()`: a
@@ -347,16 +350,16 @@ again like any player, at once from the URL of its page and the session of its t
 
 ## The start of a match
 
-The nine games start a match alike, through `MatchStart` (`modules/game-table`), its messages ordered with the ones of
+The ten games start a match alike, through `MatchStart` (`modules/game-table`), its messages ordered with the ones of
 the seats on the chain of the game:
 
 - **The settings.** The first player seated, in the order of arrival, picks the settings of the match (`MG_setup`,
-  `CB_setup`, `GE_setup`, `FR_setup`, `IG_setup`), the others seeing them live; the first player gone, the next one picks. The
+  `CB_setup`, `GE_setup`, `FR_setup`, `IG_setup`, `TT_setup`), the others seeing them live; the first player gone, the next one picks. The
   chess, the Seventeen Poker, the Russian roulette and the Bid Poker have none. Settings of another player, or sent
   during a match, change nothing, without report: they may cross a seat freed or a start. Settings the game does not
   offer are reported (`invalidMessage`). The settings outlive a match.
 - **The players ready.** Each seated player tells it is ready, or withdraws (`SC_GS_ready`, `SP_ready`, `RR_ready`,
-  `BP_ready`, `MG_ready`, `CB_ready`, `GE_ready`, `FR_ready`, `IG_ready`). A setting changed, a player leaving its seat or changing
+  `BP_ready`, `MG_ready`, `CB_ready`, `GE_ready`, `FR_ready`, `IG_ready`, `TT_ready`). A setting changed, a player leaving its seat or changing
   it withdraws every ready: they told of another match. Every page counts these changes alike, and a ready carries the
   count its page saw (`revision`): one crossing a change is void, without report. A player arriving withdraws none,
   having to be ready itself.
@@ -404,18 +407,20 @@ replays its reveals, which it runs like the ones of the other players.
 is not in the chain yet, with their salt, in the session storage of the tab (key
 `synchronous-chess:sealed-<kind>:<room>:<player>`, the kind `turns` for the chess, `bids` for the Bid Poker, its discards
 included, `votes` for the Minority Game, `trunks` for the Contraband, `apples` for the Garden of Eden, `balls` for the Fixed
-Roulette, and `draws` for the random part of a fair draw of these five). When the chain replays a commitment of the player
+Roulette, `taboos` for the true taboos and the splits of The Three Taboos, and `draws` for the random part of a fair draw of
+these six). When the chain replays a commitment of the player
 that its new page did not play, the stored action of that turn is used if it matches the commitment:
 the action of a previous game in a room of the same name never does. It is played once the game
 reaches its turn, then revealed as usual. The page does not know whether its reveal is in the chain
 already, so it may reveal it twice: the other participants ignore a reveal matching the commitment of
 a turn its player already played. Without session storage (blocked site data), the action is lost.
 
-The Bid Poker, the Minority Game, the Contraband, the Garden of Eden and the Fixed Roulette share all but their moves:
+The Bid Poker, the Minority Game, the Contraband, the Garden of Eden, the Fixed Roulette and The Three Taboos share all but
+their moves:
 their sessions are built on `CommitRevealSession`, which applies their messages one after the other in the order of the
 chain, seats the players, starts the game once every one is ready ([The start of a match](#the-start-of-a-match)), draws
 its seed ([A fair draw](#a-fair-draw)), takes the claims of a timeout on the time of the chain and clears the table for
-a new game. It holds the life of a value the local player seals, the same for the five games: kept in the tab before its
+a new game. It holds the life of a value the local player seals, the same for the six games: kept in the tab before its
 commitment is sent, the commitment naming its round fixed before the hash; removed once the chain does not take its
 commitment (too late, or a second one), once revealed, refused or withheld, and once the game is over or a new one
 starts; revealed by its page once the phase calls for it, again by a reloaded page. Each game keeps its own messages and
@@ -495,6 +500,23 @@ its phase, or bets beyond the rules, is **reported** (`illegalMove`), the player
 awaited. A player missing its time loses the match, its claim checked on the time of the chain. The two players talk in
 a [watched conversation](#a-watched-conversation), read by the whole room. See
 [Fixed Roulette session](fixed-roulette-session.md).
+
+## Sealed taboos: The Three Taboos
+
+The Three Taboos hides two values of the defender by the shared commit-reveal, sent in one message with its public card
+(`TT_card`): which taboo of the card is true, and how its money is split between its trunks. Each one has its own
+commitment and its own salt, as they are revealed apart: the split once a first trunk opens, the true taboo once it is broken,
+or once the attack is over. No participant, the sequencer and the attacker included, reads them before. The first attacker is
+drawn from the seed of a fair draw of both players.
+
+The attack runs in real time, on the time of the blocks, and both players may break a taboo, by an act or by a word of the
+chat. The pages judge it **at the reveal**: the first act breaking the true taboo, in the order of the chain, puts its player
+out, and every act after it is void, so revealing late never pays. A defender withholding a secret, or revealing something
+else, is out: for the split, or for a forged secret, it pays all its money, as nothing in the game lets it do so.
+
+The messages of the chat and the decisions of its moderation travel on the chain of the game for that order, on this page
+only: a message counts when every page shows it, by the rules of the chat read on the chain (`ChatJudge`). See
+[The Three Taboos session](three-taboos-session.md).
 
 ## Devices nobody reads: the Infection Game
 
@@ -705,8 +727,8 @@ the chains: a report does not need to be ordered, and the sequencer can not hide
 | `conflictingBlock` | The sequencer sent another block for an index already in the chain, a block not following the latest one, or a head proves it signed two blocks for the same index | the sequencer | not added |
 | `censoredEntry` | The sequencer orders other entries, not this one, for 10 seconds | the sequencer | |
 | `clockAhead` | A live block of the sequencer is received more than 5 seconds sooner, from its time, than the shortest delay of its first ones (5 over 30 seconds at least): its clock jumped ahead | the sequencer | no |
-| `illegalMove` | A revealed move, an action of the poker (a bet, an exchange), a move of the roulette (a pass, a shot), a bid or a discard of the Bid Poker (above the coins of its player, on its own lot, a card not held), a question or a vote of the Minority Game (a question of another player than the asker, a vote of a player eliminated, a vote neither yes nor no), a move of the Contraband (a trunk committed by another player than the smuggler, a call by another player than the inspector, a trunk out of the rules), an apple of the Garden of Eden (committed by a player out of paradise, revealed as something else than an apple), or a move of the Fixed Roulette (a ball and bets committed by the punter, bets of the croupier in the phase of the punter, bets out of the rules, a ball revealed off the wheel) is against the rules | the player | yes |
-| `invalidReveal` | A revealed move does not match its commitment, or its turn, or a random part of a draw, a bid or discards of the Bid Poker, a vote of the Minority Game, a trunk of the Contraband, an apple of the Garden of Eden, or a ball of the Fixed Roulette, its commitment. At the Infection Game, a journal that is not the one its player committed to, a closed room opened to everyone whose device is not the one told, and, at the end, a contact, a healing or a device against the rules | the player | yes; what the end of the Infection Game finds stays applied, its player out of the ranking |
+| `illegalMove` | A revealed move, an action of the poker (a bet, an exchange), a move of the roulette (a pass, a shot), a bid or a discard of the Bid Poker (above the coins of its player, on its own lot, a card not held), a question or a vote of the Minority Game (a question of another player than the asker, a vote of a player eliminated, a vote neither yes nor no), a move of the Contraband (a trunk committed by another player than the smuggler, a call by another player than the inspector, a trunk out of the rules), an apple of the Garden of Eden (committed by a player out of paradise, revealed as something else than an apple), a move of the Fixed Roulette (a ball and bets committed by the punter, bets of the croupier in the phase of the punter, bets out of the rules, a ball revealed off the wheel), or a move of The Three Taboos (a card of the attacker or out of the rules, an act of the defender, a split beyond its money, a true taboo unbroken revealed during the attack, or of a family spent) is against the rules | the player | yes |
+| `invalidReveal` | A revealed move does not match its commitment, or its turn, or a random part of a draw, a bid or discards of the Bid Poker, a vote of the Minority Game, a trunk of the Contraband, an apple of the Garden of Eden, a ball of the Fixed Roulette, or a true taboo or a split of The Three Taboos, its commitment. At the Infection Game, a journal that is not the one its player committed to, a closed room opened to everyone whose device is not the one told, and, at the end, a contact, a healing or a device against the rules | the player | yes; what the end of the Infection Game finds stays applied, its player out of the ranking |
 | `invalidShuffle` | A deck is not one (a card missing or twice), or, once the keys are disclosed, not made from the previous one with the keys of its player | the player | a deck that is not one breaks the deck |
 | `invalidCardKey` | A key is malformed, does not give the card to its recipient (with two players), or is not the one disclosed at the end of the game | the player | a malformed key |
 | `invalidLoad` | A key of a cylinder without the proof of its player, or a load without the proofs of its bullets; a key or a part of the key of the Infection Game without its proof | the player | yes; the seats of the Infection Game open again |
@@ -763,7 +785,7 @@ messages through the `poker` chain, the roulette its `RR_*` messages through the
 `BP_*` messages through the `bid` chain, the Minority Game its `MG_*` messages through the `minority` chain, the
 Contraband its `CB_*` messages through the `contraband` chain, the Garden of Eden its `GE_*` messages through the `eden`
 chain, the Fixed Roulette its `FR_*` messages through the `fixed` chain, the Infection Game its `IG_*` messages through
-the `infection` chain, the chat `chatMessage` through the `chat`
+the `infection` chain, The Three Taboos its `TT_*` messages through the `taboo` chain, with the ones of its chat, the chat `chatMessage` through the `chat`
 chain, the private conversations `PV_key` (`{ key }`, the public key of agreement of its sender) and `PV_message`
 (`{ conversation, id, key, parts }`, see [A message and its parts](#a-message-and-its-parts)) through the `private`
 chain, and `PV_watched` (`{ conversation, id, at, text }`, see [A watched conversation](#a-watched-conversation))
