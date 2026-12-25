@@ -37,7 +37,7 @@ describe('ContrabandSeatComponent', () => {
         expect(shown()).toEqual(['Free seat', 'Sit here']);
         expect(take).toHaveBeenCalledOnce();
         expect(host().classList).toContain('border-l-app-country-south');
-        expect(host().querySelector('app-contraband-money')).toBeNull();
+        expect(host().querySelector('app-banknotes')).toBeNull();
     });
 
     test('should show its player ready for the match, until it withdraws', async () => {
@@ -63,7 +63,7 @@ describe('ContrabandSeatComponent', () => {
         expect(host().classList).toContain('outline-2');
         expect(host().classList).toContain('action-pulse');
         expect(host().classList).toContain('border-l-app-country-north');
-        expect(host().querySelector('app-contraband-money')).toBeNull();
+        expect(host().querySelector('app-banknotes')).toBeNull();
 
         // When
         await show({ role: CustomsRole.INSPECTOR, absent: false, awaited: false });
@@ -71,7 +71,7 @@ describe('ContrabandSeatComponent', () => {
         // Then
         expect(shown()).toEqual(['bob', 'Inspector', 'ATM: 260 million', 'Account: 112.5 million']);
         // Its banknotes, the seat no longer telling it is late
-        expect(Array.from(host().querySelectorAll<HTMLElement>('app-contraband-money .pile'), (pile: HTMLElement) => pile.dataset['bundles'])).toEqual(['5', '5', '5', '5', '5', '1']);
+        expect(Array.from(host().querySelectorAll<HTMLElement>('app-banknotes .pile'), (pile: HTMLElement) => pile.dataset['bundles'])).toEqual(['5', '5', '5', '5', '5', '1']);
         expect(host().classList).not.toContain('outline-2');
         expect(host().classList).not.toContain('action-pulse');
     });
@@ -101,7 +101,7 @@ describe('ContrabandSeatComponent', () => {
         button('Free the seat')?.click();
 
         // Then
-        expect(host().querySelector('app-contraband-money')).toBeNull();
+        expect(host().querySelector('app-banknotes')).toBeNull();
         expect(leave).toHaveBeenCalledOnce();
         expect(release).toHaveBeenCalledOnce();
     });

@@ -859,6 +859,18 @@ describe('InfectionSession', { timeout: 30_000 }, () => {
                 expect(messagesOf(OPEN).length).toBeGreaterThanOrEqual(3);
             });
 
+            test('should void a claim naming the phase the time over opens, its players having no time to act yet', async () => {
+                await meeting();
+                await met(ALICE, BOB);
+                hub.time = 300_000;
+                hub.send({ from: 'bob', type: IGGameSessionType.TIMEOUT, payload: { game: 0, attempt: 0, step: of('zoe').step() + 1 } });
+                await settled((session: InfectionSession) => session.over());
+
+                expect(messagesOf(DISCLOSE)).toHaveLength(5);
+                expect((gameOf('zoe').result() as InfectionResult).standings).toHaveLength(5);
+                expect(of('bob').voidedClaims()).toBe(1);
+            });
+
             test('should go on with the end after a reload, and ignore what comes too late', async () => {
                 await meeting({ bob: (message: AppMessage) => message.type === DISCLOSE ? { ...message, type: 'IG_lost' } : message });
                 await met(ALICE, BOB);

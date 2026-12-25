@@ -7,6 +7,7 @@ import { phaseClock, PhaseClock } from '@app/modules/commit-reveal/helpers/phase
 import { clockText, setupTimeOptions } from '@app/modules/commit-reveal/helpers/table-texts.helper';
 import { ChoiceFieldComponent, ChoiceOption } from '@app/modules/form/choice-field/choice-field.component';
 import { MatchSetupComponent } from '@app/modules/game-table/components/match-setup/match-setup.component';
+import { secondsLeft } from '@app/modules/game-table/helpers/real-time-clock.helper';
 import { startText } from '@app/modules/game-table/helpers/start-text.helper';
 import { PrivateConversation } from '@app/modules/private-conversations/classes/private-conversation';
 import { PrivateConversations } from '@app/modules/private-conversations/classes/private-conversations';
@@ -33,7 +34,7 @@ import { CheckVisit, InfectionEvent, InfectionEventKind, InfectionGameState, Inf
 import { InfectionSetup, VictoryRule } from '../../classes/rules/infection-rules';
 import { IsolatedRooms, Stay } from '../../classes/rules/isolated-rooms';
 import { Standing } from '../../classes/rules/standings';
-import { hallClock, secondsLeft } from '../../helpers/hall-clock';
+import { hallClock } from '../../helpers/hall-clock';
 import { eventTexts, firstInfectedNames, firstInfectedText, matchTime, notebookText, stateText, victoryText } from '../../helpers/infection-texts.helper';
 import { stateReveal, StateReveal } from '../../helpers/state-reveal';
 import { HeardInfectionTable, tableSounds } from '../../helpers/table-sound.helper';

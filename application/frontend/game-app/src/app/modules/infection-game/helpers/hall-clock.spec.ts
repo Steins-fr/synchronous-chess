@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { InfectionSession } from '../classes/game-sessions/infection-session';
 import { InfectionGameState, InfectionPhase } from '../classes/rules/infection-game-state';
 import { Stay } from '../classes/rules/isolated-rooms';
-import { hallClock, secondsLeft } from './hall-clock';
+import { hallClock } from './hall-clock';
 
 const START: number = 10_000;
 
@@ -79,11 +79,5 @@ describe('hallClock', () => {
         me = null;
         tick(START + 300_000);
         expect(claimTimeout).not.toHaveBeenCalled();
-    });
-});
-
-describe('secondsLeft', () => {
-    test('should count the seconds left, rounded up, none less than 0 nor more than the time', () => {
-        expect([-500, 0, 1, 1000, 20_000, 25_000].map((now: number) => secondsLeft(0, 20, now))).toEqual([20, 20, 20, 19, 0, 0]);
     });
 });

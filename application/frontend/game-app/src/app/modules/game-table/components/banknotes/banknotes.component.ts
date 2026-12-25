@@ -5,15 +5,15 @@ import { Money, moneyOf } from '../../helpers/money.helper';
 const PILE: number = 5;
 
 /**
- * Some money of the table out of the trunk, in the ATM of a player or flying over the cloth: piles of banknotes, of 50
+ * Some money of the table out of the trunk, held by a player or flying over the table: piles of banknotes, of 50
  * million at most, overlapping, or a gold bar. Decorative: the page writes the amount
  */
 @Component({
-    selector: 'app-contraband-money',
-    templateUrl: './contraband-money.component.html',
+    selector: 'app-banknotes',
+    templateUrl: './banknotes.component.html',
     host: { 'class': 'inline-flex items-end -space-x-1.5 text-[0.5rem]', 'aria-hidden': 'true' },
 })
-export class ContrabandMoneyComponent {
+export class BanknotesComponent {
     /** In millions */
     public readonly amount = input.required<number>();
     /** A gold bar rather than banknotes */

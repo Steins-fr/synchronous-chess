@@ -1,7 +1,7 @@
 import { Component, computed, inject, InjectionToken, input, Signal } from '@angular/core';
 import { Money, moneyOf } from '../../helpers/money.helper';
 
-/** How long a trunk revealed holds the table, in milliseconds */
+/** How long a trunk revealed at the Contraband holds the table, in milliseconds */
 export interface TrunkReveal {
     /** From the call to the lid open, its money showing: the trunk rattles, then its lid lifts */
     readonly opening: number;
@@ -21,15 +21,15 @@ export enum Bar {
 const SLOTS: ReadonlyArray<number> = Array.from({ length: 10 }, (_: unknown, slot: number) => slot);
 
 /**
- * The trunk of a game, on the cloth of the customs: a cash case of aluminium seen from above, open while it is packed, shut
- * once sealed, then open on its contents, banknotes or a bar. Opening, it rattles first, the same whatever it holds, a
- * trunk withheld rattling without opening. Decorative: the page writes what it holds. The call of the inspector, given as
- * its content, lies on its lid, then on its lining
+ * A trunk of a game played for money, the Contraband for one: a cash case of aluminium seen from above, shut, or open on its
+ * contents, banknotes or a bar. Opening at a reveal, it rattles first, the same whatever it holds, a trunk withheld rattling
+ * without opening. Decorative: the page writes what it holds. Its content, the call of the inspector at the Contraband, lies
+ * on its lid, then on its lining
  */
 @Component({
-    selector: 'app-contraband-trunk',
-    templateUrl: './contraband-trunk.component.html',
-    styleUrl: './contraband-trunk.component.scss',
+    selector: 'app-trunk',
+    templateUrl: './trunk.component.html',
+    styleUrl: './trunk.component.scss',
     host: {
         'class': 'relative block h-38 w-52',
         '[class.open]': 'open()',
@@ -37,7 +37,7 @@ const SLOTS: ReadonlyArray<number> = Array.from({ length: 10 }, (_: unknown, slo
         '[style.--opening.ms]': 'reveal.opening',
     },
 })
-export class ContrabandTrunkComponent {
+export class TrunkComponent {
     /** Its lid is lifted, or lifts once it rattled while opening */
     public readonly open = input<boolean>(false);
     /** The trunk is being revealed: it rattles, its lid lifting late */
