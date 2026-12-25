@@ -1,5 +1,6 @@
 import { expect, Locator } from '@playwright/test';
 import { pickSettings, startMatch } from './match-start';
+import { overflowing } from './page-overflow';
 import { movedElements, watchSteadiness } from './page-steadiness';
 import { RoomParticipant } from './room-participant';
 import { SLOW, test as roomTest, TestRoom } from './test-room';
@@ -211,6 +212,123 @@ test('the defender reloads its page during the attack, then falls for its own wo
         await expect(moneyOf(participant, defender)).toHaveText('0 million');
     });
     await expect(seatOf(attacker, defender).getByRole('img', { name: '1 out of 2' })).toBeVisible();
+});
+
+test('a player out twice loses all it has left, and the match with it', SLOW, async ({ threeTaboos }) => {
+    // Given a thief out with 40 million in its pockets
+    const match: Match = await started(threeTaboos);
+    const { attacker: loser, defender: winner }: Roles = await rolesOf(match, 'Attack 1 of 6');
+    await composed(winner, CARD, 'Taboo 1 is true');
+    await attacked(loser);
+    await opened(loser, 'left');
+    await taken(loser, 20);
+    await expect(moneyOf(loser, loser)).toHaveText('120 million');
+    await taken(loser, 20);
+    await expect(moneyOf(loser, loser)).toHaveText('140 million');
+    await table(loser).getByRole('button', { name: 'Close the left trunk' }).click();
+    await rolesOf(match, 'Attack 2 of 6');
+    await expect(moneyOf(match.spectator, loser)).toHaveText('40 million');
+
+    // When it writes the word of its own card
+    await composed(loser, CARD, 'Taboo 3 is true');
+    await attacked(winner);
+    await loser.sendMessage('No money here');
+
+    // Then the match is over at once
+    await onEveryPage(match, async (participant: RoomParticipant) => {
+        await expect(table(participant).locator('#last')).toHaveText(`Out! ${ loser.name } breaks the true taboo and pays 40 million to ${ winner.name }`);
+        await expect(status(participant)).toHaveText('The match is over.');
+        await expect(table(participant).locator('#result')).toHaveText(`${ winner.name } wins: ${ loser.name } is out twice`);
+        await expect(moneyOf(participant, winner)).toHaveText('200 million');
+    });
+});
+
+test('a robbery on a phone in German, nothing running out of the window', async ({ threeTaboos }) => {
+    // Given
+    const match: Match = await started(threeTaboos);
+    const { attacker, defender }: Roles = await rolesOf(match, 'Attack 1 of 6');
+    await onEveryPage(match, async (participant: RoomParticipant) => {
+        await participant.page.locator('#language-button').click();
+        await participant.page.getByRole('menuitemradio', { name: 'Deutsch' }).click();
+        await expect(participant.page.locator('html')).toHaveAttribute('lang', 'de');
+        await participant.narrow(360, 740);
+    });
+    // The doors and the light of the vault lie out of it, cut by its walls
+    const expectInWindow = (): Promise<void> => onEveryPage(match, async (participant: RoomParticipant) =>
+        // A stamp falls from above the page, larger
+        expect.poll(() => overflowing(participant, 'app-three-taboos-table', 'app-vault-doors, app-vault-alarm'), { message: participant.name }).toEqual([]));
+
+    // When the defender goes through its catalogue
+    await expect(status(defender)).toHaveText('Du verteidigst: Stell deine Karte zusammen.');
+    for (const family of ['Schutz', 'Pflicht', 'Vorgehen', 'Ende', 'Worte']) {
+        await defender.page.getByRole('group', { name: 'Tabu-Familien' }).getByRole('button', { name: family, exact: true }).click();
+        await expectInWindow();
+    }
+    await defender.page.getByRole('button', { name: 'Keines, ein Bluff' }).click();
+    await defender.page.getByRole('button', { name: 'Alles links' }).click();
+    await defender.page.getByRole('button', { name: 'Karte versiegeln' }).click();
+
+    // Then the robbery holds in the window
+    await expect(status(attacker)).toHaveText('Du greifst an: Nimm, was du kannst, und hüte dich vor den Tabus.', { timeout: 10_000 });
+    await expectInWindow();
+    await table(attacker).getByRole('button', { name: 'Den linken Koffer öffnen' }).click();
+    await expect(table(attacker).getByRole('button', { name: 'Den linken Koffer schließen' })).toBeEnabled();
+    await table(attacker).getByRole('spinbutton', { name: 'Nehmen (Millionen)' }).fill('500');
+    await table(attacker).getByRole('button', { name: 'Nehmen', exact: true }).click();
+    await expect(table(attacker).locator('#take-form')).toContainText('Höchstens 100 Millionen');
+    await expectInWindow();
+    await table(attacker).getByRole('spinbutton', { name: 'Nehmen (Millionen)' }).fill('90');
+    await table(attacker).getByRole('button', { name: 'Nehmen', exact: true }).click();
+    await expect(moneyOf(attacker, attacker)).toHaveText('190 Millionen');
+    // The money flying over the table is gone
+    await onEveryPage(match, async (participant: RoomParticipant) => expect(table(participant).locator('.chip-flight')).toHaveCount(0));
+
+    // And the reveal of its bluff
+    await table(attacker).getByRole('button', { name: 'Beenden', exact: true }).click();
+    await expectInWindow();
+    await table(attacker).getByRole('button', { name: 'Angriff beenden' }).click();
+    await expect(table(match.spectator).locator('#last')).toHaveText(`${ attacker.name } bricht kein echtes Tabu und entkommt mit 90 Millionen`);
+    await expectInWindow();
+});
+
+test('an attack out of time costs a taboo to the next card of its player', SLOW, async ({ threeTaboos }) => {
+    test.setTimeout(150_000);
+    // Given
+    const match: Match = await started(threeTaboos, ['1 min']);
+    const { attacker, defender }: Roles = await rolesOf(match, 'Attack 1 of 6');
+    await composed(defender, CARD, 'None, a bluff');
+    await attacked(attacker);
+
+    // When the attacker does nothing
+    await expect(status(attacker)).toHaveText('You defend: compose your card.', { timeout: 75_000 });
+
+    // Then its own card holds 2 taboos
+    await expect(attacker.page.locator('#reduced')).toHaveText('Your last attack ran out of time: this card holds 2 taboos only.');
+    await attacker.page.locator('#composer').getByRole('button', { name: 'None, a bluff' }).click();
+    await attacker.page.locator('#composer').getByRole('button', { name: 'Seal the card' }).click();
+    await onEveryPage(match, async (participant: RoomParticipant) => expect(cards(participant)).toHaveCount(2));
+});
+
+test('a defender gone is out, its trunks never unlocked', SLOW, async ({ threeTaboos }) => {
+    test.setTimeout(120_000);
+    // Given a card on the table
+    const match: Match = await started(threeTaboos, ['1 min']);
+    const { attacker, defender }: Roles = await rolesOf(match, 'Attack 1 of 6');
+    await composed(defender, CARD, 'Taboo 2 is true');
+    await attacked(attacker);
+
+    // When its player goes, then the attacker opens a trunk
+    await defender.close();
+    await table(attacker).getByRole('button', { name: 'Open the left trunk' }).click();
+
+    // Then nobody unlocks it: the time of the split, then the one of a player away
+    await expect(status(attacker)).toHaveText(`Waiting for ${ defender.name } to come back…`, { timeout: 30_000 });
+    for (const participant of [attacker, match.spectator]) {
+        await expect(table(participant).locator('#last')).toHaveText(
+            `Out! ${ defender.name } does not reveal the split of the trunks and pays 100 million to ${ attacker.name }`, { timeout: 45_000 });
+        await expect(trunks(participant)).toHaveText(['?', '?']);
+        await expect(moneyOf(participant, defender)).toHaveText('0 million');
+    }
 });
 
 test('a match of two attacks each, then another one', SLOW, async ({ threeTaboos }) => {
